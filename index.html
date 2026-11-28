@@ -199,7 +199,7 @@ h1{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:clam
 .maze-scene{order:3;aspect-ratio:900/300;min-height:200px;max-height:320px;box-shadow:none;border-color:#617b85}
 .maze-scene .corridor{stroke:#998765;stroke-width:115;opacity:.43}
 .maze-scene .corridor-core{stroke:#b7a785;stroke-width:77;opacity:.38;stroke-dasharray:none}
-.maze-scene #hero{transition:transform .35s ease-out}
+.maze-scene #hero{transition:transform .8s ease-out}
 .maze-scene.scene-left #hero{transform:translate(-133px,-99px)}
 .maze-scene.scene-right #hero{transform:translate(133px,-99px)}
 .maze-scene .torch-flame{animation:none!important}
@@ -251,6 +251,7 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
 .feedback.good,.feedback.bad{font-size:1rem;min-height:80px;font-weight:630}
 .maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
 @media(max-width:740px){.question-card .quiz-context{font-size:.93rem}.actions button{font-size:.9rem;padding:10px 8px}.question-card .route{font-size:1.3rem}}
+.motion-note{font-size:.8rem;color:#b9d9e9;margin:1px 0 8px 28px}
   </style>
   <!-- Cloudflare Pages redeploy trigger after GitHub integration reconnect; game behavior unchanged. -->
 </head>
@@ -354,7 +355,8 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
             <p>왼쪽 <b>A</b> · 오른쪽 <b>D</b> · 다음 <b>Space</b> · 일시정지 <b>P</b></p>
             <p>문제당 <strong id="rule-time">20초</strong>, 오답 또는 시간 초과 시 HP −1.</p>
             <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기</label>
-            <label class="setting"><input id="motion-setting" type="checkbox">선택 후 이동 효과 줄이기</label>
+            <label class="setting"><input id="motion-setting" type="checkbox">캐릭터 이동 애니메이션 끄기</label>
+            <p class="motion-note" id="motion-status" role="status" aria-live="polite">현재: 부드러운 이동 (0.8초)</p>
           </div>
         </details>
       </aside>
@@ -560,7 +562,10 @@ elements.pause.addEventListener("click",togglePause);
 el("next-btn").addEventListener("click",advance);
 elements.allow.addEventListener("click",()=>judge("allow"));
 elements.deny.addEventListener("click",()=>judge("deny"));
-elements.motion.addEventListener("change",()=>document.body.classList.toggle("reduce-motion",elements.motion.checked));
+elements.motion.addEventListener("change",()=>{
+  document.body.classList.toggle("reduce-motion",elements.motion.checked);
+  el("motion-status").textContent=elements.motion.checked?"현재: 즉시 이동 (애니메이션 없음)":"현재: 부드러운 이동 (0.8초)";
+});
 window.addEventListener("keydown",event=>{
   if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLInputElement)return;
   const key=event.key.toLowerCase();
