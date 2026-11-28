@@ -237,6 +237,20 @@ h1{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:clam
 @media(prefers-reduced-motion:reduce){.maze-scene #hero{transition:none!important}}
 body.reduce-motion .maze-scene #hero{transition:none!important}
 
+
+/* Clear explanations, longer reading time, and dynamic choices */
+.question-card .route{display:block;color:#142f42;font-size:clamp(1.35rem,2.4vw,1.7rem);line-height:1.45;margin:7px 0 8px;white-space:normal}
+.question-card .quiz-context{background:#ebe9dd;color:#2d4859;border-left:3px solid #b89b62;padding:10px 12px;border-radius:5px;font-size:1rem;line-height:1.7;margin:8px 0 11px}
+.question-card .prompt{font-weight:850;font-size:1.05rem}
+.actions button{min-height:72px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;gap:8px}
+.actions .keycap{flex-shrink:0;white-space:nowrap}
+.next-btn{width:100%;min-height:52px;margin-top:10px;background:#f2dba2;color:#14273c;font-weight:850;border-radius:11px;border-color:#fff1be}
+.next-btn:hover:not(:disabled){background:#f5e7c5}
+.next-btn[hidden]{display:none}
+.feedback{line-height:1.7;white-space:normal}
+.feedback.good,.feedback.bad{font-size:1rem;min-height:80px;font-weight:630}
+.maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
+@media(max-width:740px){.question-card .quiz-context{font-size:.93rem}.actions button{font-size:.9rem;padding:10px 8px}.question-card .route{font-size:1.3rem}}
   </style>
   <!-- Cloudflare Pages redeploy trigger after GitHub integration reconnect; game behavior unchanged. -->
 </head>
@@ -247,32 +261,32 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
     <div>
       <p class="eyebrow">SKT ALEPH · T02 BROWSER GAME</p>
       <h1>SECURE MAZE<span aria-hidden="true" style="color:var(--cyan)"> ✦</span></h1>
-      <p class="subtitle">문제를 보고 두 갈래 중 안전한 길을 고르세요. 틀리면 HP가 줄어듭니다.</p>
+      <p class="subtitle">네트워크·리눅스·보안·클라우드 문제를 풀고 무작위 미로를 탈출하세요.</p>
     </div>
     <span class="status" id="game-status">● 준비</span>
   </header>
   <main>
     <div class="layout">
       <section class="panel" id="game" aria-labelledby="game-title">
-        <h2 id="game-title">미로 탐험 <span class="tag">20개 갈림길</span></h2>
+        <h2 id="game-title">미로 탐험 <span class="tag">40개 문제 중 무작위 20개</span></h2>
         <div class="stats" aria-label="게임 상태">
-          <div class="stat"><small>판정한 패킷</small><strong id="progress">0 / 20</strong></div>
+          <div class="stat"><small>진행한 문제</small><strong id="progress">0 / 20</strong></div>
           <div class="stat"><small>정답</small><strong id="correct">0</strong></div>
           <div class="stat hp-stat"><small>체력 · HP</small><strong id="mistakes">5 / 5</strong><div class="hp-hearts" id="hp-hearts" aria-label="체력 5칸">♥ ♥ ♥ ♥ ♥</div></div>
-          <div class="stat"><small>남은 시간</small><strong id="remaining">8.0초</strong></div>
+          <div class="stat"><small>남은 시간</small><strong id="remaining">20.0초</strong></div>
         </div>
-        <div class="timer" role="progressbar" id="timebar" aria-label="현재 패킷 남은 시간" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8"><div id="timefill"></div></div>
+        <div class="timer" role="progressbar" id="timebar" aria-label="현재 문제 남은 시간" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"><div id="timefill"></div></div>
         <div class="zone" id="packet-zone" aria-live="off" aria-describedby="packet-description">
-          <div class="packet-head"><span class="packet-id" id="packet-id">STAGE 00 / 20</span><span class="chapter-tag">◈ FIND THE SAFE WAY ◈</span></div>
+          <div class="packet-head"><span class="packet-id" id="packet-id">STAGE 00 / 20</span><span class="chapter-tag">매 판 4개 분야에서 무작위 20문제</span></div>
           <div class="question-card">
-            <div class="question-top"><span class="question-kicker">이번 갈림길의 문제</span><span class="tag">오답 시 HP −1</span></div>
-            <div class="route"><span id="source-zone">출발지 확인</span><span class="arrow" aria-hidden="true">→</span><span id="target-zone">목적지 확인</span></div>
-            <div class="chips" id="packet-attributes"><span class="chip">TCP / UDP</span><span class="chip">PORT</span></div>
-            <p class="hint" id="packet-description">허용 조건에 일치하면 왼쪽(A), 아니면 오른쪽(D)을 고르세요.</p>
-            <p class="prompt" id="question">이 패킷은 허용해도 될까요?</p>
+            <div class="question-top"><span class="question-kicker" id="quiz-category">문제 분야</span><span class="tag" id="quiz-tag">핵심 개념</span></div>
+            <div class="route" id="quiz-title">게임을 시작하면 문제가 나타납니다</div>
+            <p class="quiz-context" id="quiz-context">어떤 상황인지 쉬운 설명을 먼저 읽어보세요.</p>
+            <p class="prompt" id="question">왼쪽과 오른쪽 중 정답을 골라보세요.</p>
+            <p class="hint" id="packet-description">답을 선택한 다음 정답과 해설을 확인하세요.</p>
           </div>
-          <div class="quick-rules" aria-label="간단한 허용 조건"><strong>왼쪽(허용) 규칙</strong><span>웹 TCP 443</span><span>DNS UDP 53</span><span>관리 TCP 22</span><small>출발지·목적지도 일치해야 함 · 그 외 오른쪽(차단)</small></div>
-          <div class="maze-scene" id="maze-scene" role="img" aria-label="두 갈래 길과 탐험가가 있는 미로. 왼쪽은 허용, 오른쪽은 차단의 길입니다.">
+          <div class="quick-rules" aria-label="게임 문제 분야"><strong>무작위 퀴즈</strong><span>네트워크</span><span>리눅스</span><span>보안</span><span>클라우드</span><small>매 게임 20문제 · 각 분야 5문제씩</small></div>
+          <div class="maze-scene" id="maze-scene" role="img" aria-label="캐릭터가 미로의 갈림길에 서 있습니다. 두 선택지 중 맞는 길을 골라주세요.">
             <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
               <defs><radialGradient id="bg"><stop stop-color="#284254"/><stop offset="1" stop-color="#0c1a2c"/></radialGradient><pattern id="stone" width="72" height="42" patternUnits="userSpaceOnUse"><path d="M0 0H72M0 42H72M36 0V21M0 21H72" fill="none" stroke="#abc1bc" stroke-opacity=".15" stroke-width="2"/></pattern></defs>
               <rect width="900" height="300" fill="url(#bg)"/>
@@ -307,41 +321,38 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
                 <path d="M445 193Q449 196 456 193" stroke="#aa786d" stroke-width="2" fill="none"/>
               </g>
             </svg>
-            <div class="path-labels" aria-hidden="true"><span class="left">← 왼쪽 · 허용 (A)</span><span class="right">오른쪽 · 차단 (D) →</span></div>
+            <div class="path-labels" aria-hidden="true"><span class="left">← 왼쪽 · A</span><span class="right">오른쪽 · D →</span></div>
             <div id="maze-event" class="maze-event" aria-hidden="true"></div>
             <div id="maze-banner" class="maze-banner" hidden><span id="maze-banner-title">일시정지</span><small id="maze-banner-note">P 키를 눌러 계속하기</small></div>
           </div>
 
         </div>
         <div class="actions" aria-label="판정 버튼">
-          <button id="allow-btn" class="allow" type="button" disabled>← 왼쪽 길 · 허용 <span class="keycap">A</span></button>
-          <button id="deny-btn" class="deny" type="button" disabled>오른쪽 길 · 차단 → <span class="keycap">D</span></button>
+          <button id="allow-btn" class="allow" type="button" disabled><span id="left-option">← 왼쪽 답</span> <span class="keycap">A</span></button>
+          <button id="deny-btn" class="deny" type="button" disabled><span id="right-option">오른쪽 답 →</span> <span class="keycap">D</span></button>
         </div>
+        <button id="next-btn" class="next-btn" type="button" hidden>해설을 읽었어요 · 다음 갈림길 → (Space)</button>
         <div class="controls">
           <button id="start-btn" type="button">게임 시작</button>
           <button id="pause-btn" type="button" disabled>일시정지 (P)</button>
           <button id="restart-btn" type="button" disabled>다시 시작</button>
         </div>
-        <div id="feedback" class="feedback" role="status" aria-live="polite">20개의 갈림길을 통과해 미로를 탈출하세요. 함정에 5번 걸리면 실패합니다.</div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite">게임을 시작하고 답을 고르면 쉬운 해설이 나옵니다.</div>
       </section>
       <aside class="utility-panel" aria-label="미로 도움말">
         <details class="info-drawer">
-          <summary>허용 조건 자세히 보기</summary>
+          <summary>게임 방법 자세히 보기</summary>
           <div class="drawer-body">
-            <p>다음 세 가지와 출발지, 목적지, 프로토콜, 포트가 모두 일치하면 왼쪽으로 가세요.</p>
-            <ol class="rule-list">
-              <li>인터넷 → 웹 서버 · <strong>TCP / 443</strong></li>
-              <li>사내망 → DNS 서버 · <strong>UDP / 53</strong></li>
-              <li>관리망 → 관리 서버 · <strong>TCP / 22</strong></li>
-            </ol>
-            <p class="rule-note">나머지는 전부 오른쪽(차단)입니다.</p>
+            <p>네트워크·리눅스·보안·클라우드에서 5문제씩 나옵니다. 한 판 안에서 중복은 없습니다.</p>
+            <p>A는 왼쪽, D는 오른쪽입니다. 답을 고르면 해설이 나오고 Space 또는 다음 버튼으로 넘어갑니다.</p>
+            <p>20문제 중 16개 이상 정답이면 성공, HP가 0이 되면 실패합니다.</p>
           </div>
         </details>
         <details class="info-drawer">
           <summary>게임 안내 · 설정</summary>
           <div class="drawer-body">
-            <p>왼쪽 <b>A</b> · 오른쪽 <b>D</b> · 일시정지 <b>P</b></p>
-            <p>20개 중 16개 이상 정답이면 성공. HP 0이면 실패. 한 문제당 <strong id="rule-time">8초</strong>, 시간 초과 시 HP −1.</p>
+            <p>왼쪽 <b>A</b> · 오른쪽 <b>D</b> · 다음 <b>Space</b> · 일시정지 <b>P</b></p>
+            <p>문제당 <strong id="rule-time">20초</strong>, 오답 또는 시간 초과 시 HP −1.</p>
             <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기</label>
             <label class="setting"><input id="motion-setting" type="checkbox">선택 후 이동 효과 줄이기</label>
           </div>
@@ -358,38 +369,23 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
       <p id="storage-message" class="hint" role="status" aria-live="polite" style="margin-top:9px"></p>
       </details>
     </section>
-    <p class="foot">SECURE MAZE · 브라우저에서만 동작하는 교육용 미로 게임 · 개인 계정/전화번호/API 키를 수집하지 않습니다.</p>
+    <p class="foot">SECURE MAZE · 네트워크·리눅스·보안·클라우드 40개 중 20문제 무작위 출제 · 기록은 브라우저에 보관됩니다.</p>
   </main>
 </div>
 <script>
 "use strict";
-// T02 카드 3: 미로 UI 변경 후 8초 10판을 측정하고 이 값 하나만 6초로 바꿔 재측정합니다.
-const PACKET_TIME_SECONDS = 8;
+// T02 카드 3: 퀴즈 완성 후 20초 기준 10판을 측정하고 이 값 하나만 줄여 10판을 다시 측정합니다.
+const PACKET_TIME_SECONDS = 20;
 const STORAGE_KEY = "aleph-t02-firewall-gate-v1";
 const MAX_PACKETS = 20;
 const MAX_MISTAKES = 5;
-const PACKETS = [
-  ["인터넷", "웹 서버", "TCP", 443],
-  ["인터넷", "관리 서버", "TCP", 22],
-  ["사내망", "DNS 서버", "UDP", 53],
-  ["인터넷", "웹 서버", "TCP", 80],
-  ["관리망", "관리 서버", "TCP", 22],
-  ["사내망", "웹 서버", "TCP", 443],
-  ["인터넷", "DNS 서버", "UDP", 53],
-  ["인터넷", "웹 서버", "TCP", 443],
-  ["관리망", "관리 서버", "TCP", 2222],
-  ["사내망", "DNS 서버", "UDP", 53],
-  ["사내망", "DNS 서버", "TCP", 53],
-  ["관리망", "관리 서버", "TCP", 22],
-  ["인터넷", "웹 서버", "UDP", 443],
-  ["인터넷", "웹 서버", "TCP", 443],
-  ["관리망", "웹 서버", "TCP", 443],
-  ["사내망", "DNS 서버", "UDP", 53],
-  ["관리망", "관리 서버", "TCP", 22],
-  ["인터넷", "관리 서버", "TCP", 443],
-  ["인터넷", "웹 서버", "TCP", 443],
-  ["사내망", "DNS 서버", "UDP", 53]
-];
+const QUESTION_BANK=[["네트워크","HTTPS 사이트의 기본 포트는?","웹사이트 주소가 https://로 시작합니다. 브라우저와 웹 서버가 암호화 통신할 때 쓰는 기본 포트는 무엇일까요?","TCP 443","TCP 22",0,"HTTPS의 기본 포트는 TCP 443입니다. TCP 22는 리눅스 서버 등에 원격 접속하는 SSH의 기본 포트입니다.","HTTPS"],["네트워크","도메인 이름을 IP로 찾아주는 것은?","example.com 같은 사이트 이름을 컴퓨터가 통신할 수 있는 IP 주소로 바꿔야 합니다. 어떤 서비스가 담당할까요?","DNS","DHCP",0,"DNS는 사람이 읽기 쉬운 도메인 이름에 대응하는 IP 주소를 찾아줍니다. DHCP는 IP 주소를 자동으로 배정합니다.","DNS"],["네트워크","새 노트북에 IP 주소를 자동 배정하려면?","회사 와이파이에 연결한 노트북이 네트워크 정보를 자동으로 받아야 합니다. 어떤 서비스가 필요할까요?","DNS","DHCP",1,"DHCP는 IP 주소, 게이트웨이 등 네트워크 설정을 자동으로 제공할 수 있습니다. DNS는 도메인 이름을 주소로 찾습니다.","DHCP"],["네트워크","서로 다른 네트워크를 연결하는 장비는?","사무실의 네트워크에서 다른 네트워크의 서버로 패킷을 보내려 합니다. 주로 IP 경로를 판단하는 장비는?","라우터","스위치",0,"라우터는 서로 다른 IP 네트워크를 연결하고 패킷이 이동할 경로를 선택합니다. 스위치는 주로 같은 LAN에서 통신을 중계합니다.","라우터"],["네트워크","같은 LAN에서 MAC 주소를 살펴보는 장비는?","하나의 사무실 LAN에서 여러 PC를 연결하며, MAC 주소를 보고 프레임을 전달합니다. 어떤 장비일까요?","라우터","스위치",1,"스위치는 MAC 주소를 학습하여 같은 LAN의 알맞은 포트로 프레임을 전달합니다. 라우터는 IP 주소를 보고 네트워크 간 경로를 선택합니다.","스위치"],["네트워크","전송 순서와 재전송을 관리하는 프로토콜은?","파일의 일부가 유실되면 재전송하고 데이터 순서를 맞추고 싶습니다. 이러한 신뢰성 기능을 제공하는 것은?","TCP","UDP",0,"TCP는 연결을 설정하고 순서·재전송을 관리해 신뢰성 있는 전송을 지원합니다. UDP는 이런 기능을 기본 제공하지 않습니다.","TCP"],["네트워크","연결 설정 없이 데이터그램을 보내려면?","연결을 맺는 절차 없이 데이터를 보내는 전송 방식을 찾고 있습니다. 어떤 프로토콜일까요?","TCP","UDP",1,"UDP는 TCP처럼 먼저 연결을 설정하지 않고 데이터를 전송합니다. 손실 복구가 필요하면 프로그램에서 별도로 처리할 수 있습니다.","UDP"],["네트워크","ping의 에코 요청에 사용하는 것은?","서버가 네트워크에 응답하는지 확인하기 위해 ping을 사용합니다. 일반적으로 쓰이는 프로토콜은?","ICMP","SMTP",0,"ping은 보통 ICMP 에코 요청·응답으로 연결 가능 여부를 확인합니다. SMTP는 이메일 발송에 사용하는 프로토콜입니다.","ICMP"],["네트워크","192.168.1.10은 어떤 IPv4 주소일까요?","집에서 연결한 PC의 IP가 192.168.1.10이라고 표시됐습니다. 이 주소는 어느 쪽에 속할까요?","공인 IP","사설 IP",1,"192.168.0.0~192.168.255.255 범위는 사설 IPv4 주소로, 가정이나 회사 내부 네트워크에서 주로 사용합니다.","사설 IP"],["네트워크","IP 주소에 해당하는 MAC 주소를 찾으려면?","같은 IPv4 LAN에서 상대 컴퓨터의 IP만 알고 있습니다. 물리적인 MAC 주소를 확인할 때 쓰는 것은?","ARP","DNS",0,"ARP는 같은 링크에서 IPv4 주소에 대응하는 MAC 주소를 알아내는 프로토콜입니다. DNS는 도메인 이름과 IP 주소를 연결합니다.","ARP"],["리눅스","지금 어떤 디렉터리에 있는지 알아보려면?","리눅스 터미널에서 현재 작업 위치의 경로를 알고 싶습니다. 어떤 명령을 쓸까요?","pwd","ls",0,"pwd는 현재 작업 중인 디렉터리 경로를 출력합니다. ls는 파일과 폴더의 목록을 보여줍니다.","pwd"],["리눅스","현재 폴더의 파일 목록을 보려면?","서버에서 이 폴더 안에 어떤 파일이 들어 있는지 궁금합니다. 알맞은 명령어는?","cd","ls",1,"ls는 파일·폴더 목록을 보여줍니다. cd는 현재 작업 위치를 다른 디렉터리로 이동합니다.","ls"],["리눅스","새 폴더를 만들려면?","로그 백업을 보관할 새 디렉터리를 만들려고 합니다. 어떤 명령을 사용할까요?","mkdir","touch",0,"mkdir는 새로운 디렉터리를 생성합니다. touch는 파일 시간을 갱신하거나 빈 파일을 만들 때 사용할 수 있습니다.","mkdir"],["리눅스","다른 디렉터리로 이동하려면?","터미널에서 /var/log로 이동해 로그를 확인하려고 합니다. 어느 명령어가 필요할까요?","cp","cd",1,"cd는 현재 디렉터리를 변경합니다. cp는 파일이나 디렉터리를 복사할 때 쓰는 명령입니다.","cd"],["리눅스","원본을 남기고 파일을 복사하려면?","설정 파일을 수정하기 전 백업 사본을 만들고 싶습니다. 기존 파일을 유지하는 명령은?","cp","mv",0,"cp는 파일을 복사하므로 원본을 남길 수 있습니다. mv는 이동하거나 파일 이름을 변경합니다.","cp"],["리눅스","파일 이름을 변경하려면?","old.txt를 new.txt로 이름만 바꾸고 싶습니다. 어떤 명령을 사용하면 될까요?","rm","mv",1,"mv는 파일을 다른 위치로 옮기거나 이름을 변경할 수 있습니다. rm은 파일을 삭제합니다.","mv"],["리눅스","로그에서 ERROR가 포함된 줄을 찾으려면?","아주 긴 로그 파일에서 오류 메시지가 있는 줄만 추려내고 싶습니다. 알맞은 명령어는?","grep","chmod",0,"grep은 파일 내용에서 원하는 문자열이나 패턴을 검색합니다. chmod는 접근 권한을 변경하는 명령입니다.","grep"],["리눅스","계속 추가되는 로그를 실시간 확인하려면?","웹 서버 로그에 새 요청이 들어올 때마다 화면에서 이어서 보고 싶습니다. 어떤 명령이 적절할까요?","head","tail -f",1,"tail -f는 파일 끝부분과 새로 추가되는 내용을 계속 보여줍니다. head는 파일의 앞부분을 출력합니다.","tail"],["리눅스","스크립트에 실행 권한을 추가하려면?","쉘 스크립트가 실행 가능하도록 파일 권한을 바꾸려고 합니다. 알맞은 명령어는?","chmod +x","chown",0,"chmod +x는 실행 권한을 추가합니다. chown은 파일의 소유자나 그룹을 바꾸는 명령입니다.","chmod"],["리눅스","파일시스템의 남은 용량을 확인하려면?","리눅스 서버의 디스크 공간이 얼마나 남았는지 알아보려고 합니다. 어떤 명령이 적절할까요?","free -h","df -h",1,"df -h는 파일시스템의 사용량과 남은 용량을 사람이 읽기 쉬운 단위로 보여줍니다. free -h는 메모리·스왑 사용량을 확인합니다.","디스크"],["보안","비밀번호 외에 추가 인증을 사용한다면?","비밀번호가 유출되더라도 로그인을 한 번 더 확인하고 싶습니다. 서로 다른 인증 요소를 조합하는 방식은?","다중요소 인증(MFA)","비밀번호만 사용",0,"MFA는 비밀번호 외에 인증 앱 등 다른 인증 요소를 더해 계정 보호를 강화합니다. 비밀번호만 사용할 때보다 추가적인 확인 단계가 생깁니다.","MFA"],["보안","은행을 사칭한 수상한 메일을 받았다면?","이메일에 로그인 링크가 있고 즉시 비밀번호를 입력하라고 합니다. 더 안전한 행동은?","메일 링크에서 입력","공식 앱·사이트에서 직접 확인",1,"피싱은 기관을 사칭해 계정 정보를 빼내려는 공격입니다. 링크를 곧바로 누르기보다 공식 앱이나 주소를 직접 이용해 확인하세요.","피싱"],["보안","수상한 침입 흔적을 탐지·경고하는 것은?","서버로 향하는 공격이 의심되면 탐지 후 경고를 받고 싶습니다. 어떤 시스템이 알맞을까요?","IDS","백업 서버",0,"IDS는 수상한 활동이나 공격 패턴을 탐지하고 관리자에게 경고하는 시스템입니다. 백업은 데이터 복구를 위한 사본을 저장합니다.","IDS"],["보안","탐지뿐 아니라 공격 트래픽 차단까지 하려면?","보안 장비가 공격을 감지했을 때 해당 트래픽을 차단하도록 하고 싶습니다. 더 적절한 것은?","IDS","IPS",1,"IPS는 탐지한 트래픽을 정책에 따라 차단할 수 있습니다. IDS는 주로 탐지와 경고를 수행합니다.","IPS"],["보안","필요한 권한만 부여하는 원칙은?","일반 웹 서버 계정에 시스템 전체 관리자 권한을 주지 않으려고 합니다. 어떤 원칙일까요?","최소 권한","모든 계정에 관리자 권한",0,"최소 권한은 업무에 꼭 필요한 수준만 접근을 허용하는 원칙입니다. 계정이 탈취되더라도 피해 범위를 줄이는 데 도움이 됩니다.","최소 권한"],["보안","외부에서 서버로 들어오는 포트를 제한하려면?","서버에 접근할 출발지 IP와 포트를 규칙에 따라 허용하거나 차단하고 싶습니다. 알맞은 장치는?","로드 밸런서","방화벽",1,"방화벽은 출발지, 목적지, 포트 등의 조건에 따라 트래픽을 제어합니다. 로드 밸런서는 여러 서버에 요청을 분산합니다.","방화벽"],["보안","운영체제의 알려진 취약점을 수정하려면?","운영체제 제작사가 보안 결함을 고친 업데이트를 발표했습니다. 알맞은 조치는?","영향 확인 후 보안 패치 적용","로그 기록 중지",0,"보안 패치는 알려진 결함을 수정해 공격 위험을 줄입니다. 운영 환경에서는 영향도를 확인한 뒤 계획적으로 적용해야 합니다.","패치"],["보안","서버에 암호화된 원격 터미널로 접속하려면?","외부에서 리눅스 서버를 관리해야 합니다. 접속 내용을 암호화하는 기본 원격 접속 방식은?","Telnet","SSH",1,"SSH는 원격 로그인과 명령 실행 통신을 암호화합니다. Telnet은 기본적으로 통신을 암호화하지 않습니다.","SSH"],["보안","파일을 잠그고 복구 비용을 요구하는 공격은?","갑자기 문서 파일을 열 수 없고 돈을 내면 풀어준다는 메시지가 보입니다. 대표적인 악성코드는?","랜섬웨어","방화벽",0,"랜섬웨어는 파일을 암호화하거나 사용을 방해한 뒤 금전을 요구하는 악성코드입니다. 예방을 위해 분리된 백업 등이 중요합니다.","랜섬웨어"],["보안","여러 장비의 보안 로그를 통합 분석하려면?","서버와 방화벽의 로그를 한곳에 모아 이상 징후를 확인하려 합니다. 적합한 것은?","DHCP","SIEM",1,"SIEM은 여러 시스템의 로그·이벤트를 수집하고 연관 분석하는 체계입니다. DHCP는 IP 주소 등의 네트워크 설정을 자동 배정합니다.","SIEM"],["클라우드","AWS에서 가상 리눅스 서버를 만들려면?","클라우드에 서버를 만들고 프로그램을 설치해 실행하고 싶습니다. 적절한 AWS 서비스는?","EC2","S3",0,"EC2는 가상 서버를 실행하는 AWS 서비스입니다. S3는 이미지나 백업 파일 등의 객체를 저장하는 서비스입니다.","EC2"],["클라우드","AWS에서 격리된 가상 네트워크를 만들려면?","서버와 서브넷 등을 배치할 독립적인 IP 네트워크 공간을 설정하려 합니다. 어떤 자원일까요?","IAM","VPC",1,"VPC는 AWS에서 IP 주소 대역과 서브넷 등을 설정하는 가상 네트워크입니다. IAM은 사용자·역할의 접근 권한을 관리합니다.","VPC"],["클라우드","VPC 내부 주소 범위를 나누려면?","VPC의 IP 대역을 웹 서버용과 관리 서버용으로 구분하려고 합니다. 무엇을 생성할까요?","서브넷","S3 버킷",0,"서브넷은 VPC 안에서 IP 주소 범위를 나눈 네트워크 구간입니다. S3 버킷은 객체 저장 공간입니다.","서브넷"],["클라우드","EC2의 SSH 접속 허용 출발지를 정하려면?","특정 관리자 IP만 TCP 22로 EC2에 접속하게 하려 합니다. 네트워크 허용 규칙을 설정하는 것은?","라우팅 테이블","보안 그룹",1,"보안 그룹은 인스턴스 등에 드나드는 트래픽 허용 규칙을 설정합니다. 라우팅 테이블은 목적지별 다음 경로를 설정합니다.","보안 그룹"],["클라우드","서브넷의 패킷 이동 경로를 정하려면?","목적지 대역에 따라 인터넷 게이트웨이로 보낼지 NAT 게이트웨이로 보낼지 결정합니다. 어떤 설정일까요?","라우팅 테이블","보안 그룹",0,"라우팅 테이블은 목적지 IP 대역에 따라 패킷을 보낼 대상을 정합니다. 보안 그룹은 허용할 트래픽을 제어합니다.","라우팅"],["클라우드","공개 서브넷에서 인터넷으로 연결하려면?","공인 IP를 가진 서버가 VPC 밖 인터넷과 통신할 경로가 필요합니다. VPC에 연결할 구성 요소는?","IAM 사용자","인터넷 게이트웨이(IGW)",1,"인터넷 게이트웨이는 VPC와 인터넷 간 통신 경로를 제공할 수 있습니다. 공인 IP, 라우팅, 보안 규칙도 함께 맞아야 합니다.","IGW"],["클라우드","사설 EC2가 인터넷에서 업데이트를 받으려면?","공인 IP가 없는 사설 서브넷 서버에서 외부 업데이트 파일을 내려받고 싶습니다. 대표적인 방법은?","NAT 게이트웨이","공인 IP 없는 IGW만 연결",0,"NAT 게이트웨이는 사설 인스턴스가 인터넷으로 연결을 시작하도록 돕습니다. 이 구성만으로 외부에서 임의로 인스턴스에 접속할 수는 없습니다.","NAT"],["클라우드","EC2의 공인 IP 주소를 고정하려면?","서버를 교체하거나 다시 연결해도 재할당할 수 있는 공인 IPv4 주소가 필요합니다. 어떤 자원일까요?","자동 사설 IP","탄력적 IP(EIP)",1,"탄력적 IP는 AWS 계정에 할당되는 고정 공인 IPv4 주소입니다. 인스턴스나 네트워크 인터페이스에 연결할 수 있습니다.","EIP"],["클라우드","백업 파일·이미지를 객체로 저장하려면?","웹 서비스의 사진과 백업 파일을 서버 디스크가 아닌 객체 저장소에 보관하려 합니다. 어떤 서비스가 적절할까요?","S3","EC2",0,"S3는 파일이나 이미지 같은 객체를 저장하는 서비스입니다. EC2는 가상 서버를 실행하는 서비스입니다.","S3"],["클라우드","AWS 사용자에게 필요한 권한만 부여하려면?","팀원이 S3 파일은 볼 수 있지만 지우지는 못하도록 권한을 조절하고 싶습니다. 사용하는 서비스는?","EC2","IAM",1,"IAM은 AWS의 사용자·역할·정책을 통해 서비스와 자원에 대한 권한을 관리합니다. 꼭 필요한 권한만 부여하는 것이 중요합니다.","IAM"]];
+const QUIZ_CATEGORIES=["네트워크","리눅스","보안","클라우드"];
+function shuffle(a){const copy=a.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
+function makeRound(){
+  const selected=QUIZ_CATEGORIES.flatMap(c=>shuffle(QUESTION_BANK.map((q,i)=>({q,id:i+1})).filter(o=>o.q[0]===c)).slice(0,5));
+  return shuffle(selected.map(({q,id})=>{const [category,title,context,first,second,correct,explanation,tag]=q;const swapped=Math.random()<.5;return {id,category,title,context,tag,left:swapped?second:first,right:swapped?first:second,correctSide:(swapped?(correct===0?"deny":"allow"):(correct===0?"allow":"deny")),explanation};}));
+}
 const el = id => document.getElementById(id);
 const elements = {
   start:el("start-btn"), pause:el("pause-btn"), restart:el("restart-btn"),
@@ -399,15 +395,10 @@ const elements = {
   historyBody:el("history-body"), export:el("export-btn"), clear:el("clear-btn")
 };
 let records = [];
-let game = {mode:"idle",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false};
+let game = {mode:"idle",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false,round:[]};
 let intervalId = null, transitionId = null, lastTick = 0, audioContext = null;
 let storageAvailable = true;
 
-function isAllow(packet){
-  return (packet[0]==="인터넷"&&packet[1]==="웹 서버"&&packet[2]==="TCP"&&packet[3]===443) ||
-    (packet[0]==="사내망"&&packet[1]==="DNS 서버"&&packet[2]==="UDP"&&packet[3]===53) ||
-    (packet[0]==="관리망"&&packet[1]==="관리 서버"&&packet[2]==="TCP"&&packet[3]===22);
-}
 function loadRecords(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -473,17 +464,18 @@ function render(){
   if(game.mode==="ended"){el("maze-banner-title").textContent=game.mistakes>=MAX_MISTAKES?"☠ 미로 탈출 실패":"✦ 탐험 완료";el("maze-banner-note").textContent=game.mistakes>=MAX_MISTAKES?"HP가 모두 소진되었습니다 · 다시 시작으로 재도전":"새 게임을 시작하려면 다시 시작을 누르세요";}
 }
 function showPacket(){
-  const p=PACKETS[game.index];
+  const q=game.round[game.index];
   el("packet-id").textContent=`STAGE ${String(game.index+1).padStart(2,"0")} / ${MAX_PACKETS}`;
   el("maze-scene").className="maze-scene";el("maze-event").textContent="";
-  el("source-zone").textContent=p[0];el("target-zone").textContent=p[1];
-  const attributes=el("packet-attributes"); attributes.replaceChildren();
-  for(const txt of [p[2],`PORT ${p[3]}`]){const span=document.createElement("span");span.className="chip";span.textContent=txt;attributes.append(span);}
-  el("packet-description").textContent="허용 조건에 일치하면 왼쪽(A), 아니면 오른쪽(D)을 고르세요.";
-  el("question").textContent="이 패킷은 허용해도 될까요?";
+  el("quiz-category").textContent=q.category+" · 기초 문제";el("quiz-tag").textContent=q.tag;
+  el("quiz-title").textContent=q.title;el("quiz-context").textContent=q.context;
+  el("question").textContent="어느 쪽이 정답일까요?";
+  el("packet-description").textContent="A는 왼쪽, D는 오른쪽입니다. 고른 뒤 이유를 읽어보세요.";
+  el("left-option").textContent="← "+q.left;el("right-option").textContent=q.right+" →";
+  el("next-btn").hidden=true;
   game.remaining=PACKET_TIME_SECONDS;game.locked=false;
   elements.feedback.className="feedback";
-  elements.feedback.textContent="갈림길에 도착했습니다. 정책에 맞는 길을 선택하세요. 시간 초과도 HP가 1 감소합니다.";
+  elements.feedback.textContent="문제를 읽고 두 갈래 중 하나를 선택하세요.";
   render();
 }
 function stopTimers(){if(intervalId!==null){clearInterval(intervalId);intervalId=null;}if(transitionId!==null){clearTimeout(transitionId);transitionId=null;}}
@@ -513,33 +505,33 @@ function sound(good){
 function judge(answer){
   if(game.mode!=="playing"||game.locked)return;
   game.locked=true;
-  const packet=PACKETS[game.index], expected=isAllow(packet)?"allow":"deny";
+  const q=game.round[game.index],expected=q.correctSide;
   const good=answer===expected;
-  const reason=answer===null?"시간 초과":good?"정답":`오답 (${expected==="allow"?"허용":"차단"}해야 함)`;
+  const correctText=expected==="allow"?q.left:q.right;
+  const picked=answer===null?"시간 초과":answer==="allow"?q.left:q.right;
+  const reason=answer===null?"시간 초과":good?"정답":`오답 (정답: ${correctText})`;
   const scene=el("maze-scene");
   scene.className="maze-scene "+(answer==="allow"?"scene-left":answer==="deny"?"scene-right":"scene-timeout")+(good?" scene-safe":" scene-trap");
-  el("maze-event").textContent=good?"✦ 정답! 안전 통로로 이동":"⚠ 함정 발동! HP -1";
+  el("maze-event").textContent=good?"✦ 정답! 안전한 길":"⚠ 함정! HP −1";
   if(good)game.correct++;else game.mistakes++;
-  game.events.push({packet:game.index+1,chosen:answer??"timeout",correct:good,reason});
+  game.events.push({packet:game.index+1,questionId:q.id,category:q.category,title:q.title,chosen:picked,answer:correctText,correct:good,reason});
   elements.feedback.className=`feedback ${good?"good":"bad"}`;
-  elements.feedback.textContent=good?`정답! ${packet[0]} → ${packet[1]} / ${packet[2]} ${packet[3]} 규칙을 올바르게 분류했습니다.`:
-    (answer===null?"시간 초과! 자동으로 오답 처리했습니다.":`오답! 이 패킷은 ${expected==="allow"?"허용":"차단"}해야 합니다.`);
-  elements.zone.classList.remove("goodflash","badflash");
-  if(!elements.motion.checked){void elements.zone.offsetWidth;elements.zone.classList.add(good?"goodflash":"badflash");}
+  elements.feedback.textContent=`${good?"✓ 정답!":answer===null?"⏰ 시간 초과! HP −1.":"✕ 오답! HP −1."} 올바른 답: ${correctText}. 왜냐하면 ${q.explanation}`;
   sound(good);
-  game.index++;
+  game.index++;el("next-btn").textContent=game.mistakes>=MAX_MISTAKES?"게임 결과 확인 →":game.index>=MAX_PACKETS?"미로 탈출 결과 보기 →":"해설을 읽었어요 · 다음 갈림길 → (Space)";
+  el("next-btn").hidden=false;
   render();
-  transitionId=setTimeout(()=>{
-    transitionId=null;
-    if(game.mode!=="playing")return;
-    if(game.mistakes>=MAX_MISTAKES){finish("실패","오답·시간 초과 5회 도달");return;}
-    if(game.index>=MAX_PACKETS){finish(game.correct>=16?"성공":"실패",game.correct>=16?"20개 판정 완료, 16개 이상 정답":"20개 판정 완료, 정답 15개 이하");return;}
-    showPacket();
-  },720);
+}
+function advance(){
+  if(game.mode!=="playing"||!game.locked)return;
+  if(game.mistakes>=MAX_MISTAKES){finish("실패","오답·시간 초과 5회 도달");return;}
+  if(game.index>=MAX_PACKETS){finish(game.correct>=16?"성공":"실패",game.correct>=16?"20문제 완료, 16개 이상 정답":"20문제 완료, 정답 15개 이하");return;}
+  showPacket();
 }
 function finish(outcome,reason){
   stopTimers();game.mode="ended";game.locked=false;
-  records.unshift({date:new Date().toISOString(),design:"secure-maze-v2",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
+  el("next-btn").hidden=true;
+  records.unshift({date:new Date().toISOString(),design:"secure-maze-quiz-v3",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
   if(records.length>200)records.length=200;
   saveRecords();drawRecords();
   elements.feedback.className=`feedback ${outcome==="성공"?"good":"bad"}`;
@@ -549,7 +541,7 @@ function finish(outcome,reason){
   render();elements.restart.focus();
 }
 function begin(){
-  stopTimers();game={mode:"playing",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false};
+  stopTimers();game={mode:"playing",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false,round:makeRound()};
   showPacket();startTicker();
 }
 function togglePause(){
@@ -565,6 +557,7 @@ function togglePause(){
 elements.start.addEventListener("click",begin);
 elements.restart.addEventListener("click",begin);
 elements.pause.addEventListener("click",togglePause);
+el("next-btn").addEventListener("click",advance);
 elements.allow.addEventListener("click",()=>judge("allow"));
 elements.deny.addEventListener("click",()=>judge("deny"));
 elements.motion.addEventListener("change",()=>document.body.classList.toggle("reduce-motion",elements.motion.checked));
@@ -573,20 +566,21 @@ window.addEventListener("keydown",event=>{
   const key=event.key.toLowerCase();
   if(key==="a"&&game.mode==="playing"){event.preventDefault();judge("allow");}
   else if(key==="d"&&game.mode==="playing"){event.preventDefault();judge("deny");}
+  else if((key===" "||key==="enter")&&game.mode==="playing"&&game.locked){event.preventDefault();advance();}
   else if(key==="p"&&(game.mode==="playing"||game.mode==="paused")){event.preventDefault();togglePause();}
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&game.mode==="playing"&&!game.locked)togglePause();});
 window.addEventListener("blur",()=>{if(game.mode==="playing"&&!game.locked)togglePause();});
 elements.export.addEventListener("click",()=>{
-  const head=["회차","날짜(UTC)","게임버전","난이도(초)","정답","오답/시간초과","플레이시간(초)","결과","종료이유","패킷별기록"];
+  const head=["회차","날짜(UTC)","게임버전","난이도(초)","정답","오답/시간초과","플레이시간(초)","결과","종료이유","문제별기록"];
   const esc=value=>`"${String(value).replace(/"/g,'""')}"`;
   const rows=[head,...records.slice().reverse().map((r,i)=>[
     i+1,r.date,r.design||"firewall-gate-v1",r.difficulty,r.correct,r.mistakes,r.seconds,r.outcome,r.reason,
-    (r.events||[]).map(e=>`${e.packet}:${e.reason}`).join(" | ")
+    (r.events||[]).map(e=>`${e.packet}:${e.category||"기존"}:${e.title||"패킷 문제"}:${e.reason}`).join(" | ")
   ])];
   const csv="\uFEFF"+rows.map(row=>row.map(esc).join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  const link=document.createElement("a");link.href=url;link.download="T02_secure_maze_play_records.csv";
+  const link=document.createElement("a");link.href=url;link.download="T02_secure_maze_quiz_records.csv";
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 elements.clear.addEventListener("click",()=>{
