@@ -1,599 +1,269 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="SKT ALEPH T02 · 안전한 길을 골라 함정을 피하는 네트워크 보안 미로 게임">
-  <meta name="color-scheme" content="dark">
-  <title>SECURE MAZE | SKT ALEPH T02</title>
-  <style>
-    :root { color-scheme: dark; --bg:#081322; --surface:#10243a; --surface2:#172e49; --line:#34506a; --text:#f2f7ff; --muted:#c9d9e8; --cyan:#7de5ff; --green:#76f2be; --red:#ffc1ca; --focus:#ffcf61; }
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.55;background:radial-gradient(circle at 50% -100px,#21436b,var(--bg) 58%);color:var(--text);min-height:100vh;overflow-wrap:anywhere}
-    button,select{font:inherit}
-    button{cursor:pointer;border:1px solid #78add1;background:#1b4667;color:#fff;border-radius:10px;font-weight:750;padding:11px 16px}
-    button:hover:not(:disabled){background:#27628c}
-    button:disabled{cursor:not-allowed;opacity:.45}
-    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-    a{color:var(--cyan)}
-    .skip{position:absolute;left:12px;top:-70px;padding:8px;background:#fff;color:#07111d;z-index:10}
-    .skip:focus{top:12px}
-    .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 52px}
-    header{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:20px}
-    .eyebrow{letter-spacing:.16em;color:var(--cyan);font-size:.78rem;font-weight:800;margin:0 0 7px}
-    h1{font-size:clamp(1.9rem,4vw,3rem);letter-spacing:-.03em;line-height:1.08;margin:0}
-    .subtitle{color:var(--muted);margin:9px 0 0;max-width:660px}
-    .status{font-size:.85rem;border:1px solid var(--line);background:#112a40;border-radius:999px;padding:7px 13px;white-space:nowrap}
-    .layout{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(300px,1fr);gap:16px;align-items:start}
-    .panel{min-width:0;background:linear-gradient(160deg,#132c46,#0d2035);border:1px solid var(--line);border-radius:17px;box-shadow:0 16px 50px #0004;padding:20px}
-    .panel h2{font-size:1.09rem;margin:0 0 12px}
-    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
-    .stat{background:#0a1c2e;border:1px solid #2c4b65;border-radius:11px;padding:10px}
-    .stat small{display:block;color:var(--muted);font-size:.77rem}
-    .stat strong{font-size:1.45rem;line-height:1.3;font-variant-numeric:tabular-nums}
-    .timer{height:10px;border-radius:999px;overflow:hidden;background:#0a1624;border:1px solid #32546f;margin:0 0 18px}
-    .timer>div{height:100%;width:100%;background:linear-gradient(90deg,#32c4f4,#84ecad);transform-origin:left;transition:width .08s linear}
-    .zone{background:#081828;border:1px solid #41617b;border-radius:16px;min-height:247px;padding:21px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;overflow:hidden}
-    .zone:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0,transparent 34px,#ffffff08 35px)}
-    .zone>*{position:relative}
-    .packet-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-    .packet-id{font-size:.8rem;color:var(--cyan);font-weight:850;letter-spacing:.1em}
-    .route{font-size:clamp(1.15rem,2.8vw,1.65rem);font-weight:850;line-height:1.35;margin:3px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-    .route .arrow{color:var(--cyan)}
-    .chips{display:flex;gap:9px;flex-wrap:wrap}
-    .chip{border:1px solid #5b7e9b;background:#19334d;border-radius:7px;padding:5px 9px;font-weight:800;font-size:.91rem}
-    .hint{font-size:.88rem;color:var(--muted);margin:0}
-    .prompt{font-size:1.05rem;font-weight:750;min-height:1.7em;margin:0}
-    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-    .actions button{min-height:62px;font-size:1.08rem}
-    .allow{background:#165744;border-color:#49e5ad}.allow:hover:not(:disabled){background:#227958}
-    .deny{background:#752c39;border-color:#ffb4bf}.deny:hover:not(:disabled){background:#923748}
-    .controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-    .controls button{flex:1;min-width:115px}
-    .feedback{min-height:48px;margin-top:13px;border-radius:9px;background:#0a1c2e;border:1px solid #34506a;padding:11px 13px;color:var(--muted)}
-    .feedback.good{border-color:#3de8a7;color:#c0ffe5}.feedback.bad{border-color:#f893a8;color:#ffe0e5}
-    .rule-list{margin:0;padding:0;list-style:none;display:grid;gap:9px}
-    .rule-list li{border:1px solid #3b5b76;background:#0d2339;padding:10px 12px;border-radius:9px}
-    .rule-list strong{color:#b5edff}
-    .rule-note{color:var(--muted);font-size:.83rem;margin:11px 0 0}
-    .fieldset{border:1px solid #3a5972;border-radius:12px;margin-top:14px;padding:13px}
-    .fieldset legend{font-weight:800;padding:0 8px}
-    .setting{display:flex;align-items:center;gap:9px;margin:8px 0;cursor:pointer}
-    .setting input{width:18px;height:18px;accent-color:#24b2e6}
-    .tag{display:inline-block;border:1px solid #42617a;border-radius:7px;padding:3px 7px;color:var(--muted);font-size:.78rem}
-    .section-below{margin-top:16px}
-    .history-header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-    .tablewrap{overflow-x:auto}
-    table{border-collapse:collapse;width:100%;font-size:.91rem;margin-top:11px;min-width:560px}
-    th,td{text-align:left;border-bottom:1px solid #34516a;padding:9px 8px;white-space:nowrap}
-    th{color:#b9e9f9;font-weight:800;background:#092038}
-    .empty{color:var(--muted);margin:12px 0 0}
-    .foot{color:#b8cde0;font-size:.82rem;margin-top:20px}
-    .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-    .goodflash{animation:goodflash .32s ease-out}.badflash{animation:badflash .32s ease-out}
-    @keyframes goodflash{from{box-shadow:inset 0 0 0 5px #29ea98}to{box-shadow:none}}
-    @keyframes badflash{from{box-shadow:inset 0 0 0 5px #ff7289}to{box-shadow:none}}
-    @media(max-width:820px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
-    @media(max-width:490px){.wrap{padding:14px 12px 35px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zone{min-height:230px;padding:16px}.actions button{font-size:.98rem}.controls button{min-width:105px}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-    body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-    body.reduce-motion{scroll-behavior:auto}
-
-/* SECURE MAZE · full game art direction */
-:root{--bg:#080d19;--surface:#101b2b;--surface2:#1a293c;--line:#3b5067;--text:#edf4f3;--muted:#adc0c6;--cyan:#8ce9df;--green:#86e9b5;--red:#ffa8ad;--focus:#f8d47d}
-body{background:radial-gradient(ellipse at 53% 0%,#273c47 0%,#101a29 46%,#070c15 100%);font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.15;background-image:linear-gradient(#d9f9ff12 1px,transparent 1px),linear-gradient(90deg,#d9f9ff12 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 86%)}
-.wrap{max-width:1280px;padding-top:26px}
-header{margin-bottom:20px;align-items:center}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.4rem,5vw,4rem);letter-spacing:.04em;color:#f5e5b8;text-shadow:0 4px 28px #e7b76422}
-.eyebrow{color:#bbd7da;letter-spacing:.22em}
-.subtitle{font-size:.94rem;max-width:730px}
-.status{background:#20302e;color:#bafce5;border-color:#567d70;font-weight:750}
-.panel{background:linear-gradient(165deg,#152338,#101928);border:1px solid #465871;border-radius:18px;box-shadow:0 18px 42px #0006}
-.panel h2{color:#f2e4c6;letter-spacing:.015em}
-.layout{grid-template-columns:minmax(0,1.7fr) minmax(300px,.86fr)}
-.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:11px}
-.stat{border:1px solid #43596a;background:linear-gradient(140deg,#101e31,#1c2b3c)}
-.stat small{font-size:.74rem;color:#b6cbd0}
-.stat strong{font-size:1.45rem;color:#f2ead4}
-.stat.hp-stat strong{color:#ffc0b9}
-.hp-hearts{font-size:1.05rem;white-space:nowrap;letter-spacing:2px;color:#f7a1a7;line-height:1;min-height:20px}
-.timer{height:8px;border-color:#4e6573;margin-bottom:13px}
-.timer>div{background:linear-gradient(90deg,#56b8d0,#bde6af,#f2d993)}
-.zone{background:transparent;border:0;padding:0;min-height:0;gap:12px;overflow:visible}
-.zone:before{display:none}
-.packet-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0 3px}
-.packet-id{color:#c3d7d0;letter-spacing:.18em;font-size:.73rem}
-.chapter-tag{border:1px solid #596e72;background:#20353b;border-radius:999px;color:#dddfba;padding:5px 10px;font-size:.7rem;letter-spacing:.12em;font-weight:750}
-.maze-scene{position:relative;isolation:isolate;overflow:hidden;border-radius:14px;border:2px solid #5b665e;background:#111e2c;aspect-ratio:900/430;box-shadow:inset 0 0 45px #000b,0 12px 24px #0005}
-.maze-scene svg{display:block;width:100%;height:100%}
-.maze-scene .corridor{fill:none;stroke:#977f59;stroke-width:100;stroke-linecap:round;opacity:.36}
-.maze-scene .corridor-core{fill:none;stroke:#74634b;stroke-width:58;stroke-linecap:round;stroke-dasharray:8 11;opacity:.32}
-.maze-scene #left-lane,.maze-scene #right-lane{transition:stroke .25s,opacity .25s}
-.maze-scene.scene-left #left-lane,.maze-scene.scene-right #right-lane{stroke:#f6da8c;opacity:.82}
-.maze-scene.scene-left #left-core,.maze-scene.scene-right #right-core{stroke:#e9d296;opacity:.7}
-.maze-scene.scene-trap #left-lane,.maze-scene.scene-trap #right-lane{transition:stroke .18s}
-.maze-scene.scene-trap.scene-left #left-lane,.maze-scene.scene-trap.scene-right #right-lane{stroke:#ff6079;opacity:.9}
-.maze-scene #hero{transition:transform .56s cubic-bezier(.16,.75,.25,1.05);transform-box:fill-box;transform-origin:center}
-.maze-scene.scene-left #hero{transform:translate(-148px,-108px)}
-.maze-scene.scene-right #hero{transform:translate(148px,-108px)}
-.maze-scene.scene-trap #hero{filter:drop-shadow(0 0 12px #ff486c)}
-.maze-scene .torch-flame{animation:torch 1.7s ease-in-out infinite alternate;transform-origin:center bottom}
-@keyframes torch{from{opacity:.7;transform:scale(.91)}to{opacity:1;transform:scale(1.09)}}
-.maze-scene .trap{opacity:0;transition:opacity .16s}
-.maze-scene.scene-trap.scene-left #trap-left,.maze-scene.scene-trap.scene-right #trap-right{opacity:1}
-.maze-scene.scene-timeout #trap-left,.maze-scene.scene-timeout #trap-right{opacity:1}
-.maze-scene .maze-event{position:absolute;top:17%;left:50%;transform:translateX(-50%);z-index:3;pointer-events:none;background:#152b31eb;border:1px solid #91d5b6;color:#d7ffe9;box-shadow:0 8px 30px #0009;border-radius:999px;padding:10px 20px;font-weight:900;opacity:0;white-space:nowrap;font-size:clamp(.85rem,1.5vw,1.15rem)}
-.maze-scene.scene-safe .maze-event{opacity:1;animation:event-in .24s both}
-.maze-scene.scene-trap .maze-event{opacity:1;color:#ffe5d7;background:#5a2534ee;border-color:#ff96a2;animation:event-in .24s both}
-@keyframes event-in{from{transform:translate(-50%,10px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
-.path-labels{position:absolute;inset:0;pointer-events:none;z-index:2;font-weight:900;letter-spacing:.07em;font-size:clamp(.7rem,1.65vw,.93rem);text-shadow:0 2px 8px #000}
-.path-labels span{position:absolute;top:11%;padding:6px 12px;background:#0e2332d9;border:1px solid #9eaa94;border-radius:9px}
-.path-labels .left{left:17%;color:#adf3cf}.path-labels .right{right:16%;color:#f2dba3}
-.maze-banner{position:absolute;inset:0;z-index:5;display:grid;place-content:center;text-align:center;gap:7px;background:#0c182cdb;border:0;backdrop-filter:blur(2px);font-size:1.6rem;font-weight:950;color:#fff0be;letter-spacing:.03em}
-.maze-banner small{font-size:.82rem;color:#d3e3e7;font-weight:600}
-.maze-banner[hidden]{display:none}
-.question-card{border:1px solid #526476;border-radius:12px;background:linear-gradient(130deg,#213349,#15263a);padding:14px 16px}
-.question-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.question-kicker{font-size:.72rem;color:#d3c28d;letter-spacing:.17em;font-weight:900}
-.route{font-size:clamp(.99rem,1.8vw,1.2rem);margin:0}
-.chips{margin-top:9px}
-.chip{background:#0f2535;border-color:#5b7384;font-size:.79rem;padding:4px 8px}
-.prompt{font-size:.91rem;color:#dce9e6;min-height:0;margin-top:10px}
-.hint{font-size:.83rem}
-.actions{margin-top:12px}
-.actions button{min-height:66px;border-width:2px;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:inset 0 1px #ffffff2b}
-.actions .allow{background:linear-gradient(120deg,#205745,#1b3e37);border-color:#68cbaa}
-.actions .deny{background:linear-gradient(120deg,#5c4139,#52343f);border-color:#e0a38a}
-.actions .keycap{border:1px solid #ffffff78;border-radius:6px;padding:3px 8px;font-size:.8rem;background:#ffffff14}
-.controls button{min-height:44px;background:#1b3042;border-color:#6d8596}
-.feedback{border-color:#566c7c;background:#101e2e;margin-top:10px;font-size:.89rem;min-height:49px}
-.rule-list li{background:linear-gradient(130deg,#1b3043,#122437);border-color:#49647a}
-.rule-list strong{color:#f0dba5}
-.fieldset{border-color:#4d6379}
-.tag{font-size:.74rem}
-.tablewrap{scrollbar-color:#6a8391 #172737}
-th{background:#1c3043;color:#f4d7a9}
-.foot{color:#a5bac2}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.maze-scene{max-width:900px}}
-@media(max-width:550px){.wrap{padding:12px 10px 28px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.maze-scene{aspect-ratio:900/515}.path-labels span{top:9%;padding:4px 6px;font-size:.68rem}.path-labels .left{left:10%}.path-labels .right{right:10%}.question-card{padding:11px}.actions button{font-size:.88rem;min-height:62px}.maze-scene .maze-event{font-size:.75rem;padding:8px 10px}}
-@media(prefers-reduced-motion:reduce){.maze-scene #hero,.maze-scene .corridor,.maze-scene .trap{transition-duration:.01ms!important}}
-body.reduce-motion .maze-scene #hero,body.reduce-motion .maze-scene .corridor,body.reduce-motion .maze-scene .trap{transition-duration:.01ms!important}
-
-
-/* Simple question-first screen — no looping ambient movement */
-:root{--muted:#c5d6df;--text:#f5f5f0;--line:#4b6579}
-body{background:#101c2c}
-body:before{display:none}
-.wrap{max-width:1070px;padding:17px 17px 45px}
-header{margin-bottom:13px}
-h1{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:clamp(1.8rem,3vw,2.35rem);text-shadow:none}
-.subtitle{margin-top:5px;font-size:.93rem}
-.layout{display:flex;flex-direction:column;gap:10px;max-width:1040px;margin:auto}
-.layout>.panel{width:100%}
-.panel{padding:19px 24px;border-radius:15px;border-color:#425c73;background:#15283c;box-shadow:0 12px 30px #07111d5e}
-#game-title{font-size:.85rem;letter-spacing:.09em;color:#c6d8e1}
-.stats{gap:9px;margin-bottom:11px}
-.stat{padding:7px 11px;background:#0c1e31}
-.stat strong{font-size:1.23rem}
-.hp-hearts{font-size:.9rem;min-height:0}
-.timer{height:7px;margin-bottom:12px}
-.zone{padding:0;border:0;background:transparent;gap:9px;min-height:0;display:flex;flex-direction:column;overflow:visible}
-.zone:before{display:none}
-.packet-head{padding:0 2px}
-.packet-id{font-size:.82rem;color:#f1e3c7}
-.chapter-tag{background:none;border:0;color:#acbeca;letter-spacing:0}
-.question-card{order:1;background:#f7f0da;border:2px solid #e8d3a6;color:#182f3e;border-radius:13px;padding:17px 21px}
-.question-kicker{font-size:.84rem;color:#87682b}
-.question-card .tag{border-color:#c9b894;color:#685943}
-.route{color:#183748;font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.3;margin:4px 0 8px;font-weight:900}
-.route .arrow{color:#9e753b}
-.question-card .chip{background:#e1eae1;border-color:#9caea6;color:#204358;font-size:.96rem}
-.question-card .prompt{color:#174558;font-size:1.1rem;margin-top:10px;font-weight:850}
-.question-card .hint{color:#4e606c;font-size:.82rem;margin-top:6px}
-.quick-rules{order:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 14px;padding:8px 10px;border:1px solid #3c6174;border-radius:8px;background:#102338;font-size:.81rem}
-.quick-rules strong{color:#f4dcaa}
-.quick-rules b{font-weight:700;color:#ebeee1}
-.quick-rules small{font-size:.76rem;color:#aac3ce}
-.maze-scene{order:3;aspect-ratio:900/300;min-height:200px;max-height:320px;box-shadow:none;border-color:#617b85}
-.maze-scene .corridor{stroke:#998765;stroke-width:115;opacity:.43}
-.maze-scene .corridor-core{stroke:#b7a785;stroke-width:77;opacity:.38;stroke-dasharray:none}
-.maze-scene #hero{transition:transform .8s ease-out}
-.maze-scene.scene-left #hero{transform:translate(-133px,-99px)}
-.maze-scene.scene-right #hero{transform:translate(133px,-99px)}
-.maze-scene .torch-flame{animation:none!important}
-.maze-scene #left-lane,.maze-scene #right-lane{transition:stroke .15s}
-.maze-scene.scene-left #left-lane,.maze-scene.scene-right #right-lane{stroke:#73ddb1;opacity:.7}
-.maze-scene.scene-trap.scene-left #left-lane,.maze-scene.scene-trap.scene-right #right-lane{stroke:#f67585;opacity:.85}
-.maze-scene .maze-event{top:9px;font-size:1rem}
-.maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
-.path-labels span{top:8%;font-size:clamp(.75rem,1.45vw,.95rem)}
-.path-labels .left{left:15%}.path-labels .right{right:15%}
-.actions{margin-top:10px;gap:11px}
-.actions button{font-size:1.08rem;min-height:63px;border-radius:12px}
-.actions .allow{background:#246750;border-color:#7ed5ac}
-.actions .deny{background:#655041;border-color:#e0b396}
-.controls{margin-top:9px}
-.controls button{min-height:42px;background:#213e53;border-color:#668295}
-.feedback{margin-top:10px;min-height:0;background:#0d2135;padding:10px 12px;font-size:.91rem}
-.utility-panel{display:flex;gap:10px;flex-wrap:wrap;width:100%}
-.info-drawer{flex:1 1 300px;border:1px solid #415d75;border-radius:10px;background:#15283c}
-.info-drawer summary{padding:10px 15px;cursor:pointer;color:#cedde4;font-size:.9rem;font-weight:800;list-style:none}
-.info-drawer summary::-webkit-details-marker{display:none}
-.info-drawer summary:before{content:"＋";margin-right:8px;color:#ebd3a5}
-.info-drawer[open] summary:before{content:"−"}
-.drawer-body{padding:0 15px 14px;font-size:.86rem;color:#d6e3e7}
-.drawer-body p{margin:7px 0}
-.drawer-body .rule-list li{padding:7px 10px}
-.drawer-body .setting{margin:7px 0}
-.section-below{max-width:1040px;padding:0;margin:12px auto 0;border:0;background:transparent;box-shadow:none}
-.history-drawer .history-header{padding:0 14px}
-.history-drawer .tablewrap{padding:0 14px}
-.history-drawer #storage-message{padding:0 14px 12px}
-.foot{max-width:1040px;margin:14px auto;font-size:.8rem}
-.goodflash,.badflash{animation:none}
-@media(max-width:740px){.wrap{padding:11px}.panel{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.question-card{padding:14px}.route{font-size:1.4rem}.maze-scene{aspect-ratio:900/370;min-height:166px}.path-labels span{font-size:.7rem;padding:4px 7px}.path-labels .left{left:7%}.path-labels .right{right:7%}.actions button{font-size:.92rem;min-height:56px}.quick-rules{justify-content:flex-start}}
-@media(prefers-reduced-motion:reduce){.maze-scene #hero{transition:none!important}}
-body.reduce-motion .maze-scene #hero{transition:none!important}
-
-
-/* Clear explanations, longer reading time, and dynamic choices */
-.question-card .route{display:block;color:#142f42;font-size:clamp(1.35rem,2.4vw,1.7rem);line-height:1.45;margin:7px 0 8px;white-space:normal}
-.question-card .quiz-context{background:#ebe9dd;color:#2d4859;border-left:3px solid #b89b62;padding:10px 12px;border-radius:5px;font-size:1rem;line-height:1.7;margin:8px 0 11px}
-.question-card .prompt{font-weight:850;font-size:1.05rem}
-.actions button{min-height:72px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;gap:8px}
-.actions .keycap{flex-shrink:0;white-space:nowrap}
-.next-btn{width:100%;min-height:52px;margin-top:10px;background:#f2dba2;color:#14273c;font-weight:850;border-radius:11px;border-color:#fff1be}
-.next-btn:hover:not(:disabled){background:#f5e7c5}
-.next-btn[hidden]{display:none}
-.feedback{line-height:1.7;white-space:normal}
-.feedback.good,.feedback.bad{font-size:1rem;min-height:80px;font-weight:630}
-.maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
-@media(max-width:740px){.question-card .quiz-context{font-size:.93rem}.actions button{font-size:.9rem;padding:10px 8px}.question-card .route{font-size:1.3rem}}
-.motion-note{font-size:.8rem;color:#b9d9e9;margin:1px 0 8px 28px}
-  </style>
-  <!-- Cloudflare Pages redeploy trigger after GitHub integration reconnect; game behavior unchanged. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="SKT ALEPH T03 — 이미지 위에 문구를 배치하고 PNG/JPEG와 템플릿 JSON을 제작하는 브라우저 도구">
+<title>FRAME LAB | 이미지·텍스트 합성 도구 · T03</title>
+<style>
+:root{--ink:#11253a;--muted:#627489;--line:#dce5ed;--brand:#176c73;--brand2:#0e4d59;--soft:#e6f4f3;--paper:#f5f8fb;--white:#fff;--danger:#b83e44;--warm:#f0ac60}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,-apple-system,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.52}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #f0b45c;outline-offset:2px}
+button,.btn{border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font-weight:730;padding:10px 14px;transition:background .13s,transform .13s}
+button:hover:not(:disabled){background:#eff7f7}
+button:active:not(:disabled){transform:translateY(1px)}
+button.primary{background:var(--brand);border-color:var(--brand);color:white}
+button.primary:hover:not(:disabled){background:var(--brand2)}
+button.ghost{background:transparent}
+button.danger{color:var(--danger);border-color:#ecd0d0}
+a{color:var(--brand2)}
+input[type=text],input[type=url],select,textarea{display:block;width:100%;border:1px solid #cfdae3;background:white;padding:10px 12px;color:var(--ink);border-radius:10px;min-width:0}
+textarea{resize:vertical;line-height:1.6;min-height:108px}
+input[type=range]{width:100%;accent-color:var(--brand);cursor:pointer}
+input[type=color]{width:56px;height:39px;border:1px solid var(--line);background:white;border-radius:9px;padding:4px;cursor:pointer}
+label{font-weight:720;font-size:.88rem;display:block;margin-bottom:7px}
+input[type=checkbox]{accent-color:var(--brand);width:17px;height:17px}
+small,.subtle{color:var(--muted)}
+.hidden,[hidden]{display:none!important}
+.topbar{background:white;border-bottom:1px solid var(--line)}
+.topbar-inner{max-width:1540px;margin:auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{width:41px;height:41px;background:linear-gradient(135deg,#09575b,#33a1a0);border-radius:12px;display:grid;place-items:center;color:#fff;font-size:1.4rem;font-weight:950}
+.logo h1{font-size:1.3rem;letter-spacing:-.04em;margin:0;line-height:1.1}
+.logo p{font-size:.77rem;color:var(--muted);margin:3px 0 0}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid #d5e7e4;border-radius:99px;background:#f1faf8;padding:5px 10px;color:#287074;font-size:.76rem;font-weight:750}
+.intro{max-width:1540px;margin:0 auto;padding:20px 24px 0;display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.intro h2{font-size:clamp(1.3rem,2.1vw,1.7rem);letter-spacing:-.04em;margin:0}
+.intro p{color:var(--muted);margin:4px 0 0;font-size:.87rem}
+.workspace{max-width:1540px;margin:auto;padding:18px 24px 35px;display:grid;grid-template-columns:minmax(320px,360px) minmax(0,1fr);gap:20px;align-items:start}
+.sidebar{display:grid;gap:14px}
+.panel{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:0 3px 17px #0b26310a;overflow:hidden;min-width:0}
+.panel-header{padding:14px 16px;border-bottom:1px solid #e8edf2;display:flex;align-items:center;gap:10px}
+.step{background:#eaf3f1;border:1px solid #d4e7e4;color:#11606a;font-weight:900;border-radius:8px;font-size:.72rem;padding:4px 8px;white-space:nowrap}
+.panel-header h3{font-size:.96rem;margin:0}
+.panel-content{padding:15px 16px}
+.field{margin-bottom:15px}
+.field:last-child{margin-bottom:0}
+.row{display:flex;gap:8px;align-items:center;min-width:0;flex-wrap:wrap}
+.row>*{min-width:0}
+.two-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.value{font-weight:850;color:#12656f;font-variant-numeric:tabular-nums}
+.field-label{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:6px}
+.field-label label{margin:0}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.btn-row button{flex:1;min-width:0}
+.note{font-size:.8rem;color:#718499;margin:6px 0 0}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:2px dashed #b8d5d5;border-radius:12px;background:#f4faf9;min-height:99px;cursor:pointer;gap:3px;padding:11px}
+.drop strong{font-size:.89rem;color:#1b5860}
+.drop small{font-size:.75rem}
+.drop.drag{background:#e0f5ef;border-color:#138279}
+.sample-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.sample{height:51px;border-radius:10px;border:2px solid #e1e9ef;padding:0;position:relative;overflow:hidden}
+.sample.selected{outline:3px solid #438d88;outline-offset:1px}
+.sample span{color:white;text-shadow:0 1px 5px #0019;font-size:.72rem;font-weight:850}
+.sample[data-style=teal]{background:linear-gradient(135deg,#071f37,#168d8b)}
+.sample[data-style=sunset]{background:linear-gradient(135deg,#843e77,#ffb362)}
+.sample[data-style=night]{background:linear-gradient(135deg,#131e39,#47669f)}
+.check-row{display:flex;gap:9px;align-items:flex-start;font-size:.85rem;font-weight:680}
+.check-row input{margin-top:4px;flex-shrink:0}
+.editor-shell{min-width:0;display:grid;gap:14px}
+.canvas-panel{padding:17px}
+.canvas-toolbar{display:flex;gap:15px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:14px}
+.canvas-toolbar h3{font-size:1.01rem;margin:0}
+.canvas-toolbar p{margin:3px 0 0;font-size:.78rem;color:var(--muted)}
+.seg{display:flex;gap:3px;padding:4px;border:1px solid var(--line);background:#f3f7f8;border-radius:12px}
+.seg button{background:transparent;border:0;padding:8px 12px;border-radius:8px;color:#506576;font-size:.85rem}
+.seg button.active{background:white;color:#0d5b61;box-shadow:0 1px 6px #263a4b18}
+.stage{border:1px solid #d9e4e9;border-radius:14px;background:radial-gradient(circle at center,#eef3f6,#dae5ed);padding:20px 12px;display:flex;align-items:center;justify-content:center;min-height:320px;max-height:min(68vh,720px)}
+#artCanvas{display:block;max-width:100%;max-height:min(64vh,672px);width:auto;height:auto;box-shadow:0 18px 36px #112a3d38;cursor:crosshair;touch-action:none;border-radius:2px}
+.preview-tip{margin:9px 0 0;font-size:.78rem;color:#677b8e;text-align:center}
+.actionbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:15px}
+.actionbar .btn-row button{min-width:116px}
+#status{font-size:.82rem;padding:10px 12px;background:#eef7f5;color:#1b6466;border:1px solid #cfebe4;border-radius:10px;margin-top:12px;min-height:42px}
+#status.error{background:#fff0ef;border-color:#edc0c0;color:#993d44}
+#status.warn{background:#fff9e9;border-color:#ead7a1;color:#785321}
+.template-panel{padding:17px}
+.template-panel h3{margin:0 0 4px;font-size:1rem}
+.template-panel p{margin:0 0 12px;color:#6c8191;font-size:.8rem}
+.template-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}
+.template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:11px}
+.template-grid button{padding:9px 6px;text-align:center;white-space:normal}
+.json-controls{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.json-controls button{flex:1}
+.qa-panel{padding:17px}
+.qa-panel h3{font-size:.96rem;margin:0 0 5px}
+.qa-panel p{color:var(--muted);font-size:.8rem;margin:0 0 10px}
+.qa-results{margin-top:11px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;font-size:.75rem}
+.qa-case{background:#f4f9f8;border:1px solid #d7e7e5;border-radius:8px;padding:7px}
+.qa-case.pass:before{content:'✓ ';color:#167657;font-weight:900}
+.qa-case.fail{color:#a53131;background:#fff5f4;border-color:#edc2c2}
+.qa-case.fail:before{content:'✕ ';font-weight:900}
+footer{padding:16px 24px 28px;color:#7d8c9a;text-align:center;font-size:.79rem}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.stage{min-height:300px}.pill-row{display:none}}
+@media(max-width:680px){.topbar-inner,.intro{padding-left:14px;padding-right:14px}.workspace{padding:14px;gap:13px}.sidebar{grid-template-columns:1fr}.canvas-panel{padding:11px}.stage{padding:9px;max-height:66vh}.actionbar .btn-row{width:100%}.actionbar .btn-row button{min-width:0}.template-grid{grid-template-columns:repeat(2,1fr)}.canvas-toolbar{align-items:flex-start}.qa-results{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
-<a class="skip" href="#game">게임으로 바로가기</a>
-<div class="wrap">
-  <header>
-    <div>
-      <p class="eyebrow">SKT ALEPH · T02 BROWSER GAME</p>
-      <h1>SECURE MAZE<span aria-hidden="true" style="color:var(--cyan)"> ✦</span></h1>
-      <p class="subtitle">네트워크·리눅스·보안·클라우드 문제를 풀고 무작위 미로를 탈출하세요.</p>
-    </div>
-    <span class="status" id="game-status">● 준비</span>
-  </header>
-  <main>
-    <div class="layout">
-      <section class="panel" id="game" aria-labelledby="game-title">
-        <h2 id="game-title">미로 탐험 <span class="tag">40개 문제 중 무작위 20개</span></h2>
-        <div class="stats" aria-label="게임 상태">
-          <div class="stat"><small>진행한 문제</small><strong id="progress">0 / 20</strong></div>
-          <div class="stat"><small>정답</small><strong id="correct">0</strong></div>
-          <div class="stat hp-stat"><small>체력 · HP</small><strong id="mistakes">5 / 5</strong><div class="hp-hearts" id="hp-hearts" aria-label="체력 5칸">♥ ♥ ♥ ♥ ♥</div></div>
-          <div class="stat"><small>남은 시간</small><strong id="remaining">20.0초</strong></div>
-        </div>
-        <div class="timer" role="progressbar" id="timebar" aria-label="현재 문제 남은 시간" aria-valuemin="0" aria-valuemax="20" aria-valuenow="20"><div id="timefill"></div></div>
-        <div class="zone" id="packet-zone" aria-live="off" aria-describedby="packet-description">
-          <div class="packet-head"><span class="packet-id" id="packet-id">STAGE 00 / 20</span><span class="chapter-tag">매 판 4개 분야에서 무작위 20문제</span></div>
-          <div class="question-card">
-            <div class="question-top"><span class="question-kicker" id="quiz-category">문제 분야</span><span class="tag" id="quiz-tag">핵심 개념</span></div>
-            <div class="route" id="quiz-title">게임을 시작하면 문제가 나타납니다</div>
-            <p class="quiz-context" id="quiz-context">어떤 상황인지 쉬운 설명을 먼저 읽어보세요.</p>
-            <p class="prompt" id="question">왼쪽과 오른쪽 중 정답을 골라보세요.</p>
-            <p class="hint" id="packet-description">답을 선택한 다음 정답과 해설을 확인하세요.</p>
-          </div>
-          <div class="quick-rules" aria-label="게임 문제 분야"><strong>무작위 퀴즈</strong><span>네트워크</span><span>리눅스</span><span>보안</span><span>클라우드</span><small>매 게임 20문제 · 각 분야 5문제씩</small></div>
-          <div class="maze-scene" id="maze-scene" role="img" aria-label="캐릭터가 미로의 갈림길에 서 있습니다. 두 선택지 중 맞는 길을 골라주세요.">
-            <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-              <defs><radialGradient id="bg"><stop stop-color="#284254"/><stop offset="1" stop-color="#0c1a2c"/></radialGradient><pattern id="stone" width="72" height="42" patternUnits="userSpaceOnUse"><path d="M0 0H72M0 42H72M36 0V21M0 21H72" fill="none" stroke="#abc1bc" stroke-opacity=".15" stroke-width="2"/></pattern></defs>
-              <rect width="900" height="300" fill="url(#bg)"/>
-              <path d="M0 0H900V85L720 70L450 110L180 70L0 85Z" fill="#3e515f"/>
-              <path d="M0 0H900V85L720 70L450 110L180 70L0 85Z" fill="url(#stone)"/>
-              <path d="M0 300V84L190 102L382 220V300Z" fill="#263949" stroke="#657f86" stroke-width="5"/>
-              <path d="M900 300V84L710 102L518 220V300Z" fill="#263949" stroke="#657f86" stroke-width="5"/>
-              <path d="M0 300V84L190 102L382 220V300Z" fill="url(#stone)"/>
-              <path d="M900 300V84L710 102L518 220V300Z" fill="url(#stone)"/>
-              <path d="M450 300Q447 205 220 105" stroke="#101a25" stroke-width="143" fill="none" stroke-linecap="round"/>
-              <path d="M450 300Q453 205 680 105" stroke="#101a25" stroke-width="143" fill="none" stroke-linecap="round"/>
-              <path id="left-lane" class="corridor" d="M450 300Q447 205 220 105"/>
-              <path id="right-lane" class="corridor" d="M450 300Q453 205 680 105"/>
-              <path id="left-core" class="corridor-core" d="M450 300Q447 205 220 105"/>
-              <path id="right-core" class="corridor-core" d="M450 300Q453 205 680 105"/>
-              <path d="M102 95V56Q102 22 140 22Q178 22 178 56V95Z" fill="#0b1b2b" stroke="#91a2a3" stroke-width="6"/>
-              <path d="M722 95V56Q722 22 760 22Q798 22 798 56V95Z" fill="#0b1b2b" stroke="#91a2a3" stroke-width="6"/>
-              <path d="M116 94V56Q116 36 140 36Q164 36 164 56V94Z" fill="#287658" opacity=".6"/>
-              <path d="M736 94V56Q736 36 760 36Q784 36 784 56V94Z" fill="#996f4f" opacity=".6"/>
-              <g id="trap-left" class="trap"><path d="M192 172L214 128L238 173L255 132L275 171L295 143L316 180Z" fill="#e9506d" stroke="#ffabb0" stroke-width="4"/></g>
-              <g id="trap-right" class="trap"><path d="M584 180L605 143L625 171L645 132L662 173L686 128L708 172Z" fill="#e9506d" stroke="#ffabb0" stroke-width="4"/></g>
-              <g id="hero">
-                <ellipse cx="450" cy="271" rx="30" ry="9" fill="#071522" opacity=".65"/>
-                <path d="M437 233L433 263L445 266L451 236Z" fill="#25394e" stroke="#a7c1bc" stroke-width="2"/>
-                <path d="M452 236L456 266L469 263L464 233Z" fill="#25394e" stroke="#a7c1bc" stroke-width="2"/>
-                <path d="M431 200Q449 191 470 200L474 241Q451 250 426 241Z" fill="#71b48e" stroke="#d9efbe" stroke-width="3"/>
-                <path d="M431 211L423 234M469 211L477 234" fill="none" stroke="#e9c8a4" stroke-width="9" stroke-linecap="round"/>
-                <rect x="442" y="213" width="17" height="10" rx="3" fill="#265463"/>
-                <circle cx="450" cy="183" r="19" fill="#edc8a5" stroke="#f9dfc2" stroke-width="2"/>
-                <path d="M430 180Q433 159 451 160Q470 161 470 182L462 174Q449 169 436 177Z" fill="#283648"/>
-                <circle cx="443" cy="186" r="2.3" fill="#24364b"/><circle cx="457" cy="186" r="2.3" fill="#24364b"/>
-                <path d="M445 193Q449 196 456 193" stroke="#aa786d" stroke-width="2" fill="none"/>
-              </g>
-            </svg>
-            <div class="path-labels" aria-hidden="true"><span class="left">← 왼쪽 · A</span><span class="right">오른쪽 · D →</span></div>
-            <div id="maze-event" class="maze-event" aria-hidden="true"></div>
-            <div id="maze-banner" class="maze-banner" hidden><span id="maze-banner-title">일시정지</span><small id="maze-banner-note">P 키를 눌러 계속하기</small></div>
-          </div>
-
-        </div>
-        <div class="actions" aria-label="판정 버튼">
-          <button id="allow-btn" class="allow" type="button" disabled><span id="left-option">← 왼쪽 답</span> <span class="keycap">A</span></button>
-          <button id="deny-btn" class="deny" type="button" disabled><span id="right-option">오른쪽 답 →</span> <span class="keycap">D</span></button>
-        </div>
-        <button id="next-btn" class="next-btn" type="button" hidden>해설을 읽었어요 · 다음 갈림길 → (Space)</button>
-        <div class="controls">
-          <button id="start-btn" type="button">게임 시작</button>
-          <button id="pause-btn" type="button" disabled>일시정지 (P)</button>
-          <button id="restart-btn" type="button" disabled>다시 시작</button>
-        </div>
-        <div id="feedback" class="feedback" role="status" aria-live="polite">게임을 시작하고 답을 고르면 쉬운 해설이 나옵니다.</div>
-      </section>
-      <aside class="utility-panel" aria-label="미로 도움말">
-        <details class="info-drawer">
-          <summary>게임 방법 자세히 보기</summary>
-          <div class="drawer-body">
-            <p>네트워크·리눅스·보안·클라우드에서 5문제씩 나옵니다. 한 판 안에서 중복은 없습니다.</p>
-            <p>A는 왼쪽, D는 오른쪽입니다. 답을 고르면 해설이 나오고 Space 또는 다음 버튼으로 넘어갑니다.</p>
-            <p>20문제 중 16개 이상 정답이면 성공, HP가 0이 되면 실패합니다.</p>
-          </div>
-        </details>
-        <details class="info-drawer">
-          <summary>게임 안내 · 설정</summary>
-          <div class="drawer-body">
-            <p>왼쪽 <b>A</b> · 오른쪽 <b>D</b> · 다음 <b>Space</b> · 일시정지 <b>P</b></p>
-            <p>문제당 <strong id="rule-time">20초</strong>, 오답 또는 시간 초과 시 HP −1.</p>
-            <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기</label>
-            <label class="setting"><input id="motion-setting" type="checkbox">캐릭터 이동 애니메이션 끄기</label>
-            <p class="motion-note" id="motion-status" role="status" aria-live="polite">현재: 부드러운 이동 (0.8초)</p>
-          </div>
-        </details>
-      </aside>
-    </div>
-    <section class="panel section-below" aria-labelledby="history-title">
-      <details class="info-drawer history-drawer"><summary>지난 플레이 기록 · CSV 저장</summary>
-      <div class="history-header">
-        <div><h2 id="history-title" style="margin:0">탐험 기록</h2><p class="hint">게임 종료 후 자동 저장 · 새 게임을 시작해도 이전 기록 유지 · 외부 서버 전송 없음</p></div>
-        <div class="controls" style="margin:0"><button id="export-btn" type="button" disabled>기록 CSV 저장</button><button id="clear-btn" type="button" disabled>기록 전체 삭제</button></div>
-      </div>
-      <div class="tablewrap"><table><thead><tr><th scope="col">회차</th><th scope="col">난이도</th><th scope="col">정답</th><th scope="col">플레이 시간</th><th scope="col">결과</th><th scope="col">실패·종료 이유</th></tr></thead><tbody id="history-body"><tr><td colspan="6">아직 완료한 게임이 없습니다.</td></tr></tbody></table></div>
-      <p id="storage-message" class="hint" role="status" aria-live="polite" style="margin-top:9px"></p>
-      </details>
+<header class="topbar"><div class="topbar-inner">
+  <div class="logo"><span class="logo-icon" aria-hidden="true">F</span><div><h1>FRAME LAB</h1><p>SKT ALEPH · T03 이미지·텍스트 합성 스튜디오</p></div></div>
+  <div class="pill-row" aria-label="도구 특징"><span class="pill">실시간 캔버스</span><span class="pill">PNG · JPEG</span><span class="pill">템플릿 CRUD</span><span class="pill">JSON 검증</span></div>
+</div></header>
+<section class="intro"><div><h2>이미지 위에, 나만의 문장을.</h2><p>문구를 바꾸거나 캔버스에서 드래그해 보세요. 보이는 결과를 그대로 내려받을 수 있습니다.</p></div><span class="pill">내 브라우저에서만 작업 · 서버 전송 없음</span></section>
+<main class="workspace">
+  <aside class="sidebar" aria-label="합성 도구 설정">
+    <section class="panel" aria-labelledby="bg-title"><div class="panel-header"><span class="step">01</span><h3 id="bg-title">이미지 배경</h3></div><div class="panel-content">
+      <label class="drop" id="dropZone" for="imageInput"><strong>＋ PNG/JPEG 이미지 선택</strong><small>클릭 또는 이곳으로 파일 끌어오기 · 최대 12MB</small></label>
+      <input id="imageInput" class="hidden" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg">
+      <p id="imageLabel" class="note">현재: 직접 제작한 기본 배경 (자체 생성)</p>
+      <div class="sample-row" aria-label="기본 배경 선택"><button class="sample" data-style="teal" type="button"><span>청록</span></button><button class="sample" data-style="sunset" type="button"><span>노을</span></button><button class="sample" data-style="night" type="button"><span>밤하늘</span></button></div>
+      <div class="field" style="margin-top:13px"><label for="rights">이미지 출처/사용 권한</label><select id="rights"><option value="self">직접 제작한 이미지</option><option value="licensed">사용 허가·라이선스를 확인한 이미지</option><option value="unknown">출처/권한 확인 필요 (공개 전 확인)</option></select></div>
+      <div class="field"><label for="sourceNote">출처·허가 내용 (선택)</label><input id="sourceNote" type="text" maxlength="200" placeholder="원본 제작자 또는 허가 범위 기록"></div>
+    </div></section>
+    <section class="panel" aria-labelledby="text-title"><div class="panel-header"><span class="step">02</span><h3 id="text-title">문구와 꾸미기</h3></div><div class="panel-content">
+      <div class="field"><div class="field-label"><label for="captionInput">이미지에 넣을 문구</label><small><span id="charCount">0</span> / 450자</small></div><textarea id="captionInput" maxlength="450" placeholder="여기에 문구를 입력하세요.&#10;줄바꿈과 이모지도 가능합니다."></textarea></div>
+      <div class="two-cols field"><div><label for="fontFamily">글꼴</label><select id="fontFamily"><option value="sans">기본 고딕</option><option value="serif">명조/세리프</option><option value="mono">고정폭</option></select></div><div><label for="alignSelect">정렬</label><select id="alignSelect"><option value="center">가운데</option><option value="left">왼쪽</option><option value="right">오른쪽</option></select></div></div>
+      <div class="field"><div class="field-label"><label for="fontSize">글자 크기</label><span class="value" id="fontSizeValue">68 px</span></div><input id="fontSize" type="range" min="22" max="156" step="2" value="68"></div>
+      <div class="two-cols field"><div><div class="field-label"><label for="posX">가로 위치</label><span class="value" id="posXValue">50%</span></div><input id="posX" type="range" min="0" max="100" value="50"></div><div><div class="field-label"><label for="posY">세로 위치</label><span class="value" id="posYValue">52%</span></div><input id="posY" type="range" min="0" max="100" value="52"></div></div>
+      <div class="field"><div class="field-label"><label for="textWidth">문구 영역 너비</label><span class="value" id="textWidthValue">82%</span></div><input id="textWidth" type="range" min="30" max="96" step="2" value="82"></div>
+      <div class="row field"><div><label for="fontColor">글자 색상</label><input id="fontColor" type="color" value="#ffffff"></div><label class="check-row" for="textShadow"><input id="textShadow" type="checkbox" checked><span>가독성을 위한 그림자</span></label><label class="check-row" for="textBold"><input id="textBold" type="checkbox" checked><span>굵은 글씨</span></label></div>
+    </div></section>
+  </aside>
+  <div class="editor-shell">
+    <section class="panel canvas-panel" aria-label="라이브 미리보기와 다운로드"><div class="canvas-toolbar"><div><h3>실시간 미리보기</h3><p>선택한 비율이 PNG/JPEG 파일에도 그대로 적용됩니다.</p></div><div class="seg" role="group" aria-label="이미지 비율"><button type="button" class="ratio-btn active" data-ratio="1:1" aria-pressed="true">1:1</button><button type="button" class="ratio-btn" data-ratio="4:5" aria-pressed="false">4:5</button><button type="button" class="ratio-btn" data-ratio="9:16" aria-pressed="false">9:16</button></div></div>
+      <div class="stage" id="canvasStage"><canvas id="artCanvas" width="1080" height="1080" aria-label="이미지와 텍스트 합성 미리보기. 캔버스를 클릭하거나 끌어서 문구를 이동할 수 있습니다.">캔버스를 지원하는 브라우저가 필요합니다.</canvas></div>
+      <p class="preview-tip"><strong id="sizeLabel">1080 × 1080</strong> · 캔버스를 클릭하거나 드래그하면 문구 위치가 바뀝니다.</p>
+      <div class="actionbar"><span class="subtle" id="draftState">현재 작업 자동 저장 중</span><div class="btn-row"><button id="downloadPng" class="primary" type="button">↓ PNG 저장</button><button id="downloadJpg" type="button">↓ JPEG 저장</button></div></div>
+      <div id="status" role="status" aria-live="polite">편집을 시작해 보세요. 첫 화면의 배경은 도구에서 직접 그린 예시입니다.</div>
     </section>
-    <p class="foot">SECURE MAZE · 네트워크·리눅스·보안·클라우드 40개 중 20문제 무작위 출제 · 기록은 브라우저에 보관됩니다.</p>
-  </main>
-</div>
+    <section class="panel template-panel" aria-labelledby="templates-title"><h3 id="templates-title">템플릿 저장 · 불러오기 · 수정 · 삭제</h3><p>최소 3개의 템플릿을 만들어 보고, 새로고침 후에도 그대로 유지되는지 확인할 수 있습니다.</p>
+      <div class="template-controls"><select id="templateSelect" aria-label="저장된 템플릿 목록"></select><button id="loadTemplate" type="button">불러오기</button></div>
+      <div class="template-grid"><button id="newTemplate" type="button">새 편집</button><button id="saveTemplate" class="primary" type="button">새 템플릿 저장</button><button id="updateTemplate" type="button">선택 템플릿 수정</button><button id="deleteTemplate" class="danger" type="button">선택 템플릿 삭제</button><button id="exportJson" type="button">↓ JSON 내보내기</button><button id="importJson" type="button">↑ JSON 가져오기</button></div>
+      <input id="jsonInput" class="hidden" type="file" accept="application/json,.json">
+      <p class="note">JSON은 이미지와 문구, 비율, 출처 정보를 함께 저장합니다. 잘못된 JSON을 가져오면 현재 편집 내용은 유지됩니다.</p>
+    </section>
+    <section class="panel qa-panel" aria-labelledby="qa-title"><h3 id="qa-title">입력 검증 · 12개 테스트</h3><p>한글·영문·이모지·줄바꿈·긴 문구·세 가지 비율 등에 대해 실제 렌더링과 데이터 검증을 실행합니다. 테스트는 현재 작업을 바꾸지 않습니다.</p><button id="runQa" type="button">12개 검사 실행</button><button id="downloadQa" type="button" style="margin-left:5px" disabled>검사 결과 CSV</button><div id="qaSummary" class="note"></div><div id="qaResults" class="qa-results" aria-live="polite"></div></section>
+  </div>
+</main>
+<footer>FRAME LAB · SKT ALEPH T03 · 모든 작업은 브라우저에서 진행됩니다. 이미지 공개 전 사용 권한과 개인정보를 확인하세요.</footer>
 <script>
-"use strict";
-// T02 카드 3: 퀴즈 완성 후 20초 기준 10판을 측정하고 이 값 하나만 줄여 10판을 다시 측정합니다.
-const PACKET_TIME_SECONDS = 15;
-const STORAGE_KEY = "aleph-t02-firewall-gate-v1";
-const MAX_PACKETS = 20;
-const MAX_MISTAKES = 5;
-const QUESTION_BANK=[["네트워크","HTTPS 사이트의 기본 포트는?","웹사이트 주소가 https://로 시작합니다. 브라우저와 웹 서버가 암호화 통신할 때 쓰는 기본 포트는 무엇일까요?","TCP 443","TCP 22",0,"HTTPS의 기본 포트는 TCP 443입니다. TCP 22는 리눅스 서버 등에 원격 접속하는 SSH의 기본 포트입니다.","HTTPS"],["네트워크","도메인 이름을 IP로 찾아주는 것은?","example.com 같은 사이트 이름을 컴퓨터가 통신할 수 있는 IP 주소로 바꿔야 합니다. 어떤 서비스가 담당할까요?","DNS","DHCP",0,"DNS는 사람이 읽기 쉬운 도메인 이름에 대응하는 IP 주소를 찾아줍니다. DHCP는 IP 주소를 자동으로 배정합니다.","DNS"],["네트워크","새 노트북에 IP 주소를 자동 배정하려면?","회사 와이파이에 연결한 노트북이 네트워크 정보를 자동으로 받아야 합니다. 어떤 서비스가 필요할까요?","DNS","DHCP",1,"DHCP는 IP 주소, 게이트웨이 등 네트워크 설정을 자동으로 제공할 수 있습니다. DNS는 도메인 이름을 주소로 찾습니다.","DHCP"],["네트워크","서로 다른 네트워크를 연결하는 장비는?","사무실의 네트워크에서 다른 네트워크의 서버로 패킷을 보내려 합니다. 주로 IP 경로를 판단하는 장비는?","라우터","스위치",0,"라우터는 서로 다른 IP 네트워크를 연결하고 패킷이 이동할 경로를 선택합니다. 스위치는 주로 같은 LAN에서 통신을 중계합니다.","라우터"],["네트워크","같은 LAN에서 MAC 주소를 살펴보는 장비는?","하나의 사무실 LAN에서 여러 PC를 연결하며, MAC 주소를 보고 프레임을 전달합니다. 어떤 장비일까요?","라우터","스위치",1,"스위치는 MAC 주소를 학습하여 같은 LAN의 알맞은 포트로 프레임을 전달합니다. 라우터는 IP 주소를 보고 네트워크 간 경로를 선택합니다.","스위치"],["네트워크","전송 순서와 재전송을 관리하는 프로토콜은?","파일의 일부가 유실되면 재전송하고 데이터 순서를 맞추고 싶습니다. 이러한 신뢰성 기능을 제공하는 것은?","TCP","UDP",0,"TCP는 연결을 설정하고 순서·재전송을 관리해 신뢰성 있는 전송을 지원합니다. UDP는 이런 기능을 기본 제공하지 않습니다.","TCP"],["네트워크","연결 설정 없이 데이터그램을 보내려면?","연결을 맺는 절차 없이 데이터를 보내는 전송 방식을 찾고 있습니다. 어떤 프로토콜일까요?","TCP","UDP",1,"UDP는 TCP처럼 먼저 연결을 설정하지 않고 데이터를 전송합니다. 손실 복구가 필요하면 프로그램에서 별도로 처리할 수 있습니다.","UDP"],["네트워크","ping의 에코 요청에 사용하는 것은?","서버가 네트워크에 응답하는지 확인하기 위해 ping을 사용합니다. 일반적으로 쓰이는 프로토콜은?","ICMP","SMTP",0,"ping은 보통 ICMP 에코 요청·응답으로 연결 가능 여부를 확인합니다. SMTP는 이메일 발송에 사용하는 프로토콜입니다.","ICMP"],["네트워크","192.168.1.10은 어떤 IPv4 주소일까요?","집에서 연결한 PC의 IP가 192.168.1.10이라고 표시됐습니다. 이 주소는 어느 쪽에 속할까요?","공인 IP","사설 IP",1,"192.168.0.0~192.168.255.255 범위는 사설 IPv4 주소로, 가정이나 회사 내부 네트워크에서 주로 사용합니다.","사설 IP"],["네트워크","IP 주소에 해당하는 MAC 주소를 찾으려면?","같은 IPv4 LAN에서 상대 컴퓨터의 IP만 알고 있습니다. 물리적인 MAC 주소를 확인할 때 쓰는 것은?","ARP","DNS",0,"ARP는 같은 링크에서 IPv4 주소에 대응하는 MAC 주소를 알아내는 프로토콜입니다. DNS는 도메인 이름과 IP 주소를 연결합니다.","ARP"],["리눅스","지금 어떤 디렉터리에 있는지 알아보려면?","리눅스 터미널에서 현재 작업 위치의 경로를 알고 싶습니다. 어떤 명령을 쓸까요?","pwd","ls",0,"pwd는 현재 작업 중인 디렉터리 경로를 출력합니다. ls는 파일과 폴더의 목록을 보여줍니다.","pwd"],["리눅스","현재 폴더의 파일 목록을 보려면?","서버에서 이 폴더 안에 어떤 파일이 들어 있는지 궁금합니다. 알맞은 명령어는?","cd","ls",1,"ls는 파일·폴더 목록을 보여줍니다. cd는 현재 작업 위치를 다른 디렉터리로 이동합니다.","ls"],["리눅스","새 폴더를 만들려면?","로그 백업을 보관할 새 디렉터리를 만들려고 합니다. 어떤 명령을 사용할까요?","mkdir","touch",0,"mkdir는 새로운 디렉터리를 생성합니다. touch는 파일 시간을 갱신하거나 빈 파일을 만들 때 사용할 수 있습니다.","mkdir"],["리눅스","다른 디렉터리로 이동하려면?","터미널에서 /var/log로 이동해 로그를 확인하려고 합니다. 어느 명령어가 필요할까요?","cp","cd",1,"cd는 현재 디렉터리를 변경합니다. cp는 파일이나 디렉터리를 복사할 때 쓰는 명령입니다.","cd"],["리눅스","원본을 남기고 파일을 복사하려면?","설정 파일을 수정하기 전 백업 사본을 만들고 싶습니다. 기존 파일을 유지하는 명령은?","cp","mv",0,"cp는 파일을 복사하므로 원본을 남길 수 있습니다. mv는 이동하거나 파일 이름을 변경합니다.","cp"],["리눅스","파일 이름을 변경하려면?","old.txt를 new.txt로 이름만 바꾸고 싶습니다. 어떤 명령을 사용하면 될까요?","rm","mv",1,"mv는 파일을 다른 위치로 옮기거나 이름을 변경할 수 있습니다. rm은 파일을 삭제합니다.","mv"],["리눅스","로그에서 ERROR가 포함된 줄을 찾으려면?","아주 긴 로그 파일에서 오류 메시지가 있는 줄만 추려내고 싶습니다. 알맞은 명령어는?","grep","chmod",0,"grep은 파일 내용에서 원하는 문자열이나 패턴을 검색합니다. chmod는 접근 권한을 변경하는 명령입니다.","grep"],["리눅스","계속 추가되는 로그를 실시간 확인하려면?","웹 서버 로그에 새 요청이 들어올 때마다 화면에서 이어서 보고 싶습니다. 어떤 명령이 적절할까요?","head","tail -f",1,"tail -f는 파일 끝부분과 새로 추가되는 내용을 계속 보여줍니다. head는 파일의 앞부분을 출력합니다.","tail"],["리눅스","스크립트에 실행 권한을 추가하려면?","쉘 스크립트가 실행 가능하도록 파일 권한을 바꾸려고 합니다. 알맞은 명령어는?","chmod +x","chown",0,"chmod +x는 실행 권한을 추가합니다. chown은 파일의 소유자나 그룹을 바꾸는 명령입니다.","chmod"],["리눅스","파일시스템의 남은 용량을 확인하려면?","리눅스 서버의 디스크 공간이 얼마나 남았는지 알아보려고 합니다. 어떤 명령이 적절할까요?","free -h","df -h",1,"df -h는 파일시스템의 사용량과 남은 용량을 사람이 읽기 쉬운 단위로 보여줍니다. free -h는 메모리·스왑 사용량을 확인합니다.","디스크"],["보안","비밀번호 외에 추가 인증을 사용한다면?","비밀번호가 유출되더라도 로그인을 한 번 더 확인하고 싶습니다. 서로 다른 인증 요소를 조합하는 방식은?","다중요소 인증(MFA)","비밀번호만 사용",0,"MFA는 비밀번호 외에 인증 앱 등 다른 인증 요소를 더해 계정 보호를 강화합니다. 비밀번호만 사용할 때보다 추가적인 확인 단계가 생깁니다.","MFA"],["보안","은행을 사칭한 수상한 메일을 받았다면?","이메일에 로그인 링크가 있고 즉시 비밀번호를 입력하라고 합니다. 더 안전한 행동은?","메일 링크에서 입력","공식 앱·사이트에서 직접 확인",1,"피싱은 기관을 사칭해 계정 정보를 빼내려는 공격입니다. 링크를 곧바로 누르기보다 공식 앱이나 주소를 직접 이용해 확인하세요.","피싱"],["보안","수상한 침입 흔적을 탐지·경고하는 것은?","서버로 향하는 공격이 의심되면 탐지 후 경고를 받고 싶습니다. 어떤 시스템이 알맞을까요?","IDS","백업 서버",0,"IDS는 수상한 활동이나 공격 패턴을 탐지하고 관리자에게 경고하는 시스템입니다. 백업은 데이터 복구를 위한 사본을 저장합니다.","IDS"],["보안","탐지뿐 아니라 공격 트래픽 차단까지 하려면?","보안 장비가 공격을 감지했을 때 해당 트래픽을 차단하도록 하고 싶습니다. 더 적절한 것은?","IDS","IPS",1,"IPS는 탐지한 트래픽을 정책에 따라 차단할 수 있습니다. IDS는 주로 탐지와 경고를 수행합니다.","IPS"],["보안","필요한 권한만 부여하는 원칙은?","일반 웹 서버 계정에 시스템 전체 관리자 권한을 주지 않으려고 합니다. 어떤 원칙일까요?","최소 권한","모든 계정에 관리자 권한",0,"최소 권한은 업무에 꼭 필요한 수준만 접근을 허용하는 원칙입니다. 계정이 탈취되더라도 피해 범위를 줄이는 데 도움이 됩니다.","최소 권한"],["보안","외부에서 서버로 들어오는 포트를 제한하려면?","서버에 접근할 출발지 IP와 포트를 규칙에 따라 허용하거나 차단하고 싶습니다. 알맞은 장치는?","로드 밸런서","방화벽",1,"방화벽은 출발지, 목적지, 포트 등의 조건에 따라 트래픽을 제어합니다. 로드 밸런서는 여러 서버에 요청을 분산합니다.","방화벽"],["보안","운영체제의 알려진 취약점을 수정하려면?","운영체제 제작사가 보안 결함을 고친 업데이트를 발표했습니다. 알맞은 조치는?","영향 확인 후 보안 패치 적용","로그 기록 중지",0,"보안 패치는 알려진 결함을 수정해 공격 위험을 줄입니다. 운영 환경에서는 영향도를 확인한 뒤 계획적으로 적용해야 합니다.","패치"],["보안","서버에 암호화된 원격 터미널로 접속하려면?","외부에서 리눅스 서버를 관리해야 합니다. 접속 내용을 암호화하는 기본 원격 접속 방식은?","Telnet","SSH",1,"SSH는 원격 로그인과 명령 실행 통신을 암호화합니다. Telnet은 기본적으로 통신을 암호화하지 않습니다.","SSH"],["보안","파일을 잠그고 복구 비용을 요구하는 공격은?","갑자기 문서 파일을 열 수 없고 돈을 내면 풀어준다는 메시지가 보입니다. 대표적인 악성코드는?","랜섬웨어","방화벽",0,"랜섬웨어는 파일을 암호화하거나 사용을 방해한 뒤 금전을 요구하는 악성코드입니다. 예방을 위해 분리된 백업 등이 중요합니다.","랜섬웨어"],["보안","여러 장비의 보안 로그를 통합 분석하려면?","서버와 방화벽의 로그를 한곳에 모아 이상 징후를 확인하려 합니다. 적합한 것은?","DHCP","SIEM",1,"SIEM은 여러 시스템의 로그·이벤트를 수집하고 연관 분석하는 체계입니다. DHCP는 IP 주소 등의 네트워크 설정을 자동 배정합니다.","SIEM"],["클라우드","AWS에서 가상 리눅스 서버를 만들려면?","클라우드에 서버를 만들고 프로그램을 설치해 실행하고 싶습니다. 적절한 AWS 서비스는?","EC2","S3",0,"EC2는 가상 서버를 실행하는 AWS 서비스입니다. S3는 이미지나 백업 파일 등의 객체를 저장하는 서비스입니다.","EC2"],["클라우드","AWS에서 격리된 가상 네트워크를 만들려면?","서버와 서브넷 등을 배치할 독립적인 IP 네트워크 공간을 설정하려 합니다. 어떤 자원일까요?","IAM","VPC",1,"VPC는 AWS에서 IP 주소 대역과 서브넷 등을 설정하는 가상 네트워크입니다. IAM은 사용자·역할의 접근 권한을 관리합니다.","VPC"],["클라우드","VPC 내부 주소 범위를 나누려면?","VPC의 IP 대역을 웹 서버용과 관리 서버용으로 구분하려고 합니다. 무엇을 생성할까요?","서브넷","S3 버킷",0,"서브넷은 VPC 안에서 IP 주소 범위를 나눈 네트워크 구간입니다. S3 버킷은 객체 저장 공간입니다.","서브넷"],["클라우드","EC2의 SSH 접속 허용 출발지를 정하려면?","특정 관리자 IP만 TCP 22로 EC2에 접속하게 하려 합니다. 네트워크 허용 규칙을 설정하는 것은?","라우팅 테이블","보안 그룹",1,"보안 그룹은 인스턴스 등에 드나드는 트래픽 허용 규칙을 설정합니다. 라우팅 테이블은 목적지별 다음 경로를 설정합니다.","보안 그룹"],["클라우드","서브넷의 패킷 이동 경로를 정하려면?","목적지 대역에 따라 인터넷 게이트웨이로 보낼지 NAT 게이트웨이로 보낼지 결정합니다. 어떤 설정일까요?","라우팅 테이블","보안 그룹",0,"라우팅 테이블은 목적지 IP 대역에 따라 패킷을 보낼 대상을 정합니다. 보안 그룹은 허용할 트래픽을 제어합니다.","라우팅"],["클라우드","공개 서브넷에서 인터넷으로 연결하려면?","공인 IP를 가진 서버가 VPC 밖 인터넷과 통신할 경로가 필요합니다. VPC에 연결할 구성 요소는?","IAM 사용자","인터넷 게이트웨이(IGW)",1,"인터넷 게이트웨이는 VPC와 인터넷 간 통신 경로를 제공할 수 있습니다. 공인 IP, 라우팅, 보안 규칙도 함께 맞아야 합니다.","IGW"],["클라우드","사설 EC2가 인터넷에서 업데이트를 받으려면?","공인 IP가 없는 사설 서브넷 서버에서 외부 업데이트 파일을 내려받고 싶습니다. 대표적인 방법은?","NAT 게이트웨이","공인 IP 없는 IGW만 연결",0,"NAT 게이트웨이는 사설 인스턴스가 인터넷으로 연결을 시작하도록 돕습니다. 이 구성만으로 외부에서 임의로 인스턴스에 접속할 수는 없습니다.","NAT"],["클라우드","EC2의 공인 IP 주소를 고정하려면?","서버를 교체하거나 다시 연결해도 재할당할 수 있는 공인 IPv4 주소가 필요합니다. 어떤 자원일까요?","자동 사설 IP","탄력적 IP(EIP)",1,"탄력적 IP는 AWS 계정에 할당되는 고정 공인 IPv4 주소입니다. 인스턴스나 네트워크 인터페이스에 연결할 수 있습니다.","EIP"],["클라우드","백업 파일·이미지를 객체로 저장하려면?","웹 서비스의 사진과 백업 파일을 서버 디스크가 아닌 객체 저장소에 보관하려 합니다. 어떤 서비스가 적절할까요?","S3","EC2",0,"S3는 파일이나 이미지 같은 객체를 저장하는 서비스입니다. EC2는 가상 서버를 실행하는 서비스입니다.","S3"],["클라우드","AWS 사용자에게 필요한 권한만 부여하려면?","팀원이 S3 파일은 볼 수 있지만 지우지는 못하도록 권한을 조절하고 싶습니다. 사용하는 서비스는?","EC2","IAM",1,"IAM은 AWS의 사용자·역할·정책을 통해 서비스와 자원에 대한 권한을 관리합니다. 꼭 필요한 권한만 부여하는 것이 중요합니다.","IAM"]];
-const QUIZ_CATEGORIES=["네트워크","리눅스","보안","클라우드"];
-function shuffle(a){const copy=a.slice();for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]];}return copy;}
-function makeRound(){
-  const selected=QUIZ_CATEGORIES.flatMap(c=>shuffle(QUESTION_BANK.map((q,i)=>({q,id:i+1})).filter(o=>o.q[0]===c)).slice(0,5));
-  return shuffle(selected.map(({q,id})=>{const [category,title,context,first,second,correct,explanation,tag]=q;const swapped=Math.random()<.5;return {id,category,title,context,tag,left:swapped?second:first,right:swapped?first:second,correctSide:(swapped?(correct===0?"deny":"allow"):(correct===0?"allow":"deny")),explanation};}));
+'use strict';
+// FRAME LAB T03: browser-only image/text composer. No APIs, cookies, login, or network submissions.
+const el=id=>document.getElementById(id);
+const CANVAS=el('artCanvas'),CTX=CANVAS.getContext('2d',{alpha:false});
+const STORAGE='aleph-t03-frame-lab-v1';
+const RATIOS={'1:1':[1080,1080],'4:5':[1080,1350],'9:16':[1080,1920]};
+const STYLES=['teal','sunset','night'];
+const FONT_FAMILIES={sans:'"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif',serif:'"Batang","AppleMyungjo",Georgia,serif',mono:'Consolas,"Malgun Gothic",monospace'};
+const MAX_UPLOAD=12*1024*1024,MAX_JSON=4*1024*1024;
+const dataDefault=(title='새 이미지')=>({name:title,ratio:'1:1',bg:{type:'generated',style:'teal',data:null,name:'도구 자체 생성 배경'},text:{content:'새로운 이야기를\n이곳에 담아보세요',x:50,y:52,size:68,maxWidth:82,color:'#ffffff',align:'center',font:'sans',bold:true,shadow:true},rights:'self',sourceNote:'기본 배경 — FRAME LAB 자체 생성'});
+const safeClone=v=>JSON.parse(JSON.stringify(v));
+const getId=()=>('tpl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));
+let project=dataDefault('나의 첫 이미지'),templates=[],selectedId='',bgImage=null,hasUnsaved=false,lastQa=[];
+const ctxCheck=typeof CANVAS.getContext==='function'&&CTX;if(!ctxCheck)el('status').textContent='이 브라우저는 Canvas를 지원하지 않습니다.';
+const status=(message,kind='good')=>{const e=el('status');e.textContent=message;e.className=kind==='error'?'error':kind==='warn'?'warn':'';};
+const isHex=value=>typeof value==='string'&&/^#[0-9a-fA-F]{6}$/.test(value);
+const isDataImage=value=>typeof value==='string'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value)&&value.length<3*1024*1024;
+function validProject(p){
+  if(!p||typeof p!=='object'||Array.isArray(p))return '템플릿 데이터가 객체가 아닙니다.';
+  if(typeof p.name!=='string'||p.name.length<1||p.name.length>75)return '템플릿 이름 항목이 누락되거나 잘못되었습니다.';
+  if(!RATIOS[p.ratio])return '비율 항목이 없거나 유효하지 않습니다.';
+  if(!p.bg||!['generated','image'].includes(p.bg.type))return '배경 유형 항목이 올바르지 않습니다.';
+  if(p.bg.type==='generated'&&!STYLES.includes(p.bg.style))return '기본 배경 설정이 올바르지 않습니다.';
+  if(p.bg.type==='image'&&!isDataImage(p.bg.data))return '이미지 데이터가 누락되거나 지원되지 않습니다.';
+  if(typeof p.bg.name!=='string'||p.bg.name.length>220)return '배경 파일 이름 항목이 잘못되었습니다.';
+  const t=p.text;
+  if(!t||typeof t!=='object')return '필수 문구 설정이 빠졌습니다.';
+  if(typeof t.content!=='string'||t.content.length>450)return '문구가 없거나 450자를 초과합니다.';
+  if(!['center','left','right'].includes(t.align)||!Object.hasOwn(FONT_FAMILIES,t.font))return '글꼴 또는 정렬 설정이 잘못되었습니다.';
+  if(!Number.isFinite(t.x)||t.x<0||t.x>100||!Number.isFinite(t.y)||t.y<0||t.y>100)return '문구 위치 설정이 범위를 벗어났습니다.';
+  if(!Number.isFinite(t.size)||t.size<22||t.size>156||!Number.isFinite(t.maxWidth)||t.maxWidth<30||t.maxWidth>96)return '문구 크기 설정이 범위를 벗어났습니다.';
+  if(!isHex(t.color)||typeof t.bold!=='boolean'||typeof t.shadow!=='boolean')return '문구 색상·효과 설정이 잘못되었습니다.';
+  if(!['self','licensed','unknown'].includes(p.rights)||typeof p.sourceNote!=='string'||p.sourceNote.length>200)return '이미지 출처·사용 권한 정보가 누락되거나 잘못되었습니다.';
+  return '';
 }
-const el = id => document.getElementById(id);
-const elements = {
-  start:el("start-btn"), pause:el("pause-btn"), restart:el("restart-btn"),
-  allow:el("allow-btn"), deny:el("deny-btn"), feedback:el("feedback"),
-  zone:el("packet-zone"), timefill:el("timefill"), timebar:el("timebar"),
-  mute:el("mute-setting"), motion:el("motion-setting"),
-  historyBody:el("history-body"), export:el("export-btn"), clear:el("clear-btn")
-};
-let records = [];
-let game = {mode:"idle",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false,round:[]};
-let intervalId = null, transitionId = null, lastTick = 0, audioContext = null;
-let storageAvailable = true;
-
-function loadRecords(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw===null){records=[];return;}
-    const parsed = JSON.parse(raw);
-    if(!parsed || parsed.version!==1 || !Array.isArray(parsed.runs)) throw new Error("unexpected storage structure");
-    const valid = parsed.runs.filter(r=>r && Number.isFinite(r.correct) && Number.isFinite(r.mistakes) &&
-      Number.isFinite(r.seconds) && Number.isFinite(r.difficulty) && typeof r.outcome === "string" &&
-      typeof r.reason === "string" && typeof r.date === "string");
-    records = valid.slice(0,200);
-    if(valid.length !== parsed.runs.length) {
-      saveRecords();
-      el("storage-message").textContent="손상된 기록 항목을 제외하고 유효한 기록을 복구했습니다.";
-    }
-  }catch(err){
-    records=[];
-    try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,runs:[]}));}
-    catch(error){storageAvailable=false;}
-    el("storage-message").textContent="저장값 오류를 감지하여 게임 기록을 안전한 빈 상태로 초기화했습니다. 게임은 정상 작동합니다.";
-  }
+function makeStarter(style,index){const d=dataDefault(['차분한 안내 카드','따뜻한 행사 포스터','밤하늘 감성 카드'][index]);d.bg.style=style;d.text.content=['오늘의 작은 시작\n내일의 큰 변화','우리의 특별한 날\n함께해요 ✨','잠시 쉬어가도\n괜찮아요 🌙'][index];d.ratio=['1:1','4:5','9:16'][index];d.text.size=[70,79,83][index];d.bg.name='도구 자체 생성 배경';return {id:getId(),name:d.name,data:d};}
+function restore(){try{const raw=localStorage.getItem(STORAGE);if(raw===null){templates=STYLES.map(makeStarter);project=safeClone(templates[0].data);selectedId=templates[0].id;persist();return;}
+ const obj=JSON.parse(raw);if(!obj||obj.version!==1||!Array.isArray(obj.templates)||obj.templates.length>60)throw Error('저장 구조 오류');
+ const valid=[];for(const tpl of obj.templates){if(!tpl||typeof tpl.id!=='string'||typeof tpl.name!=='string'||validProject(tpl.data))throw Error('템플릿 항목 오류');valid.push(tpl);}templates=valid;
+ if(obj.draft&&!validProject(obj.draft))project=obj.draft;else project=dataDefault();
+ selectedId=typeof obj.selectedId==='string'?obj.selectedId:'';if(!templates.some(t=>t.id===selectedId))selectedId='';
+ }catch(e){templates=[];project=dataDefault();selectedId='';status('저장 데이터를 읽지 못했습니다. 기존 저장값은 덮어쓰지 않았습니다. 필요한 경우 JSON을 가져오세요.','warn');}
 }
-function saveRecords(){
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,runs:records}));storageAvailable=true;}
-  catch(err){storageAvailable=false;el("storage-message").textContent="브라우저 저장이 제한되어 있습니다. 기록을 CSV로 내보내세요.";}
+function persist(){try{localStorage.setItem(STORAGE,JSON.stringify({version:1,templates,draft:project,selectedId}));el('draftState').textContent='이 브라우저에 자동 저장됨';return true;}catch(e){el('draftState').textContent='자동 저장 제한';status('브라우저 저장 용량이나 정책 때문에 자동 저장하지 못했습니다. JSON 파일로 백업해 주세요.','warn');return false;}}
+function setDirty(){hasUnsaved=true;el('draftState').textContent='작업 내용 변경됨';persist();}
+function drawBackdrop(c,w,h,bg){const g=c.createLinearGradient(0,0,w,h);if(bg.style==='sunset'){g.addColorStop(0,'#7c365f');g.addColorStop(.48,'#c76e71');g.addColorStop(1,'#ffc487');}else if(bg.style==='night'){g.addColorStop(0,'#08152d');g.addColorStop(.54,'#253e70');g.addColorStop(1,'#6979ae');}else{g.addColorStop(0,'#081b34');g.addColorStop(.5,'#125368');g.addColorStop(1,'#25a6a0');}c.fillStyle=g;c.fillRect(0,0,w,h);
+ c.save();if(bg.style==='sunset'){c.globalAlpha=.13;c.fillStyle='#fff2cf';c.beginPath();c.arc(w*.78,h*.24,w*.32,0,Math.PI*2);c.fill();c.globalAlpha=.17;c.beginPath();c.ellipse(w*.14,h*.83,w*.75,h*.26,-.35,0,Math.PI*2);c.fill();}else if(bg.style==='night'){for(let i=0;i<55;i++){const xx=(i*439.9%1031)/1031*w,yy=(i*191.7%997)/997*h;c.fillStyle='#ffffff';c.globalAlpha=.18+(i%4)*.13;c.beginPath();c.arc(xx,yy,1.3+i%3,0,Math.PI*2);c.fill();}c.globalAlpha=.09;c.fillStyle='#9bbafc';c.beginPath();c.arc(w*.83,h*.22,w*.24,0,Math.PI*2);c.fill();}else{c.globalAlpha=.14;c.strokeStyle='#d6fff0';c.lineWidth=Math.max(2,w*.003);for(let i=0;i<8;i++){c.beginPath();c.arc(w*.83,h*.78,w*(.18+i*.055),0,Math.PI*2);c.stroke();}c.globalAlpha=.08;c.fillStyle='#d5fbed';c.beginPath();c.arc(w*.18,h*.14,w*.31,0,Math.PI*2);c.fill();}c.restore();
+ // Soft dark edge keeps text readable and consistent in JPEG exports.
+ const vignette=c.createLinearGradient(0,0,0,h);vignette.addColorStop(0,'#0000000b');vignette.addColorStop(.54,'#0000000d');vignette.addColorStop(1,'#00000059');c.fillStyle=vignette;c.fillRect(0,0,w,h);
 }
-function drawRecords(){
-  elements.historyBody.replaceChildren();
-  if(records.length===0){
-    const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=6;td.textContent="아직 완료한 게임이 없습니다.";tr.append(td);elements.historyBody.append(tr);
-  }else{
-    const all=records.slice(0,10);
-    all.forEach((r,i)=>{
-      const tr=document.createElement("tr");
-      [records.length-i,`${r.difficulty}초`,`${r.correct}/20`,`${r.seconds.toFixed(1)}초`,r.outcome,r.reason].forEach(value=>{
-        const td=document.createElement("td");td.textContent=String(value);tr.append(td);
-      });
-      elements.historyBody.append(tr);
-    });
-  }
-  elements.export.disabled=records.length===0;
-  elements.clear.disabled=records.length===0;
-}
-function render(){
-  el("game-status").textContent=({idle:"● 준비",playing:"● 게임 진행 중",paused:"Ⅱ 일시정지",ended:"■ 게임 종료"})[game.mode];
-  el("progress").textContent=`${game.index} / ${MAX_PACKETS}`;
-  el("correct").textContent=game.correct;
-  el("mistakes").textContent=`${Math.max(0,MAX_MISTAKES-game.mistakes)} / ${MAX_MISTAKES}`;
-  el("hp-hearts").textContent="♥ ".repeat(Math.max(0,MAX_MISTAKES-game.mistakes))+"♡ ".repeat(Math.min(MAX_MISTAKES,game.mistakes));
-  el("hp-hearts").setAttribute("aria-label",`체력 ${Math.max(0,MAX_MISTAKES-game.mistakes)}칸`);
-  el("remaining").textContent=`${Math.max(0,game.remaining).toFixed(1)}초`;
-  elements.timefill.style.width=`${Math.min(100,Math.max(0,game.remaining/PACKET_TIME_SECONDS*100))}%`;
-  elements.timebar.setAttribute("aria-valuemax",String(PACKET_TIME_SECONDS));
-  elements.timebar.setAttribute("aria-valuenow",String(Math.max(0,game.remaining).toFixed(1)));
-  const active=game.mode==="playing"&&!game.locked;
-  elements.allow.disabled=!active; elements.deny.disabled=!active;
-  elements.start.disabled=game.mode!=="idle";
-  elements.pause.disabled=(game.mode!=="playing"&&game.mode!=="paused")||game.locked;
-  elements.pause.textContent=game.mode==="paused"?"계속하기 (P)":"일시정지 (P)";
-  elements.restart.disabled=game.mode==="idle";
-  const banner=el("maze-banner");
-  banner.hidden=game.mode!=="paused"&&game.mode!=="ended";
-  if(game.mode==="paused"){el("maze-banner-title").textContent="⏸ 탐험 일시정지";el("maze-banner-note").textContent="P 키 또는 계속하기 버튼으로 재개";}
-  if(game.mode==="ended"){el("maze-banner-title").textContent=game.mistakes>=MAX_MISTAKES?"☠ 미로 탈출 실패":"✦ 탐험 완료";el("maze-banner-note").textContent=game.mistakes>=MAX_MISTAKES?"HP가 모두 소진되었습니다 · 다시 시작으로 재도전":"새 게임을 시작하려면 다시 시작을 누르세요";}
-}
-function showPacket(){
-  const q=game.round[game.index];
-  el("packet-id").textContent=`STAGE ${String(game.index+1).padStart(2,"0")} / ${MAX_PACKETS}`;
-  el("maze-scene").className="maze-scene";el("maze-event").textContent="";
-  el("quiz-category").textContent=q.category+" · 기초 문제";el("quiz-tag").textContent=q.tag;
-  el("quiz-title").textContent=q.title;el("quiz-context").textContent=q.context;
-  el("question").textContent="어느 쪽이 정답일까요?";
-  el("packet-description").textContent="A는 왼쪽, D는 오른쪽입니다. 고른 뒤 이유를 읽어보세요.";
-  el("left-option").textContent="← "+q.left;el("right-option").textContent=q.right+" →";
-  el("next-btn").hidden=true;
-  game.remaining=PACKET_TIME_SECONDS;game.locked=false;
-  elements.feedback.className="feedback";
-  elements.feedback.textContent="문제를 읽고 두 갈래 중 하나를 선택하세요.";
-  render();
-}
-function stopTimers(){if(intervalId!==null){clearInterval(intervalId);intervalId=null;}if(transitionId!==null){clearTimeout(transitionId);transitionId=null;}}
-function startTicker(){
-  if(intervalId!==null)clearInterval(intervalId);
-  lastTick=performance.now();
-  intervalId=setInterval(()=>{
-    if(game.mode!=="playing"||game.locked){lastTick=performance.now();return;}
-    const now=performance.now();const delta=Math.min(1,Math.max(0,(now-lastTick)/1000));lastTick=now;
-    game.remaining=Math.max(0,game.remaining-delta);game.elapsed+=delta;
-    if(game.remaining<=0){judge(null);return;}
-    render();
-  },80);
-}
-function sound(good){
-  if(elements.mute.checked)return;
-  try{
-    const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;
-    audioContext??=new Ctor();if(audioContext.state==="suspended")audioContext.resume();
-    const osc=audioContext.createOscillator(),gain=audioContext.createGain(),t=audioContext.currentTime;
-    osc.type="sine";osc.frequency.setValueAtTime(good?660:240,t);
-    osc.frequency.exponentialRampToValueAtTime(good?880:140,t+.12);
-    gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
-    osc.connect(gain);gain.connect(audioContext.destination);osc.start(t);osc.stop(t+.17);
-  }catch(err){/* 효과음을 지원하지 않는 환경에서도 게임은 계속됩니다. */}
-}
-function judge(answer){
-  if(game.mode!=="playing"||game.locked)return;
-  game.locked=true;
-  const q=game.round[game.index],expected=q.correctSide;
-  const good=answer===expected;
-  const correctText=expected==="allow"?q.left:q.right;
-  const picked=answer===null?"시간 초과":answer==="allow"?q.left:q.right;
-  const reason=answer===null?"시간 초과":good?"정답":`오답 (정답: ${correctText})`;
-  const scene=el("maze-scene");
-  scene.className="maze-scene "+(answer==="allow"?"scene-left":answer==="deny"?"scene-right":"scene-timeout")+(good?" scene-safe":" scene-trap");
-  el("maze-event").textContent=good?"✦ 정답! 안전한 길":"⚠ 함정! HP −1";
-  if(good)game.correct++;else game.mistakes++;
-  game.events.push({packet:game.index+1,questionId:q.id,category:q.category,title:q.title,chosen:picked,answer:correctText,correct:good,reason});
-  elements.feedback.className=`feedback ${good?"good":"bad"}`;
-  elements.feedback.textContent=`${good?"✓ 정답!":answer===null?"⏰ 시간 초과! HP −1.":"✕ 오답! HP −1."} 올바른 답: ${correctText}. 왜냐하면 ${q.explanation}`;
-  sound(good);
-  game.index++;el("next-btn").textContent=game.mistakes>=MAX_MISTAKES?"게임 결과 확인 →":game.index>=MAX_PACKETS?"미로 탈출 결과 보기 →":"해설을 읽었어요 · 다음 갈림길 → (Space)";
-  el("next-btn").hidden=false;
-  render();
-}
-function advance(){
-  if(game.mode!=="playing"||!game.locked)return;
-  if(game.mistakes>=MAX_MISTAKES){finish("실패","오답·시간 초과 5회 도달");return;}
-  if(game.index>=MAX_PACKETS){finish(game.correct>=16?"성공":"실패",game.correct>=16?"20문제 완료, 16개 이상 정답":"20문제 완료, 정답 15개 이하");return;}
-  showPacket();
-}
-function finish(outcome,reason){
-  stopTimers();game.mode="ended";game.locked=false;
-  el("next-btn").hidden=true;
-  records.unshift({date:new Date().toISOString(),design:"secure-maze-quiz-v3",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
-  if(records.length>200)records.length=200;
-  saveRecords();drawRecords();
-  elements.feedback.className=`feedback ${outcome==="성공"?"good":"bad"}`;
-  elements.feedback.textContent=`${outcome}! 정답 ${game.correct}개 · 오답 ${game.mistakes}개 · 플레이 ${game.elapsed.toFixed(1)}초 · ${reason}. '다시 시작'으로 새 게임을 시작하세요.`;
-  el("question").textContent=outcome==="성공"?"미로 탈출 성공!":"미로에서 쓰러졌습니다. 다시 도전해 보세요.";
-  el("maze-scene").className="maze-scene";
-  render();elements.restart.focus();
-}
-function begin(){
-  stopTimers();game={mode:"playing",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false,round:makeRound()};
-  showPacket();startTicker();
-}
-function togglePause(){
-  if(game.locked)return;
-  if(game.mode==="playing"){
-    game.mode="paused";elements.feedback.className="feedback";
-    elements.feedback.textContent="일시정지했습니다. P 키 또는 계속하기 버튼으로 재개할 수 있습니다.";
-  }else if(game.mode==="paused"){
-    game.mode="playing";lastTick=performance.now();elements.feedback.textContent="게임이 재개되었습니다.";
-  }else{return;}
-  render();
-}
-elements.start.addEventListener("click",begin);
-elements.restart.addEventListener("click",begin);
-elements.pause.addEventListener("click",togglePause);
-el("next-btn").addEventListener("click",advance);
-elements.allow.addEventListener("click",()=>judge("allow"));
-elements.deny.addEventListener("click",()=>judge("deny"));
-elements.motion.addEventListener("change",()=>{
-  document.body.classList.toggle("reduce-motion",elements.motion.checked);
-  el("motion-status").textContent=elements.motion.checked?"현재: 즉시 이동 (애니메이션 없음)":"현재: 부드러운 이동 (0.8초)";
-});
-window.addEventListener("keydown",event=>{
-  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLInputElement)return;
-  const key=event.key.toLowerCase();
-  if(key==="a"&&game.mode==="playing"){event.preventDefault();judge("allow");}
-  else if(key==="d"&&game.mode==="playing"){event.preventDefault();judge("deny");}
-  else if((key===" "||key==="enter")&&game.mode==="playing"&&game.locked){event.preventDefault();advance();}
-  else if(key==="p"&&(game.mode==="playing"||game.mode==="paused")){event.preventDefault();togglePause();}
-});
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&game.mode==="playing"&&!game.locked)togglePause();});
-window.addEventListener("blur",()=>{if(game.mode==="playing"&&!game.locked)togglePause();});
-elements.export.addEventListener("click",()=>{
-  const head=["회차","날짜(UTC)","게임버전","난이도(초)","정답","오답/시간초과","플레이시간(초)","결과","종료이유","문제별기록"];
-  const esc=value=>`"${String(value).replace(/"/g,'""')}"`;
-  const rows=[head,...records.slice().reverse().map((r,i)=>[
-    i+1,r.date,r.design||"firewall-gate-v1",r.difficulty,r.correct,r.mistakes,r.seconds,r.outcome,r.reason,
-    (r.events||[]).map(e=>`${e.packet}:${e.category||"기존"}:${e.title||"패킷 문제"}:${e.reason}`).join(" | ")
-  ])];
-  const csv="\uFEFF"+rows.map(row=>row.map(esc).join(",")).join("\r\n");
-  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  const link=document.createElement("a");link.href=url;link.download="T02_secure_maze_quiz_records.csv";
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
-elements.clear.addEventListener("click",()=>{
-  if(!confirm("정말 모든 플레이 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다."))return;
-  records=[];saveRecords();drawRecords();el("storage-message").textContent="게임 기록을 삭제했습니다. 다른 브라우저 데이터에는 영향을 주지 않습니다.";
-});
-el("rule-time").textContent=PACKET_TIME_SECONDS+"초";
-loadRecords();drawRecords();render();
+function fillImageCover(c,img,w,h){c.fillStyle='#ffffff';c.fillRect(0,0,w,h);const k=Math.max(w/img.naturalWidth,h/img.naturalHeight);const dw=img.naturalWidth*k,dh=img.naturalHeight*k;c.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);}
+function graphemes(text){if(typeof Intl!=='undefined'&&Intl.Segmenter){return Array.from(new Intl.Segmenter('ko',{granularity:'grapheme'}).segment(text),x=>x.segment);}return Array.from(text);}
+function layoutText(c,txt,maxWidth,size,weight,font){c.font=weight+' '+size+'px '+font;const rows=[];for(const paragraph of txt.split('\n')){if(paragraph===''){rows.push('');continue;}let line='';for(const piece of graphemes(paragraph)){const attempt=line+piece;if(c.measureText(attempt).width>maxWidth&&line){rows.push(line);line=piece;}else line=attempt;}rows.push(line);}return rows;}
+function calculateLayout(c,p,w,h){const t=p.text;if(!t.content)return {lines:[],size:t.size,lineHeight:t.size*1.28,centerX:w*t.x/100,centerY:h*t.y/100,top:0,height:0,left:0,maxWidth:w*t.maxWidth/100};let size=t.size,lines=[],lineHeight=0,limit=w*t.maxWidth/100;const weight=t.bold?'800':'500',font=FONT_FAMILIES[t.font];for(;size>=14;size--){lines=layoutText(c,t.content,limit,size,weight,font);lineHeight=size*1.3;const blockHeight=lines.length*lineHeight;if(blockHeight<=h*.88)break;}if(size<14)size=14;
+ const centerX=Math.min(w-limit/2,Math.max(limit/2,w*t.x/100));const height=lines.length*lineHeight;const centerY=Math.max(height/2+12,Math.min(h-height/2-12,h*t.y/100));return {lines,size,lineHeight,centerX,centerY,top:centerY-height/2,height,left:centerX-limit/2,maxWidth:limit,weight,font};}
+function renderToCanvas(target,p,img){const [w,h]=RATIOS[p.ratio];target.width=w;target.height=h;const c=target.getContext('2d',{alpha:false});c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';if(p.bg.type==='image'&&img&&img.naturalWidth)fillImageCover(c,img,w,h);else if(p.bg.type==='generated')drawBackdrop(c,w,h,p.bg);else{c.fillStyle='#e4e8ec';c.fillRect(0,0,w,h);}
+ const t=p.text,L=calculateLayout(c,p,w,h);if(!L.lines.length)return L;c.font=L.weight+' '+L.size+'px '+L.font;c.fillStyle=t.color;c.textBaseline='middle';c.textAlign=t.align;if(t.shadow){c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=Math.max(6,L.size*.19);c.shadowOffsetY=Math.max(2,L.size*.055);}else{c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;}
+ const x=t.align==='left'?L.left:t.align==='right'?L.left+L.maxWidth:L.centerX;L.lines.forEach((line,i)=>{if(line)c.fillText(line,x,L.top+(i+.5)*L.lineHeight);});c.shadowColor='transparent';return L;}
+function render(){if(!ctxCheck)return;const L=renderToCanvas(CANVAS,project,bgImage);el('sizeLabel').textContent=CANVAS.width+' × '+CANVAS.height;for(const b of document.querySelectorAll('.ratio-btn')){const active=b.dataset.ratio===project.ratio;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}for(const b of document.querySelectorAll('.sample'))b.classList.toggle('selected',project.bg.type==='generated'&&b.dataset.style===project.bg.style);return L;}
+function refreshControls(){const t=project.text;el('captionInput').value=t.content;el('fontFamily').value=t.font;el('alignSelect').value=t.align;el('fontSize').value=t.size;el('posX').value=t.x;el('posY').value=t.y;el('textWidth').value=t.maxWidth;el('fontColor').value=t.color;el('textShadow').checked=t.shadow;el('textBold').checked=t.bold;el('rights').value=project.rights;el('sourceNote').value=project.sourceNote;el('charCount').textContent=t.content.length;el('fontSizeValue').textContent=t.size+' px';el('posXValue').textContent=t.x+'%';el('posYValue').textContent=t.y+'%';el('textWidthValue').textContent=t.maxWidth+'%';el('imageLabel').textContent='현재: '+project.bg.name;updateTemplateList();render();}
+function updateTemplateList(){const select=el('templateSelect');select.replaceChildren();if(!templates.length){const opt=document.createElement('option');opt.textContent='저장된 템플릿 없음';opt.value='';select.append(opt);return;}for(const tpl of templates){const opt=document.createElement('option');opt.value=tpl.id;opt.textContent=tpl.name;select.append(opt);}if(templates.some(t=>t.id===selectedId))select.value=selectedId;else select.selectedIndex=0;}
+function loadImageFromData(uri){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{if(!img.naturalWidth||!img.naturalHeight)return reject(new Error('이미지 크기가 잘못되었습니다.'));resolve(img);};img.onerror=()=>reject(new Error('이미지 파일을 열 수 없습니다.'));img.src=uri;});}
+async function applyProject(candidate,{save=true}={}){const reason=validProject(candidate);if(reason)throw new Error(reason);let image=null;if(candidate.bg.type==='image')image=await loadImageFromData(candidate.bg.data);project=safeClone(candidate);bgImage=image;refreshControls();hasUnsaved=false;if(save)persist();}
+for(const e of ['captionInput','fontSize','posX','posY','textWidth','fontColor','fontFamily','alignSelect','textShadow','textBold','rights','sourceNote'])el(e).addEventListener('input',()=>{const t=project.text;t.content=el('captionInput').value;t.size=+el('fontSize').value;t.x=+el('posX').value;t.y=+el('posY').value;t.maxWidth=+el('textWidth').value;t.color=el('fontColor').value;t.font=el('fontFamily').value;t.align=el('alignSelect').value;t.shadow=el('textShadow').checked;t.bold=el('textBold').checked;project.rights=el('rights').value;project.sourceNote=el('sourceNote').value;el('charCount').textContent=t.content.length;el('fontSizeValue').textContent=t.size+' px';el('posXValue').textContent=t.x+'%';el('posYValue').textContent=t.y+'%';el('textWidthValue').textContent=t.maxWidth+'%';render();setDirty();});
+for(const b of document.querySelectorAll('.ratio-btn'))b.addEventListener('click',()=>{project.ratio=b.dataset.ratio;render();setDirty();status(project.ratio+' 비율을 적용했습니다. 다운로드 파일도 동일한 비율로 만들어집니다.');});
+for(const b of document.querySelectorAll('.sample'))b.addEventListener('click',()=>{project.bg={type:'generated',style:b.dataset.style,data:null,name:'도구 자체 생성 배경 · '+b.textContent.trim()};project.rights='self';project.sourceNote='FRAME LAB 자체 생성 배경';bgImage=null;refreshControls();setDirty();status('기본 배경을 변경했습니다. 업로드 이미지가 있던 경우 현재 편집에서는 교체됩니다.');});
+let pointerActive=false;function placeText(ev){const r=CANVAS.getBoundingClientRect();if(!r.width||!r.height)return;project.text.x=+Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100)).toFixed(1);project.text.y=+Math.max(0,Math.min(100,(ev.clientY-r.top)/r.height*100)).toFixed(1);el('posX').value=project.text.x;el('posY').value=project.text.y;el('posXValue').textContent=Math.round(project.text.x)+'%';el('posYValue').textContent=Math.round(project.text.y)+'%';render();setDirty();}
+CANVAS.addEventListener('pointerdown',ev=>{pointerActive=true;CANVAS.setPointerCapture(ev.pointerId);placeText(ev);});CANVAS.addEventListener('pointermove',ev=>{if(pointerActive)placeText(ev)});CANVAS.addEventListener('pointerup',()=>pointerActive=false);CANVAS.addEventListener('pointercancel',()=>pointerActive=false);
+async function processImageFile(file){if(!file)return;const name=file.name||'이미지';if(file.size>MAX_UPLOAD){status('이미지는 최대 12MB까지 업로드할 수 있습니다. 기존 이미지는 유지됩니다.','error');return;}
+ if(!/\.(png|jpe?g)$/i.test(name)||!['image/png','image/jpeg'].includes(file.type)){status('PNG 또는 JPEG 형식만 선택할 수 있습니다. 기존 이미지는 유지됩니다.','error');return;}
+ try{const head=new Uint8Array(await file.slice(0,12).arrayBuffer());const png=head.length>=8&&head[0]===137&&head[1]===80&&head[2]===78&&head[3]===71&&head[4]===13&&head[5]===10;const jpg=head[0]===255&&head[1]===216&&head[2]===255;if(!(file.type==='image/png'&&png||file.type==='image/jpeg'&&jpg))throw new Error('파일 확장자와 실제 이미지 형식이 일치하지 않습니다.');
+ const url=URL.createObjectURL(file);let img;try{img=await loadImageFromData(url);}finally{URL.revokeObjectURL(url);}
+ const max=1600,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),off=document.createElement('canvas');off.width=Math.round(img.naturalWidth*scale);off.height=Math.round(img.naturalHeight*scale);const c=off.getContext('2d');c.drawImage(img,0,0,off.width,off.height);
+ let data=off.toDataURL('image/webp',.82);if(!data.startsWith('data:image/webp;'))data=off.toDataURL('image/jpeg',.78);if(data.length>=3*1024*1024)throw new Error('이미지가 내부 저장 제한을 초과합니다. 더 작은 이미지로 시도하세요.');
+ const candidate=safeClone(project);candidate.bg={type:'image',style:'teal',data,name};candidate.rights='unknown';candidate.sourceNote='';await applyProject(candidate);setDirty();status('이미지를 불러왔습니다. 미리보기와 다운로드는 같은 캔버스로 생성됩니다. 공개 전 사용 권한을 선택하세요.');
+ }catch(err){status('이미지를 불러오지 못했습니다: '+err.message+' 기존 편집 내용은 유지됩니다.','error');}}
+el('imageInput').addEventListener('change',e=>{const f=e.target.files?.[0];processImageFile(f);e.target.value='';});const drop=el('dropZone');for(const type of ['dragenter','dragover'])drop.addEventListener(type,e=>{e.preventDefault();drop.classList.add('drag');});for(const type of ['dragleave','drop'])drop.addEventListener(type,e=>{e.preventDefault();drop.classList.remove('drag');});drop.addEventListener('drop',e=>processImageFile(e.dataTransfer.files?.[0]));
+function slug(name){return(name||'image').trim().replace(/[^\p{L}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'').slice(0,45)||'image';}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);}
+function downloadImage(mime){if(!ctxCheck)return;if(project.rights==='unknown')status('파일은 저장할 수 있지만, 공개 사용 전 이미지 출처와 사용 권한을 확인하세요.','warn');const suffix=mime==='image/png'?'png':'jpg';CANVAS.toBlob(blob=>{if(!blob){status('이미지 파일 생성에 실패했습니다.','error');return;}downloadBlob(blob,slug(project.name)+'_'+project.ratio.replace(':','x')+'.'+suffix);if(project.rights!=='unknown')status('미리보기와 동일한 '+CANVAS.width+' × '+CANVAS.height+' '+suffix.toUpperCase()+' 이미지를 저장했습니다.');},mime,.94);}
+el('downloadPng').addEventListener('click',()=>downloadImage('image/png'));el('downloadJpg').addEventListener('click',()=>downloadImage('image/jpeg'));
+el('newTemplate').addEventListener('click',async()=>{if(hasUnsaved&&!confirm('현재 변경 내용을 새 템플릿으로 저장하지 않았다면 편집이 바뀝니다. 새 편집을 시작할까요?'))return;await applyProject(dataDefault('새 카드'));selectedId='';updateTemplateList();persist();status('새 편집을 시작했습니다. 저장된 템플릿은 그대로 유지됩니다.');});
+el('saveTemplate').addEventListener('click',()=>{const name=prompt('새 템플릿 이름을 입력하세요. (1~60자)',project.name);if(name===null)return;const clean=name.trim();if(!clean||clean.length>60){status('템플릿 이름은 1~60자로 입력해야 합니다.','error');return;}if(templates.length>=60){status('템플릿은 최대 60개까지 저장할 수 있습니다.','error');return;}const d=safeClone(project);d.name=clean;const t={id:getId(),name:clean,data:d};templates.unshift(t);selectedId=t.id;project.name=clean;hasUnsaved=false;updateTemplateList();if(persist())status('템플릿 "'+clean+'"를 새로 저장했습니다. 새로고침 후에도 불러올 수 있습니다.');});
+el('templateSelect').addEventListener('change',e=>{selectedId=e.target.value;persist();});
+el('loadTemplate').addEventListener('click',async()=>{const t=templates.find(x=>x.id===el('templateSelect').value);if(!t){status('불러올 템플릿을 선택하세요.','warn');return;}if(hasUnsaved&&!confirm('현재 편집 변경 내용이 사라질 수 있습니다. 템플릿을 불러올까요?'))return;try{await applyProject(t.data);selectedId=t.id;updateTemplateList();hasUnsaved=false;status('저장된 템플릿 "'+t.name+'"를 불러왔습니다.');}catch(e){status('템플릿을 불러올 수 없습니다: '+e.message,'error');}});
+el('updateTemplate').addEventListener('click',()=>{const id=el('templateSelect').value,t=templates.find(x=>x.id===id);if(!t){status('수정 저장할 템플릿이 없습니다.','warn');return;}if(!confirm('"'+t.name+'" 템플릿을 현재 편집 내용으로 덮어쓸까요?'))return;t.data=safeClone(project);t.name=project.name;selectedId=id;hasUnsaved=false;updateTemplateList();persist();status('선택한 템플릿을 수정 저장했습니다. 새로고침 후에도 유지됩니다.');});
+el('deleteTemplate').addEventListener('click',()=>{const id=el('templateSelect').value,t=templates.find(x=>x.id===id);if(!t){status('삭제할 템플릿이 없습니다.','warn');return;}if(!confirm('"'+t.name+'" 템플릿을 삭제하시겠습니까? 삭제한 템플릿은 복구되지 않습니다.'))return;templates=templates.filter(x=>x.id!==id);selectedId=templates[0]?.id||'';updateTemplateList();persist();status('템플릿 "'+t.name+'"를 삭제했습니다. 현재 캔버스 편집 내용은 유지됩니다.');});
+el('exportJson').addEventListener('click',()=>{const data={format:'T03-IMAGE-TEXT-TEMPLATE',version:1,exportedAt:new Date().toISOString(),project:safeClone(project),usage:{ownership:project.rights,attribution:project.sourceNote,privacy:'이미지·문구에 개인정보나 비밀정보 포함 여부는 사용자가 공개 전 확인해야 합니다.'}};const text=JSON.stringify(data,null,2);downloadBlob(new Blob([text],{type:'application/json;charset=utf-8'}),slug(project.name)+'_template.json');status('템플릿 JSON을 저장했습니다. 원본 이미지가 있는 경우 JSON에 포함됩니다.');});
+el('importJson').addEventListener('click',()=>el('jsonInput').click());
+async function importProjectFile(file){if(!file)return;if(file.size>MAX_JSON){status('JSON 파일은 4MB 이하만 가져올 수 있습니다. 기존 편집 내용은 유지됩니다.','error');return;}try{const raw=await file.text();let data;try{data=JSON.parse(raw);}catch{throw new Error('JSON 문법 오류입니다.');}if(!data||data.format!=='T03-IMAGE-TEXT-TEMPLATE'||data.version!==1)throw new Error('지원하는 JSON 형식 또는 필수 버전 항목이 없습니다.');const err=validProject(data.project);if(err)throw new Error(err);await applyProject(data.project);selectedId='';updateTemplateList();persist();status('정상 JSON을 불러왔습니다. 문구·비율·배경과 출처 정보가 복원되었습니다.');}catch(e){status('JSON 가져오기 거부: '+e.message+' 기존 편집 내용은 유지됩니다.','error');}}
+el('jsonInput').addEventListener('change',e=>{const f=e.target.files?.[0];importProjectFile(f);e.target.value='';});
+function diagnosticCases(){return [
+ ['긴 한글 문구',t=>t.content='아주 긴 한글 문장을 입력하면 미리보기 영역에서 글자가 잘리지 않도록 자동으로 줄을 나누어 배치해야 합니다. 이 문장은 화면의 크기가 달라져도 같은 규칙으로 렌더링되어야 합니다.'],
+ ['한글·English 혼합',t=>t.content='Hello 안녕하세요 2026 Secure Design!!'],
+ ['줄바꿈 3줄',t=>t.content='첫 번째 줄\n두 번째 줄\n세 번째 줄'],
+ ['이모지 포함',t=>t.content='반갑습니다 🌈✨👍🏽 🎉'],
+ ['빈 문구',t=>t.content=''],
+ ['공백만 입력',t=>t.content='   '],
+ ['매우 긴 단어',t=>t.content='Supercalifragilisticexpialidocious_가나다라마바사아자차카타파하'],
+ ['1:1 정사각형',(_,p)=>{p.ratio='1:1'}],
+ ['4:5 세로형',(_,p)=>{p.ratio='4:5'}],
+ ['9:16 세로형',(_,p)=>{p.ratio='9:16'}],
+ ['모서리 배치',t=>{t.x=0;t.y=100;t.content='모서리 안내문'}],
+ ['최대 글꼴·작은 영역',t=>{t.size=156;t.maxWidth=30;t.content='큰 글씨와 좁은 너비에서도 문구는 캔버스 안에 들어와야 합니다.'}]
+ ];}
+function inspectCases(){const cases=diagnosticCases(),out=[];for(const [name,mut] of cases){let ok=false,detail='';try{const d=safeClone(project);d.text.content='테스트용 문구';mut(d.text,d);const tmp=document.createElement('canvas');const [w,h]=RATIOS[d.ratio];tmp.width=w;tmp.height=h;const layout=renderToCanvas(tmp,d,d.bg.type==='image'?bgImage:null);const match=tmp.width===w&&tmp.height===h;const bounds=layout.lines.length===0||(layout.top>=-1&&layout.top+layout.height<=h+1&&layout.left>=-1&&layout.left+layout.maxWidth<=w+1);ok=match&&bounds&&!validProject(d);detail=match&&bounds?'렌더링 및 경계 검사 통과':'출력 크기 또는 문구 경계를 벗어남';}catch(e){detail=e.message}out.push({name,result:ok?'PASS':'FAIL',detail});}return out;}
+el('runQa').addEventListener('click',()=>{lastQa=inspectCases();el('qaResults').replaceChildren();for(const row of lastQa){const n=document.createElement('div');n.className='qa-case '+(row.result==='PASS'?'pass':'fail');n.textContent=row.name+' · '+row.result;n.title=row.detail;el('qaResults').append(n);}const good=lastQa.filter(x=>x.result==='PASS').length;el('qaSummary').textContent='자동 검사: 총 12건 / PASS '+good+'건 / FAIL '+(12-good)+'건. 실제 다운로드 이미지의 눈으로 보는 검사는 별도 진행해야 합니다.';el('downloadQa').disabled=false;status(good===12?'12건의 자동 검사에 통과했습니다. 현장 수동 검사 결과도 별도로 기록하세요.':'일부 자동 검사에서 문제가 발견되었습니다.',''+(good===12?'good':'warn'));});
+el('downloadQa').addEventListener('click',()=>{if(!lastQa.length)return;const esc=t=>'"'+String(t).replace(/"/g,'""')+'"';const rows=[['검사 항목','자동 검사 결과','설명'],...lastQa.map(x=>[x.name,x.result,x.detail])];const csv='\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n');downloadBlob(new Blob([csv],{type:'text/csv;charset=utf-8'}),'T03_12case_regression.csv');});
+async function init(){restore();try{const err=validProject(project);if(err)throw new Error(err);if(project.bg.type==='image'){bgImage=await loadImageFromData(project.bg.data);}refreshControls();if(!el('status').classList.contains('warn'))status('준비 완료. 문구를 편집하거나 배경 이미지를 추가해 보세요.');}catch(e){project=dataDefault();bgImage=null;refreshControls();status('저장된 초안을 읽는 중 오류가 발생했습니다. 기존 저장값은 보존했습니다.','warn');}}
+init();
 </script>
 </body>
 </html>
