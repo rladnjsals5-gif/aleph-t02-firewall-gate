@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="SKT ALEPH T02 - 실제 방화벽 정책을 단순화한 브라우저 패킷 분류 게임">
+  <meta name="color-scheme" content="dark">
+  <title>FIREWALL GATE | SKT ALEPH T02</title>
+  <style>
+    :root { color-scheme: dark; --bg:#081322; --surface:#10243a; --surface2:#172e49; --line:#34506a; --text:#f2f7ff; --muted:#c9d9e8; --cyan:#7de5ff; --green:#76f2be; --red:#ffc1ca; --focus:#ffcf61; }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;line-height:1.55;background:radial-gradient(circle at 50% -100px,#21436b,var(--bg) 58%);color:var(--text);min-height:100vh;overflow-wrap:anywhere}
+    button,select{font:inherit}
+    button{cursor:pointer;border:1px solid #78add1;background:#1b4667;color:#fff;border-radius:10px;font-weight:750;padding:11px 16px}
+    button:hover:not(:disabled){background:#27628c}
+    button:disabled{cursor:not-allowed;opacity:.45}
+    button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+    a{color:var(--cyan)}
+    .skip{position:absolute;left:12px;top:-70px;padding:8px;background:#fff;color:#07111d;z-index:10}
+    .skip:focus{top:12px}
+    .wrap{max-width:1180px;margin:0 auto;padding:22px 22px 52px}
+    header{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+    .eyebrow{letter-spacing:.16em;color:var(--cyan);font-size:.78rem;font-weight:800;margin:0 0 7px}
+    h1{font-size:clamp(1.9rem,4vw,3rem);letter-spacing:-.03em;line-height:1.08;margin:0}
+    .subtitle{color:var(--muted);margin:9px 0 0;max-width:660px}
+    .status{font-size:.85rem;border:1px solid var(--line);background:#112a40;border-radius:999px;padding:7px 13px;white-space:nowrap}
+    .layout{display:grid;grid-template-columns:minmax(0,1.52fr) minmax(300px,1fr);gap:16px;align-items:start}
+    .panel{min-width:0;background:linear-gradient(160deg,#132c46,#0d2035);border:1px solid var(--line);border-radius:17px;box-shadow:0 16px 50px #0004;padding:20px}
+    .panel h2{font-size:1.09rem;margin:0 0 12px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:16px}
+    .stat{background:#0a1c2e;border:1px solid #2c4b65;border-radius:11px;padding:10px}
+    .stat small{display:block;color:var(--muted);font-size:.77rem}
+    .stat strong{font-size:1.45rem;line-height:1.3;font-variant-numeric:tabular-nums}
+    .timer{height:10px;border-radius:999px;overflow:hidden;background:#0a1624;border:1px solid #32546f;margin:0 0 18px}
+    .timer>div{height:100%;width:100%;background:linear-gradient(90deg,#32c4f4,#84ecad);transform-origin:left;transition:width .08s linear}
+    .zone{background:#081828;border:1px solid #41617b;border-radius:16px;min-height:247px;padding:21px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative;overflow:hidden}
+    .zone:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0,transparent 34px,#ffffff08 35px)}
+    .zone>*{position:relative}
+    .packet-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .packet-id{font-size:.8rem;color:var(--cyan);font-weight:850;letter-spacing:.1em}
+    .route{font-size:clamp(1.15rem,2.8vw,1.65rem);font-weight:850;line-height:1.35;margin:3px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .route .arrow{color:var(--cyan)}
+    .chips{display:flex;gap:9px;flex-wrap:wrap}
+    .chip{border:1px solid #5b7e9b;background:#19334d;border-radius:7px;padding:5px 9px;font-weight:800;font-size:.91rem}
+    .hint{font-size:.88rem;color:var(--muted);margin:0}
+    .prompt{font-size:1.05rem;font-weight:750;min-height:1.7em;margin:0}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .actions button{min-height:62px;font-size:1.08rem}
+    .allow{background:#165744;border-color:#49e5ad}.allow:hover:not(:disabled){background:#227958}
+    .deny{background:#752c39;border-color:#ffb4bf}.deny:hover:not(:disabled){background:#923748}
+    .controls{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+    .controls button{flex:1;min-width:115px}
+    .feedback{min-height:48px;margin-top:13px;border-radius:9px;background:#0a1c2e;border:1px solid #34506a;padding:11px 13px;color:var(--muted)}
+    .feedback.good{border-color:#3de8a7;color:#c0ffe5}.feedback.bad{border-color:#f893a8;color:#ffe0e5}
+    .rule-list{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+    .rule-list li{border:1px solid #3b5b76;background:#0d2339;padding:10px 12px;border-radius:9px}
+    .rule-list strong{color:#b5edff}
+    .rule-note{color:var(--muted);font-size:.83rem;margin:11px 0 0}
+    .fieldset{border:1px solid #3a5972;border-radius:12px;margin-top:14px;padding:13px}
+    .fieldset legend{font-weight:800;padding:0 8px}
+    .setting{display:flex;align-items:center;gap:9px;margin:8px 0;cursor:pointer}
+    .setting input{width:18px;height:18px;accent-color:#24b2e6}
+    .tag{display:inline-block;border:1px solid #42617a;border-radius:7px;padding:3px 7px;color:var(--muted);font-size:.78rem}
+    .section-below{margin-top:16px}
+    .history-header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .tablewrap{overflow-x:auto}
+    table{border-collapse:collapse;width:100%;font-size:.91rem;margin-top:11px;min-width:560px}
+    th,td{text-align:left;border-bottom:1px solid #34516a;padding:9px 8px;white-space:nowrap}
+    th{color:#b9e9f9;font-weight:800;background:#092038}
+    .empty{color:var(--muted);margin:12px 0 0}
+    .foot{color:#b8cde0;font-size:.82rem;margin-top:20px}
+    .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .goodflash{animation:goodflash .32s ease-out}.badflash{animation:badflash .32s ease-out}
+    @keyframes goodflash{from{box-shadow:inset 0 0 0 5px #29ea98}to{box-shadow:none}}
+    @keyframes badflash{from{box-shadow:inset 0 0 0 5px #ff7289}to{box-shadow:none}}
+    @media(max-width:820px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:490px){.wrap{padding:14px 12px 35px}.panel{padding:13px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.zone{min-height:230px;padding:16px}.actions button{font-size:.98rem}.controls button{min-width:105px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    body.reduce-motion *,body.reduce-motion *:before,body.reduce-motion *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    body.reduce-motion{scroll-behavior:auto}
+  </style>
+</head>
+<body>
+<a class="skip" href="#game">게임으로 바로가기</a>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">SKT ALEPH · T02 BROWSER GAME</p>
+      <h1>FIREWALL GATE<span aria-hidden="true" style="color:var(--cyan)">_</span></h1>
+      <p class="subtitle">정해진 방화벽 허용 규칙을 보고, 들어오는 패킷을 빠르게 <strong>허용</strong> 또는 <strong>차단</strong>하세요.</p>
+    </div>
+    <span class="status" id="game-status">● 준비</span>
+  </header>
+  <main>
+    <div class="layout">
+      <section class="panel" id="game" aria-labelledby="game-title">
+        <h2 id="game-title">패킷 판정 센터</h2>
+        <div class="stats" aria-label="게임 상태">
+          <div class="stat"><small>판정한 패킷</small><strong id="progress">0 / 20</strong></div>
+          <div class="stat"><small>정답</small><strong id="correct">0</strong></div>
+          <div class="stat"><small>오답·시간 초과</small><strong id="mistakes">0 / 5</strong></div>
+          <div class="stat"><small>남은 시간</small><strong id="remaining">8.0초</strong></div>
+        </div>
+        <div class="timer" role="progressbar" id="timebar" aria-label="현재 패킷 남은 시간" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8"><div id="timefill"></div></div>
+        <div class="zone" id="packet-zone" aria-live="off" aria-describedby="packet-description">
+          <div class="packet-head"><span class="packet-id" id="packet-id">READY / 20</span><span class="tag">단일 난이도 변수로 테스트</span></div>
+          <div class="route"><span id="source-zone">패킷 대기 중</span><span class="arrow" aria-hidden="true">→</span><span id="target-zone">목적지 확인</span></div>
+          <div class="chips" id="packet-attributes"><span class="chip">TCP / UDP</span><span class="chip">PORT</span></div>
+          <p class="hint" id="packet-description">먼저 오른쪽 정책표를 확인한 뒤 ‘게임 시작’을 누르세요.</p>
+          <p class="prompt" id="question">이 패킷을 허용할까요, 차단할까요?</p>
+        </div>
+        <div class="actions" aria-label="판정 버튼">
+          <button id="allow-btn" class="allow" type="button" disabled><span aria-hidden="true">✓ </span>허용 <span class="tag">A</span></button>
+          <button id="deny-btn" class="deny" type="button" disabled><span aria-hidden="true">✕ </span>차단 <span class="tag">D</span></button>
+        </div>
+        <div class="controls">
+          <button id="start-btn" type="button">게임 시작</button>
+          <button id="pause-btn" type="button" disabled>일시정지 (P)</button>
+          <button id="restart-btn" type="button" disabled>다시 시작</button>
+        </div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite">게임을 시작하면 20개의 패킷이 차례대로 나타납니다.</div>
+      </section>
+      <aside class="panel" aria-labelledby="rules-title">
+        <h2 id="rules-title">방화벽 정책 · 허용 조건</h2>
+        <p style="color:var(--muted);margin:0 0 12px">아래 세 가지와 <strong>정확히 일치하는 패킷만</strong> 허용합니다.</p>
+        <ol class="rule-list">
+          <li><strong>RULE 01 · 웹 서비스</strong><div>인터넷 → 웹 서버<br>TCP / 443</div></li>
+          <li><strong>RULE 02 · DNS</strong><div>사내망 → DNS 서버<br>UDP / 53</div></li>
+          <li><strong>RULE 03 · 서버 관리</strong><div>관리망 → 관리 서버<br>TCP / 22</div></li>
+        </ol>
+        <p class="rule-note">그 외 조합은 모두 차단합니다. 실제 보안 장비의 전체 정책이 아닌, 교육용으로 단순화한 규칙입니다.</p>
+        <fieldset class="fieldset">
+          <legend>플레이 설정</legend>
+          <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기 (음소거)</label>
+          <label class="setting"><input id="motion-setting" type="checkbox">움직임 효과 줄이기</label>
+          <span class="tag">키보드: A 허용 · D 차단 · P 일시정지</span>
+        </fieldset>
+        <fieldset class="fieldset">
+          <legend>성공·실패 규칙</legend>
+          <p style="margin:0 0 8px"><strong>성공:</strong> 20개 중 정답 16개 이상</p>
+          <p style="margin:0 0 8px"><strong>실패:</strong> 오답·시간 초과 합계 5회 또는 마지막 정답 15개 이하</p>
+          <p style="margin:0 0 8px"><strong>시간:</strong> 각 패킷당 <strong id="rule-time">8초</strong></p>
+          <p style="margin:0;color:var(--muted);font-size:.87rem">시간 초과도 오답으로 기록됩니다. 브라우저가 비활성화되면 자동 일시정지합니다.</p>
+        </fieldset>
+      </aside>
+    </div>
+    <section class="panel section-below" aria-labelledby="history-title">
+      <div class="history-header">
+        <div><h2 id="history-title" style="margin:0">실제 플레이 기록</h2><p class="hint">게임 종료 후 자동 저장 · 새 게임을 시작해도 이전 기록 유지 · 외부 서버 전송 없음</p></div>
+        <div class="controls" style="margin:0"><button id="export-btn" type="button" disabled>기록 CSV 저장</button><button id="clear-btn" type="button" disabled>기록 전체 삭제</button></div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th scope="col">회차</th><th scope="col">난이도</th><th scope="col">정답</th><th scope="col">플레이 시간</th><th scope="col">결과</th><th scope="col">실패·종료 이유</th></tr></thead><tbody id="history-body"><tr><td colspan="6">아직 완료한 게임이 없습니다.</td></tr></tbody></table></div>
+      <p id="storage-message" class="hint" role="status" aria-live="polite" style="margin-top:9px"></p>
+    </section>
+    <p class="foot">FIREWALL GATE · 브라우저에서만 동작하는 교육용 미니게임 · 개인 계정/전화번호/API 키를 수집하지 않습니다.</p>
+  </main>
+</div>
+<script>
+"use strict";
+// T02 카드 3: 최초 10회 실측 후 아래 값 하나만 변경해 10회를 다시 기록합니다. (8 -> 6초 예시)
+const PACKET_TIME_SECONDS = 8;
+const STORAGE_KEY = "aleph-t02-firewall-gate-v1";
+const MAX_PACKETS = 20;
+const MAX_MISTAKES = 5;
+const PACKETS = [
+  ["인터넷", "웹 서버", "TCP", 443],
+  ["인터넷", "관리 서버", "TCP", 22],
+  ["사내망", "DNS 서버", "UDP", 53],
+  ["인터넷", "웹 서버", "TCP", 80],
+  ["관리망", "관리 서버", "TCP", 22],
+  ["사내망", "웹 서버", "TCP", 443],
+  ["인터넷", "DNS 서버", "UDP", 53],
+  ["인터넷", "웹 서버", "TCP", 443],
+  ["관리망", "관리 서버", "TCP", 2222],
+  ["사내망", "DNS 서버", "UDP", 53],
+  ["사내망", "DNS 서버", "TCP", 53],
+  ["관리망", "관리 서버", "TCP", 22],
+  ["인터넷", "웹 서버", "UDP", 443],
+  ["인터넷", "웹 서버", "TCP", 443],
+  ["관리망", "웹 서버", "TCP", 443],
+  ["사내망", "DNS 서버", "UDP", 53],
+  ["관리망", "관리 서버", "TCP", 22],
+  ["인터넷", "관리 서버", "TCP", 443],
+  ["인터넷", "웹 서버", "TCP", 443],
+  ["사내망", "DNS 서버", "UDP", 53]
+];
+const el = id => document.getElementById(id);
+const elements = {
+  start:el("start-btn"), pause:el("pause-btn"), restart:el("restart-btn"),
+  allow:el("allow-btn"), deny:el("deny-btn"), feedback:el("feedback"),
+  zone:el("packet-zone"), timefill:el("timefill"), timebar:el("timebar"),
+  mute:el("mute-setting"), motion:el("motion-setting"),
+  historyBody:el("history-body"), export:el("export-btn"), clear:el("clear-btn")
+};
+let records = [];
+let game = {mode:"idle",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false};
+let intervalId = null, transitionId = null, lastTick = 0, audioContext = null;
+let storageAvailable = true;
+
+function isAllow(packet){
+  return (packet[0]==="인터넷"&&packet[1]==="웹 서버"&&packet[2]==="TCP"&&packet[3]===443) ||
+    (packet[0]==="사내망"&&packet[1]==="DNS 서버"&&packet[2]==="UDP"&&packet[3]===53) ||
+    (packet[0]==="관리망"&&packet[1]==="관리 서버"&&packet[2]==="TCP"&&packet[3]===22);
+}
+function loadRecords(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw===null){records=[];return;}
+    const parsed = JSON.parse(raw);
+    if(!parsed || parsed.version!==1 || !Array.isArray(parsed.runs)) throw new Error("unexpected storage structure");
+    const valid = parsed.runs.filter(r=>r && Number.isFinite(r.correct) && Number.isFinite(r.mistakes) &&
+      Number.isFinite(r.seconds) && Number.isFinite(r.difficulty) && typeof r.outcome === "string" &&
+      typeof r.reason === "string" && typeof r.date === "string");
+    records = valid.slice(0,200);
+    if(valid.length !== parsed.runs.length) {
+      saveRecords();
+      el("storage-message").textContent="손상된 기록 항목을 제외하고 유효한 기록을 복구했습니다.";
+    }
+  }catch(err){
+    records=[];
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,runs:[]}));}
+    catch(error){storageAvailable=false;}
+    el("storage-message").textContent="저장값 오류를 감지하여 게임 기록을 안전한 빈 상태로 초기화했습니다. 게임은 정상 작동합니다.";
+  }
+}
+function saveRecords(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,runs:records}));storageAvailable=true;}
+  catch(err){storageAvailable=false;el("storage-message").textContent="브라우저 저장이 제한되어 있습니다. 기록을 CSV로 내보내세요.";}
+}
+function drawRecords(){
+  elements.historyBody.replaceChildren();
+  if(records.length===0){
+    const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=6;td.textContent="아직 완료한 게임이 없습니다.";tr.append(td);elements.historyBody.append(tr);
+  }else{
+    const all=records.slice(0,10);
+    all.forEach((r,i)=>{
+      const tr=document.createElement("tr");
+      [records.length-i,`${r.difficulty}초`,`${r.correct}/20`,`${r.seconds.toFixed(1)}초`,r.outcome,r.reason].forEach(value=>{
+        const td=document.createElement("td");td.textContent=String(value);tr.append(td);
+      });
+      elements.historyBody.append(tr);
+    });
+  }
+  elements.export.disabled=records.length===0;
+  elements.clear.disabled=records.length===0;
+}
+function render(){
+  el("game-status").textContent=({idle:"● 준비",playing:"● 게임 진행 중",paused:"Ⅱ 일시정지",ended:"■ 게임 종료"})[game.mode];
+  el("progress").textContent=`${game.index} / ${MAX_PACKETS}`;
+  el("correct").textContent=game.correct;
+  el("mistakes").textContent=`${game.mistakes} / ${MAX_MISTAKES}`;
+  el("remaining").textContent=`${Math.max(0,game.remaining).toFixed(1)}초`;
+  elements.timefill.style.width=`${Math.min(100,Math.max(0,game.remaining/PACKET_TIME_SECONDS*100))}%`;
+  elements.timebar.setAttribute("aria-valuemax",String(PACKET_TIME_SECONDS));
+  elements.timebar.setAttribute("aria-valuenow",String(Math.max(0,game.remaining).toFixed(1)));
+  const active=game.mode==="playing"&&!game.locked;
+  elements.allow.disabled=!active; elements.deny.disabled=!active;
+  elements.start.disabled=game.mode!=="idle";
+  elements.pause.disabled=(game.mode!=="playing"&&game.mode!=="paused")||game.locked;
+  elements.pause.textContent=game.mode==="paused"?"계속하기 (P)":"일시정지 (P)";
+  elements.restart.disabled=game.mode==="idle";
+}
+function showPacket(){
+  const p=PACKETS[game.index];
+  el("packet-id").textContent=`PACKET ${String(game.index+1).padStart(2,"0")} / ${MAX_PACKETS}`;
+  el("source-zone").textContent=p[0];el("target-zone").textContent=p[1];
+  const attributes=el("packet-attributes"); attributes.replaceChildren();
+  for(const txt of [p[2],`PORT ${p[3]}`]){const span=document.createElement("span");span.className="chip";span.textContent=txt;attributes.append(span);}
+  el("packet-description").textContent="오른쪽의 세 가지 허용 정책과 출발지·목적지·프로토콜·포트를 비교하세요.";
+  el("question").textContent="허용(A) 또는 차단(D)을 선택하세요.";
+  game.remaining=PACKET_TIME_SECONDS;game.locked=false;
+  elements.feedback.className="feedback";
+  elements.feedback.textContent="정책표와 비교해 판단하세요. 시간 초과는 오답으로 처리됩니다.";
+  render();
+}
+function stopTimers(){if(intervalId!==null){clearInterval(intervalId);intervalId=null;}if(transitionId!==null){clearTimeout(transitionId);transitionId=null;}}
+function startTicker(){
+  if(intervalId!==null)clearInterval(intervalId);
+  lastTick=performance.now();
+  intervalId=setInterval(()=>{
+    if(game.mode!=="playing"||game.locked){lastTick=performance.now();return;}
+    const now=performance.now();const delta=Math.min(1,Math.max(0,(now-lastTick)/1000));lastTick=now;
+    game.remaining=Math.max(0,game.remaining-delta);game.elapsed+=delta;
+    if(game.remaining<=0){judge(null);return;}
+    render();
+  },80);
+}
+function sound(good){
+  if(elements.mute.checked)return;
+  try{
+    const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;
+    audioContext??=new Ctor();if(audioContext.state==="suspended")audioContext.resume();
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain(),t=audioContext.currentTime;
+    osc.type="sine";osc.frequency.setValueAtTime(good?660:240,t);
+    osc.frequency.exponentialRampToValueAtTime(good?880:140,t+.12);
+    gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.001,t+.16);
+    osc.connect(gain);gain.connect(audioContext.destination);osc.start(t);osc.stop(t+.17);
+  }catch(err){/* 효과음을 지원하지 않는 환경에서도 게임은 계속됩니다. */}
+}
+function judge(answer){
+  if(game.mode!=="playing"||game.locked)return;
+  game.locked=true;
+  const packet=PACKETS[game.index], expected=isAllow(packet)?"allow":"deny";
+  const good=answer===expected;
+  const reason=answer===null?"시간 초과":good?"정답":`오답 (${expected==="allow"?"허용":"차단"}해야 함)`;
+  if(good)game.correct++;else game.mistakes++;
+  game.events.push({packet:game.index+1,chosen:answer??"timeout",correct:good,reason});
+  elements.feedback.className=`feedback ${good?"good":"bad"}`;
+  elements.feedback.textContent=good?`정답! ${packet[0]} → ${packet[1]} / ${packet[2]} ${packet[3]} 규칙을 올바르게 분류했습니다.`:
+    (answer===null?"시간 초과! 자동으로 오답 처리했습니다.":`오답! 이 패킷은 ${expected==="allow"?"허용":"차단"}해야 합니다.`);
+  elements.zone.classList.remove("goodflash","badflash");
+  if(!elements.motion.checked){void elements.zone.offsetWidth;elements.zone.classList.add(good?"goodflash":"badflash");}
+  sound(good);
+  game.index++;
+  render();
+  transitionId=setTimeout(()=>{
+    transitionId=null;
+    if(game.mode!=="playing")return;
+    if(game.mistakes>=MAX_MISTAKES){finish("실패","오답·시간 초과 5회 도달");return;}
+    if(game.index>=MAX_PACKETS){finish(game.correct>=16?"성공":"실패",game.correct>=16?"20개 판정 완료, 16개 이상 정답":"20개 판정 완료, 정답 15개 이하");return;}
+    showPacket();
+  },420);
+}
+function finish(outcome,reason){
+  stopTimers();game.mode="ended";game.locked=false;
+  records.unshift({date:new Date().toISOString(),difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
+  if(records.length>200)records.length=200;
+  saveRecords();drawRecords();
+  elements.feedback.className=`feedback ${outcome==="성공"?"good":"bad"}`;
+  elements.feedback.textContent=`${outcome}! 정답 ${game.correct}개 · 오답 ${game.mistakes}개 · 플레이 ${game.elapsed.toFixed(1)}초 · ${reason}. '다시 시작'으로 새 게임을 시작하세요.`;
+  el("question").textContent=outcome==="성공"?"정책 판정 성공!":"다시 도전해 보세요.";
+  render();elements.restart.focus();
+}
+function begin(){
+  stopTimers();game={mode:"playing",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false};
+  showPacket();startTicker();
+}
+function togglePause(){
+  if(game.locked)return;
+  if(game.mode==="playing"){
+    game.mode="paused";elements.feedback.className="feedback";
+    elements.feedback.textContent="일시정지했습니다. P 키 또는 계속하기 버튼으로 재개할 수 있습니다.";
+  }else if(game.mode==="paused"){
+    game.mode="playing";lastTick=performance.now();elements.feedback.textContent="게임이 재개되었습니다.";
+  }else{return;}
+  render();
+}
+elements.start.addEventListener("click",begin);
+elements.restart.addEventListener("click",begin);
+elements.pause.addEventListener("click",togglePause);
+elements.allow.addEventListener("click",()=>judge("allow"));
+elements.deny.addEventListener("click",()=>judge("deny"));
+elements.motion.addEventListener("change",()=>document.body.classList.toggle("reduce-motion",elements.motion.checked));
+window.addEventListener("keydown",event=>{
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target instanceof HTMLInputElement)return;
+  const key=event.key.toLowerCase();
+  if(key==="a"&&game.mode==="playing"){event.preventDefault();judge("allow");}
+  else if(key==="d"&&game.mode==="playing"){event.preventDefault();judge("deny");}
+  else if(key==="p"&&(game.mode==="playing"||game.mode==="paused")){event.preventDefault();togglePause();}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&game.mode==="playing"&&!game.locked)togglePause();});
+window.addEventListener("blur",()=>{if(game.mode==="playing"&&!game.locked)togglePause();});
+elements.export.addEventListener("click",()=>{
+  const head=["회차","날짜(UTC)","난이도(초)","정답","오답/시간초과","플레이시간(초)","결과","종료이유","패킷별기록"];
+  const esc=value=>`"${String(value).replace(/"/g,'""')}"`;
+  const rows=[head,...records.slice().reverse().map((r,i)=>[
+    i+1,r.date,r.difficulty,r.correct,r.mistakes,r.seconds,r.outcome,r.reason,
+    (r.events||[]).map(e=>`${e.packet}:${e.reason}`).join(" | ")
+  ])];
+  const csv="\uFEFF"+rows.map(row=>row.map(esc).join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");link.href=url;link.download="T02_firewall_gate_play_records.csv";
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+elements.clear.addEventListener("click",()=>{
+  if(!confirm("정말 모든 플레이 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다."))return;
+  records=[];saveRecords();drawRecords();el("storage-message").textContent="게임 기록을 삭제했습니다. 다른 브라우저 데이터에는 영향을 주지 않습니다.";
+});
+el("rule-time").textContent=PACKET_TIME_SECONDS+"초";
+loadRecords();drawRecords();render();
+</script>
+</body>
+</html>
