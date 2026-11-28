@@ -161,6 +161,82 @@ th{background:#1c3043;color:#f4d7a9}
 @media(prefers-reduced-motion:reduce){.maze-scene #hero,.maze-scene .corridor,.maze-scene .trap{transition-duration:.01ms!important}}
 body.reduce-motion .maze-scene #hero,body.reduce-motion .maze-scene .corridor,body.reduce-motion .maze-scene .trap{transition-duration:.01ms!important}
 
+
+/* Simple question-first screen — no looping ambient movement */
+:root{--muted:#c5d6df;--text:#f5f5f0;--line:#4b6579}
+body{background:#101c2c}
+body:before{display:none}
+.wrap{max-width:1070px;padding:17px 17px 45px}
+header{margin-bottom:13px}
+h1{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;font-size:clamp(1.8rem,3vw,2.35rem);text-shadow:none}
+.subtitle{margin-top:5px;font-size:.93rem}
+.layout{display:flex;flex-direction:column;gap:10px;max-width:1040px;margin:auto}
+.layout>.panel{width:100%}
+.panel{padding:19px 24px;border-radius:15px;border-color:#425c73;background:#15283c;box-shadow:0 12px 30px #07111d5e}
+#game-title{font-size:.85rem;letter-spacing:.09em;color:#c6d8e1}
+.stats{gap:9px;margin-bottom:11px}
+.stat{padding:7px 11px;background:#0c1e31}
+.stat strong{font-size:1.23rem}
+.hp-hearts{font-size:.9rem;min-height:0}
+.timer{height:7px;margin-bottom:12px}
+.zone{padding:0;border:0;background:transparent;gap:9px;min-height:0;display:flex;flex-direction:column;overflow:visible}
+.zone:before{display:none}
+.packet-head{padding:0 2px}
+.packet-id{font-size:.82rem;color:#f1e3c7}
+.chapter-tag{background:none;border:0;color:#acbeca;letter-spacing:0}
+.question-card{order:1;background:#f7f0da;border:2px solid #e8d3a6;color:#182f3e;border-radius:13px;padding:17px 21px}
+.question-kicker{font-size:.84rem;color:#87682b}
+.question-card .tag{border-color:#c9b894;color:#685943}
+.route{color:#183748;font-size:clamp(1.55rem,3vw,2.15rem);line-height:1.3;margin:4px 0 8px;font-weight:900}
+.route .arrow{color:#9e753b}
+.question-card .chip{background:#e1eae1;border-color:#9caea6;color:#204358;font-size:.96rem}
+.question-card .prompt{color:#174558;font-size:1.1rem;margin-top:10px;font-weight:850}
+.question-card .hint{color:#4e606c;font-size:.82rem;margin-top:6px}
+.quick-rules{order:2;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 14px;padding:8px 10px;border:1px solid #3c6174;border-radius:8px;background:#102338;font-size:.81rem}
+.quick-rules strong{color:#f4dcaa}
+.quick-rules b{font-weight:700;color:#ebeee1}
+.quick-rules small{font-size:.76rem;color:#aac3ce}
+.maze-scene{order:3;aspect-ratio:900/300;min-height:200px;max-height:320px;box-shadow:none;border-color:#617b85}
+.maze-scene .corridor{stroke:#998765;stroke-width:115;opacity:.43}
+.maze-scene .corridor-core{stroke:#b7a785;stroke-width:77;opacity:.38;stroke-dasharray:none}
+.maze-scene #hero{transition:transform .35s ease-out}
+.maze-scene.scene-left #hero{transform:translate(-133px,-99px)}
+.maze-scene.scene-right #hero{transform:translate(133px,-99px)}
+.maze-scene .torch-flame{animation:none!important}
+.maze-scene #left-lane,.maze-scene #right-lane{transition:stroke .15s}
+.maze-scene.scene-left #left-lane,.maze-scene.scene-right #right-lane{stroke:#73ddb1;opacity:.7}
+.maze-scene.scene-trap.scene-left #left-lane,.maze-scene.scene-trap.scene-right #right-lane{stroke:#f67585;opacity:.85}
+.maze-scene .maze-event{top:9px;font-size:1rem}
+.maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
+.path-labels span{top:8%;font-size:clamp(.75rem,1.45vw,.95rem)}
+.path-labels .left{left:15%}.path-labels .right{right:15%}
+.actions{margin-top:10px;gap:11px}
+.actions button{font-size:1.08rem;min-height:63px;border-radius:12px}
+.actions .allow{background:#246750;border-color:#7ed5ac}
+.actions .deny{background:#655041;border-color:#e0b396}
+.controls{margin-top:9px}
+.controls button{min-height:42px;background:#213e53;border-color:#668295}
+.feedback{margin-top:10px;min-height:0;background:#0d2135;padding:10px 12px;font-size:.91rem}
+.utility-panel{display:flex;gap:10px;flex-wrap:wrap;width:100%}
+.info-drawer{flex:1 1 300px;border:1px solid #415d75;border-radius:10px;background:#15283c}
+.info-drawer summary{padding:10px 15px;cursor:pointer;color:#cedde4;font-size:.9rem;font-weight:800;list-style:none}
+.info-drawer summary::-webkit-details-marker{display:none}
+.info-drawer summary:before{content:"＋";margin-right:8px;color:#ebd3a5}
+.info-drawer[open] summary:before{content:"−"}
+.drawer-body{padding:0 15px 14px;font-size:.86rem;color:#d6e3e7}
+.drawer-body p{margin:7px 0}
+.drawer-body .rule-list li{padding:7px 10px}
+.drawer-body .setting{margin:7px 0}
+.section-below{max-width:1040px;padding:0;margin:12px auto 0;border:0;background:transparent;box-shadow:none}
+.history-drawer .history-header{padding:0 14px}
+.history-drawer .tablewrap{padding:0 14px}
+.history-drawer #storage-message{padding:0 14px 12px}
+.foot{max-width:1040px;margin:14px auto;font-size:.8rem}
+.goodflash,.badflash{animation:none}
+@media(max-width:740px){.wrap{padding:11px}.panel{padding:12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.question-card{padding:14px}.route{font-size:1.4rem}.maze-scene{aspect-ratio:900/370;min-height:166px}.path-labels span{font-size:.7rem;padding:4px 7px}.path-labels .left{left:7%}.path-labels .right{right:7%}.actions button{font-size:.92rem;min-height:56px}.quick-rules{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.maze-scene #hero{transition:none!important}}
+body.reduce-motion .maze-scene #hero{transition:none!important}
+
   </style>
   <!-- Cloudflare Pages redeploy trigger after GitHub integration reconnect; game behavior unchanged. -->
 </head>
@@ -171,14 +247,14 @@ body.reduce-motion .maze-scene #hero,body.reduce-motion .maze-scene .corridor,bo
     <div>
       <p class="eyebrow">SKT ALEPH · T02 BROWSER GAME</p>
       <h1>SECURE MAZE<span aria-hidden="true" style="color:var(--cyan)"> ✦</span></h1>
-      <p class="subtitle">갈림길 앞에서 보안 규칙을 해독하세요. <strong>올바른 길은 탈출로</strong>, 잘못된 길은 함정입니다.</p>
+      <p class="subtitle">문제를 보고 두 갈래 중 안전한 길을 고르세요. 틀리면 HP가 줄어듭니다.</p>
     </div>
     <span class="status" id="game-status">● 준비</span>
   </header>
   <main>
     <div class="layout">
       <section class="panel" id="game" aria-labelledby="game-title">
-        <h2 id="game-title">THE CROSSROADS <span class="tag">20개 구간 탈출 도전</span></h2>
+        <h2 id="game-title">미로 탐험 <span class="tag">20개 갈림길</span></h2>
         <div class="stats" aria-label="게임 상태">
           <div class="stat"><small>판정한 패킷</small><strong id="progress">0 / 20</strong></div>
           <div class="stat"><small>정답</small><strong id="correct">0</strong></div>
@@ -188,65 +264,54 @@ body.reduce-motion .maze-scene #hero,body.reduce-motion .maze-scene .corridor,bo
         <div class="timer" role="progressbar" id="timebar" aria-label="현재 패킷 남은 시간" aria-valuemin="0" aria-valuemax="8" aria-valuenow="8"><div id="timefill"></div></div>
         <div class="zone" id="packet-zone" aria-live="off" aria-describedby="packet-description">
           <div class="packet-head"><span class="packet-id" id="packet-id">STAGE 00 / 20</span><span class="chapter-tag">◈ FIND THE SAFE WAY ◈</span></div>
+          <div class="question-card">
+            <div class="question-top"><span class="question-kicker">이번 갈림길의 문제</span><span class="tag">오답 시 HP −1</span></div>
+            <div class="route"><span id="source-zone">출발지 확인</span><span class="arrow" aria-hidden="true">→</span><span id="target-zone">목적지 확인</span></div>
+            <div class="chips" id="packet-attributes"><span class="chip">TCP / UDP</span><span class="chip">PORT</span></div>
+            <p class="hint" id="packet-description">허용 조건에 일치하면 왼쪽(A), 아니면 오른쪽(D)을 고르세요.</p>
+            <p class="prompt" id="question">이 패킷은 허용해도 될까요?</p>
+          </div>
+          <div class="quick-rules" aria-label="간단한 허용 조건"><strong>왼쪽(허용) 규칙</strong><span>웹 TCP 443</span><span>DNS UDP 53</span><span>관리 TCP 22</span><small>출발지·목적지도 일치해야 함 · 그 외 오른쪽(차단)</small></div>
           <div class="maze-scene" id="maze-scene" role="img" aria-label="두 갈래 길과 탐험가가 있는 미로. 왼쪽은 허용, 오른쪽은 차단의 길입니다.">
-            <svg viewBox="0 0 900 430" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-              <defs>
-                <radialGradient id="roomlight"><stop stop-color="#2d4250"/><stop offset=".62" stop-color="#182837"/><stop offset="1" stop-color="#0b1422"/></radialGradient>
-                <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#35424b"/><stop offset="1" stop-color="#121e2b"/></linearGradient>
-                <linearGradient id="floor" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#555347"/><stop offset="1" stop-color="#323b3d"/></linearGradient>
-                <radialGradient id="torchlight"><stop stop-color="#ffbf62" stop-opacity=".30"/><stop offset="1" stop-color="#ffbd68" stop-opacity="0"/></radialGradient>
-                <pattern id="stones" width="78" height="46" patternUnits="userSpaceOnUse"><path d="M0 0H78M0 46H78M39 0V23M0 23H78M0 23V46M78 23V46" fill="none" stroke="#9baca4" stroke-opacity=".13" stroke-width="3"/></pattern>
-                <pattern id="tile" width="41" height="41" patternUnits="userSpaceOnUse"><rect width="41" height="41" fill="none" stroke="#c1b69b" stroke-opacity=".08" stroke-width="2"/></pattern>
-                <filter id="glow"><feGaussianBlur stdDeviation="8"/></filter>
-              </defs>
-              <rect width="900" height="430" fill="url(#roomlight)"/>
-              <path d="M0 0H900V120L750 105L450 170L150 105L0 120Z" fill="url(#wall)"/>
-              <path d="M0 0H900V135L750 120L450 180L150 120L0 135Z" fill="url(#stones)" opacity=".82"/>
-              <path d="M0 430L0 115L178 138L410 250L410 430Z" fill="#202b32" stroke="#556066" stroke-width="7"/>
-              <path d="M900 430L900 115L722 138L490 250L490 430Z" fill="#202b32" stroke="#556066" stroke-width="7"/>
-              <path d="M0 430L175 136L405 249L450 430Z" fill="url(#stones)" opacity=".5"/>
-              <path d="M900 430L725 136L495 249L450 430Z" fill="url(#stones)" opacity=".5"/>
-              <path d="M400 430L400 275L188 110L80 75L0 75L0 430Z" fill="#41505a" opacity=".07"/>
-              <path d="M500 430L500 275L712 110L820 75L900 75L900 430Z" fill="#41505a" opacity=".07"/>
-              <path d="M320 430L350 320L450 280L550 320L580 430Z" fill="url(#floor)"/>
-              <path d="M450 350Q425 245 240 170" id="left-lane" class="corridor"/>
-              <path d="M450 350Q475 245 660 170" id="right-lane" class="corridor"/>
-              <path d="M450 350Q425 245 240 170" id="left-core" class="corridor-core"/>
-              <path d="M450 350Q475 245 660 170" id="right-core" class="corridor-core"/>
-              <path d="M0 0H900V430H0Z" fill="url(#tile)" opacity=".7"/>
-              <g opacity=".9"><path d="M144 190V125Q144 84 188 84Q232 84 232 125V190Z" fill="#060f1b" stroke="#6f847f" stroke-width="8"/><path d="M668 190V125Q668 84 712 84Q756 84 756 125V190Z" fill="#060f1b" stroke="#6f847f" stroke-width="8"/><path d="M169 170V130Q169 110 188 110Q207 110 207 130V170Z" fill="#2c745c" opacity=".55"/><path d="M693 170V130Q693 110 712 110Q731 110 731 130V170Z" fill="#927045" opacity=".6"/></g>
-              <g><circle cx="73" cy="154" r="73" fill="url(#torchlight)"/><rect x="68" y="150" width="10" height="44" rx="3" fill="#a09a7b"/><path class="torch-flame" d="M73 150Q50 128 70 109Q86 124 80 140Q95 117 92 133Q92 152 73 150Z" fill="#fdd079"/><circle cx="830" cy="154" r="73" fill="url(#torchlight)"/><rect x="825" y="150" width="10" height="44" rx="3" fill="#a09a7b"/><path class="torch-flame" d="M830 150Q807 128 827 109Q843 124 837 140Q852 117 849 133Q849 152 830 150Z" fill="#fdd079"/></g>
-              <g id="trap-left" class="trap" stroke="#ff7c83" stroke-width="4" stroke-linejoin="round" fill="#d13a5d"><path d="M172 237L193 193L212 239L232 196L251 240L271 201L292 247Z"/><circle cx="230" cy="232" r="60" fill="#ec4e6d" opacity=".22" filter="url(#glow)"/></g>
-              <g id="trap-right" class="trap" stroke="#ff7c83" stroke-width="4" stroke-linejoin="round" fill="#d13a5d"><path d="M604 247L624 201L644 240L665 196L684 239L703 193L724 237Z"/><circle cx="670" cy="232" r="60" fill="#ec4e6d" opacity=".22" filter="url(#glow)"/></g>
-              <g opacity=".7"><path d="M388 390L410 384M493 390L513 384M352 350L369 347M530 347L547 350" stroke="#c9bda0" stroke-width="3" stroke-linecap="round"/></g>
+            <svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+              <defs><radialGradient id="bg"><stop stop-color="#284254"/><stop offset="1" stop-color="#0c1a2c"/></radialGradient><pattern id="stone" width="72" height="42" patternUnits="userSpaceOnUse"><path d="M0 0H72M0 42H72M36 0V21M0 21H72" fill="none" stroke="#abc1bc" stroke-opacity=".15" stroke-width="2"/></pattern></defs>
+              <rect width="900" height="300" fill="url(#bg)"/>
+              <path d="M0 0H900V85L720 70L450 110L180 70L0 85Z" fill="#3e515f"/>
+              <path d="M0 0H900V85L720 70L450 110L180 70L0 85Z" fill="url(#stone)"/>
+              <path d="M0 300V84L190 102L382 220V300Z" fill="#263949" stroke="#657f86" stroke-width="5"/>
+              <path d="M900 300V84L710 102L518 220V300Z" fill="#263949" stroke="#657f86" stroke-width="5"/>
+              <path d="M0 300V84L190 102L382 220V300Z" fill="url(#stone)"/>
+              <path d="M900 300V84L710 102L518 220V300Z" fill="url(#stone)"/>
+              <path d="M450 300Q447 205 220 105" stroke="#101a25" stroke-width="143" fill="none" stroke-linecap="round"/>
+              <path d="M450 300Q453 205 680 105" stroke="#101a25" stroke-width="143" fill="none" stroke-linecap="round"/>
+              <path id="left-lane" class="corridor" d="M450 300Q447 205 220 105"/>
+              <path id="right-lane" class="corridor" d="M450 300Q453 205 680 105"/>
+              <path id="left-core" class="corridor-core" d="M450 300Q447 205 220 105"/>
+              <path id="right-core" class="corridor-core" d="M450 300Q453 205 680 105"/>
+              <path d="M102 95V56Q102 22 140 22Q178 22 178 56V95Z" fill="#0b1b2b" stroke="#91a2a3" stroke-width="6"/>
+              <path d="M722 95V56Q722 22 760 22Q798 22 798 56V95Z" fill="#0b1b2b" stroke="#91a2a3" stroke-width="6"/>
+              <path d="M116 94V56Q116 36 140 36Q164 36 164 56V94Z" fill="#287658" opacity=".6"/>
+              <path d="M736 94V56Q736 36 760 36Q784 36 784 56V94Z" fill="#996f4f" opacity=".6"/>
+              <g id="trap-left" class="trap"><path d="M192 172L214 128L238 173L255 132L275 171L295 143L316 180Z" fill="#e9506d" stroke="#ffabb0" stroke-width="4"/></g>
+              <g id="trap-right" class="trap"><path d="M584 180L605 143L625 171L645 132L662 173L686 128L708 172Z" fill="#e9506d" stroke="#ffabb0" stroke-width="4"/></g>
               <g id="hero">
-                <ellipse cx="450" cy="390" rx="43" ry="12" fill="#030911" opacity=".55"/>
-                <path d="M430 362L424 387L442 389L453 366Z" fill="#283f52" stroke="#8ca9b1" stroke-width="3"/>
-                <path d="M451 365L458 387L476 389L467 359Z" fill="#283f52" stroke="#8ca9b1" stroke-width="3"/>
-                <path d="M422 324Q450 304 479 324L472 366Q450 381 429 366Z" fill="#b58c57" stroke="#edcd80" stroke-width="4"/>
-                <path d="M427 333L414 358L422 365L438 341Z" fill="#dfb491"/>
-                <path d="M477 333L486 357L480 366L466 342Z" fill="#dfb491"/>
-                <rect x="437" y="334" width="24" height="13" rx="3" fill="#324d5d" stroke="#d6bc81" stroke-width="2"/>
-                <path d="M431 322L440 310L460 310L469 322L457 333L441 333Z" fill="#f0c9a1"/>
-                <circle cx="450" cy="301" r="21" fill="#d7a47d" stroke="#f4d4ab" stroke-width="3"/>
-                <path d="M428 300Q429 272 450 274Q475 273 473 300L463 292L436 291Z" fill="#253646"/>
-                <path d="M428 296Q451 281 475 296" stroke="#e6bd71" stroke-width="7" fill="none"/>
-                <circle cx="443" cy="304" r="2.5" fill="#233241"/><circle cx="458" cy="304" r="2.5" fill="#233241"/>
+                <ellipse cx="450" cy="271" rx="30" ry="9" fill="#071522" opacity=".65"/>
+                <path d="M437 233L433 263L445 266L451 236Z" fill="#25394e" stroke="#a7c1bc" stroke-width="2"/>
+                <path d="M452 236L456 266L469 263L464 233Z" fill="#25394e" stroke="#a7c1bc" stroke-width="2"/>
+                <path d="M431 200Q449 191 470 200L474 241Q451 250 426 241Z" fill="#71b48e" stroke="#d9efbe" stroke-width="3"/>
+                <path d="M431 211L423 234M469 211L477 234" fill="none" stroke="#e9c8a4" stroke-width="9" stroke-linecap="round"/>
+                <rect x="442" y="213" width="17" height="10" rx="3" fill="#265463"/>
+                <circle cx="450" cy="183" r="19" fill="#edc8a5" stroke="#f9dfc2" stroke-width="2"/>
+                <path d="M430 180Q433 159 451 160Q470 161 470 182L462 174Q449 169 436 177Z" fill="#283648"/>
+                <circle cx="443" cy="186" r="2.3" fill="#24364b"/><circle cx="457" cy="186" r="2.3" fill="#24364b"/>
+                <path d="M445 193Q449 196 456 193" stroke="#aa786d" stroke-width="2" fill="none"/>
               </g>
-              <path d="M450 403L450 422" stroke="#ead493" stroke-width="4" stroke-dasharray="5 7" opacity=".8"/>
-              <rect x="9" y="9" width="882" height="412" rx="9" fill="none" stroke="#a0a07f" stroke-opacity=".27" stroke-width="2"/>
             </svg>
             <div class="path-labels" aria-hidden="true"><span class="left">← 왼쪽 · 허용 (A)</span><span class="right">오른쪽 · 차단 (D) →</span></div>
             <div id="maze-event" class="maze-event" aria-hidden="true"></div>
             <div id="maze-banner" class="maze-banner" hidden><span id="maze-banner-title">일시정지</span><small id="maze-banner-note">P 키를 눌러 계속하기</small></div>
           </div>
-          <div class="question-card">
-            <div class="question-top"><span class="question-kicker">◈ 길을 여는 보안 문제</span><span class="tag">정책에 맞는 길을 찾으세요</span></div>
-            <div class="route"><span id="source-zone">출발지 확인</span><span class="arrow" aria-hidden="true">→</span><span id="target-zone">목적지 확인</span></div>
-            <div class="chips" id="packet-attributes"><span class="chip">TCP / UDP</span><span class="chip">PORT</span></div>
-            <p class="hint" id="packet-description">오른쪽 정책표를 확인하고 게임 시작을 누르세요.</p>
-            <p class="prompt" id="question">허용할 패킷이면 왼쪽, 차단할 패킷이면 오른쪽으로 이동하세요.</p>
-          </div>
+
         </div>
         <div class="actions" aria-label="판정 버튼">
           <button id="allow-btn" class="allow" type="button" disabled>← 왼쪽 길 · 허용 <span class="keycap">A</span></button>
@@ -259,37 +324,39 @@ body.reduce-motion .maze-scene #hero,body.reduce-motion .maze-scene .corridor,bo
         </div>
         <div id="feedback" class="feedback" role="status" aria-live="polite">20개의 갈림길을 통과해 미로를 탈출하세요. 함정에 5번 걸리면 실패합니다.</div>
       </section>
-      <aside class="panel" aria-labelledby="rules-title">
-        <h2 id="rules-title">📜 미로의 안전 규칙</h2>
-        <p style="color:var(--muted);margin:0 0 12px">아래 세 가지와 <strong>정확히 일치하면 왼쪽(허용)</strong>, 그렇지 않으면 <strong>오른쪽(차단)</strong>으로 가세요.</p>
-        <ol class="rule-list">
-          <li><strong>RULE 01 · 웹 서비스</strong><div>인터넷 → 웹 서버<br>TCP / 443</div></li>
-          <li><strong>RULE 02 · DNS</strong><div>사내망 → DNS 서버<br>UDP / 53</div></li>
-          <li><strong>RULE 03 · 서버 관리</strong><div>관리망 → 관리 서버<br>TCP / 22</div></li>
-        </ol>
-        <p class="rule-note">그 외 조합은 모두 차단합니다. 실제 보안 장비의 전체 정책이 아닌, 교육용으로 단순화한 규칙입니다.</p>
-        <fieldset class="fieldset">
-          <legend>플레이 설정</legend>
-          <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기 (음소거)</label>
-          <label class="setting"><input id="motion-setting" type="checkbox">움직임 효과 줄이기</label>
-          <span class="tag">A 왼쪽 · D 오른쪽 · P 일시정지</span>
-        </fieldset>
-        <fieldset class="fieldset">
-          <legend>성공·실패 규칙</legend>
-          <p style="margin:0 0 8px"><strong>성공:</strong> 20개 갈림길 중 16개 이상 정답</p>
-          <p style="margin:0 0 8px"><strong>실패:</strong> 함정·시간 초과 합계 5회 (HP 0)</p>
-          <p style="margin:0 0 8px"><strong>시간:</strong> 각 갈림길당 <strong id="rule-time">8초</strong></p>
-          <p style="margin:0;color:var(--muted);font-size:.87rem">시간 초과도 함정 피해 1회로 처리됩니다. 다른 창으로 이동하면 자동 일시정지합니다.</p>
-        </fieldset>
+      <aside class="utility-panel" aria-label="미로 도움말">
+        <details class="info-drawer">
+          <summary>허용 조건 자세히 보기</summary>
+          <div class="drawer-body">
+            <p>다음 세 가지와 출발지, 목적지, 프로토콜, 포트가 모두 일치하면 왼쪽으로 가세요.</p>
+            <ol class="rule-list">
+              <li>인터넷 → 웹 서버 · <strong>TCP / 443</strong></li>
+              <li>사내망 → DNS 서버 · <strong>UDP / 53</strong></li>
+              <li>관리망 → 관리 서버 · <strong>TCP / 22</strong></li>
+            </ol>
+            <p class="rule-note">나머지는 전부 오른쪽(차단)입니다.</p>
+          </div>
+        </details>
+        <details class="info-drawer">
+          <summary>게임 안내 · 설정</summary>
+          <div class="drawer-body">
+            <p>왼쪽 <b>A</b> · 오른쪽 <b>D</b> · 일시정지 <b>P</b></p>
+            <p>20개 중 16개 이상 정답이면 성공. HP 0이면 실패. 한 문제당 <strong id="rule-time">8초</strong>, 시간 초과 시 HP −1.</p>
+            <label class="setting"><input id="mute-setting" type="checkbox" checked>효과음 끄기</label>
+            <label class="setting"><input id="motion-setting" type="checkbox">선택 후 이동 효과 줄이기</label>
+          </div>
+        </details>
       </aside>
     </div>
     <section class="panel section-below" aria-labelledby="history-title">
+      <details class="info-drawer history-drawer"><summary>지난 플레이 기록 · CSV 저장</summary>
       <div class="history-header">
         <div><h2 id="history-title" style="margin:0">탐험 기록</h2><p class="hint">게임 종료 후 자동 저장 · 새 게임을 시작해도 이전 기록 유지 · 외부 서버 전송 없음</p></div>
         <div class="controls" style="margin:0"><button id="export-btn" type="button" disabled>기록 CSV 저장</button><button id="clear-btn" type="button" disabled>기록 전체 삭제</button></div>
       </div>
       <div class="tablewrap"><table><thead><tr><th scope="col">회차</th><th scope="col">난이도</th><th scope="col">정답</th><th scope="col">플레이 시간</th><th scope="col">결과</th><th scope="col">실패·종료 이유</th></tr></thead><tbody id="history-body"><tr><td colspan="6">아직 완료한 게임이 없습니다.</td></tr></tbody></table></div>
       <p id="storage-message" class="hint" role="status" aria-live="polite" style="margin-top:9px"></p>
+      </details>
     </section>
     <p class="foot">SECURE MAZE · 브라우저에서만 동작하는 교육용 미로 게임 · 개인 계정/전화번호/API 키를 수집하지 않습니다.</p>
   </main>
@@ -412,8 +479,8 @@ function showPacket(){
   el("source-zone").textContent=p[0];el("target-zone").textContent=p[1];
   const attributes=el("packet-attributes"); attributes.replaceChildren();
   for(const txt of [p[2],`PORT ${p[3]}`]){const span=document.createElement("span");span.className="chip";span.textContent=txt;attributes.append(span);}
-  el("packet-description").textContent="오른쪽 정책에 일치하면 왼쪽(A), 일치하지 않으면 오른쪽(D) 길을 선택하세요.";
-  el("question").textContent="어느 쪽 길이 안전할까요? 잘못 고르면 함정에 빠집니다.";
+  el("packet-description").textContent="허용 조건에 일치하면 왼쪽(A), 아니면 오른쪽(D)을 고르세요.";
+  el("question").textContent="이 패킷은 허용해도 될까요?";
   game.remaining=PACKET_TIME_SECONDS;game.locked=false;
   elements.feedback.className="feedback";
   elements.feedback.textContent="갈림길에 도착했습니다. 정책에 맞는 길을 선택하세요. 시간 초과도 HP가 1 감소합니다.";
@@ -472,7 +539,7 @@ function judge(answer){
 }
 function finish(outcome,reason){
   stopTimers();game.mode="ended";game.locked=false;
-  records.unshift({date:new Date().toISOString(),design:"secure-maze-v1",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
+  records.unshift({date:new Date().toISOString(),design:"secure-maze-v2",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
   if(records.length>200)records.length=200;
   saveRecords();drawRecords();
   elements.feedback.className=`feedback ${outcome==="성공"?"good":"bad"}`;
