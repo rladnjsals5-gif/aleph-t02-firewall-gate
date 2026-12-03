@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>봉인석의 수호자 | SECURE MAZE</title>
+<style>
+:root{color-scheme:dark;--cream:#f4e6c8;--muted:#c3b798;--gold:#e8b974;--line:#514938;--panel:#24201b;font:16px/1.5 system-ui,sans-serif;color:var(--cream);background:#171612}*{box-sizing:border-box}body{margin:0}header,main{width:min(1160px,calc(100% - 2rem));margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:60px;border-bottom:1px solid var(--line);font-size:.85rem}header strong{letter-spacing:.14em;color:var(--gold)}a{color:var(--gold);text-underline-offset:.25em}main{padding:1.35rem 0 2rem}h1,h2,p{margin:0}h1{font-family:Batang,"Noto Serif CJK KR",serif;font-size:clamp(1.75rem,4vw,3rem);line-height:1.15;letter-spacing:-.05em;margin-bottom:.4rem}h2{font-size:1.15rem}p,li{overflow-wrap:anywhere}.muted{color:var(--muted);font-size:.88rem}.layout{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:.8rem;margin-top:1rem}.panel,.arena{border:1px solid var(--line);background:var(--panel)}.sidebar{display:grid;gap:.7rem;align-content:start}.panel{padding:.9rem}.hud{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:.7rem;padding:.6rem .8rem;font-size:.82rem}.hud label{display:grid;gap:.15rem}progress{width:100%;height:.55rem;accent-color:#d49278}#xp{accent-color:#e8b974}.stage{position:relative}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#202b23}button{font:inherit;min-height:44px;border:1px solid #746247;color:var(--cream);background:#352a20;padding:.4rem .7rem;cursor:pointer}button:hover{background:#504031}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8ca83;outline-offset:3px}.primary{background:#e4b675;color:#20170e;font-weight:750}.primary:hover{background:#f4cd8f}.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#171611dc;padding:.6rem;overflow:auto}.overlay-inner{width:min(390px,100%);text-align:center;padding:.75rem;background:#251e17;border:1px solid #836945}.overlay p{margin:.4rem 0 .65rem}.overlay button{margin:.2rem}.level-options{display:flex;flex-wrap:wrap;justify-content:center;gap:.25rem}.level-options button{font-size:.86rem}.toolbar,.touch{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;padding:.55rem .7rem}.toolbar{border-top:1px solid var(--line)}.touch button{touch-action:none;min-width:44px}.touch .attack{margin-left:auto}.toolbar .muted{margin-left:auto}.stage-name{color:var(--gold);font-weight:750}#history{margin:.35rem 0 0;padding-left:1.3rem;color:var(--muted);font-size:.85rem}summary{cursor:pointer}.settings label{display:block;margin-top:.5rem}.settings input{accent-color:var(--gold)}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.sidebar{grid-template-columns:1fr 1fr}.sidebar .settings{grid-column:1/-1}.toolbar .muted{margin-left:0}}@media(max-width:500px){header,main{width:calc(100% - 1rem)}.sidebar{grid-template-columns:1fr}.hud{gap:.3rem}.overlay-inner{padding:.32rem}.overlay h2{font-size:1rem}.overlay p{font-size:.75rem}.overlay button{min-height:40px;padding:.25rem .45rem}}
+</style>
+</head>
+<body>
+<header><strong>SECURE MAZE</strong><a href="index.html">T02 퀴즈로 돌아가기</a></header>
+<main>
+<h1>봉인석의 수호자</h1>
+<p class="muted">몬스터를 쓰러뜨려 성장하고, 봉인석을 지키는 수호자에게 도전하세요.</p>
+<div class="layout">
+<section class="arena" aria-label="전투 화면">
+<div class="hud">
+<label><span id="health-label">체력 6 / 6</span><progress id="health" max="6" value="6" aria-labelledby="health-label"></progress></label>
+<label><span id="xp-label">경험치 0 / 3</span><progress id="xp" max="3" value="0" aria-labelledby="xp-label"></progress></label>
+<strong id="level">Lv. 1</strong>
+</div>
+<div class="stage">
+<canvas id="field" width="720" height="400" aria-label="플레이어와 몬스터가 있는 전장"></canvas>
+<div class="overlay" id="overlay">
+<div class="overlay-inner">
+<h2 id="overlay-title">봉인석으로 가는 길</h2><p id="overlay-copy" class="muted">초원과 폐광을 지나 수호자를 쓰러뜨리세요.</p>
+<button id="start" class="primary">전투 시작</button>
+<div class="level-options" id="upgrades" hidden>
+<button data-upgrade="attack">공격력 +1</button><button data-upgrade="health">최대 체력 +2</button><button data-upgrade="dodge">회피 대기시간 감소</button>
+</div>
+</div>
+</div>
+</div>
+<div class="touch" aria-label="화면 조작">
+<button data-key="arrowleft" aria-label="왼쪽">◀</button><button data-key="arrowup" aria-label="위">▲</button><button data-key="arrowdown" aria-label="아래">▼</button><button data-key="arrowright" aria-label="오른쪽">▶</button>
+<button class="attack" data-key="j">공격</button><button data-key="k">회피</button>
+</div>
+<div class="toolbar"><button id="pause" disabled>일시정지</button><button id="reset" disabled>처음부터</button><span class="muted">이동 WASD / 방향키 · 공격 J · 회피 K · 정지 P</span></div>
+</section>
+<aside class="sidebar">
+<section class="panel"><h2 id="stage-name" class="stage-name">초원</h2><p class="muted" id="objective">슬라임 3마리를 쓰러뜨리세요.</p><p class="muted" id="battle-note" role="status">공격 범위가 보이면 자리에서 벗어나세요.</p></section>
+<section class="panel"><h2>최근 전투 기록</h2><ol id="history"></ol><p id="storage-note" class="muted"></p></section>
+<section class="panel settings"><h2>효과 설정</h2><label><input type="checkbox" id="mute" checked> 소리 끄기</label><label><input type="checkbox" id="reduced"> 움직임 줄이기</label></section>
+</aside>
+</div>
+</main>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const canvas = el("field");
+const ctx = canvas.getContext("2d");
+const keys = new Set();
+const storageKey = "secure-maze-guardian-runs-v1";
+const BOSS_WARNING = 1.2;
+const upgrades = el("upgrades");
+const stages = [
+  {name:"초원", ground:"#354e39", tile:"#3f5941", trim:"#829267", enemies:["slime","slime","slime"], task:"슬라임을 쓰러뜨리세요."},
+  {name:"폐광", ground:"#403443", tile:"#493d50", trim:"#866986", enemies:["bat","golem","bat"], task:"박쥐와 골렘을 쓰러뜨리세요."},
+  {name:"보스방", ground:"#473733", tile:"#50403a", trim:"#a8825d", enemies:["boss"], task:"수호자의 공격을 피하고 반격하세요."}
+];
+const types = {
+  slime:{name:"슬라임",hp:2,speed:48,r:16,reach:45,windup:.85,color:"#83b65f"},
+  bat:{name:"박쥐",hp:2,speed:83,r:14,reach:49,windup:.62,color:"#c394c1"},
+  golem:{name:"골렘",hp:5,speed:35,r:23,reach:62,windup:1.1,color:"#b59474"},
+  boss:{name:"수호자",hp:14,speed:42,r:31,reach:90,windup:BOSS_WARNING,color:"#e4a56c"}
+};
+const points = [[515,94],[594,202],[516,309]];
+let game, audio, records = [];
+el("reduced").checked = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const saved = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(saved)) throw new Error("Invalid record");
+    records = saved.filter(item => item && ["승리","패배"].includes(item.result) &&
+      Number.isInteger(item.level) && Number.isFinite(item.seconds)).slice(0,5);
+    if (records.length !== saved.length) el("storage-note").textContent = "유효한 전투 기록만 표시합니다.";
+  } catch {
+    records = [];
+    el("storage-note").textContent = "저장된 기록을 읽지 못했습니다. 새 게임은 시작할 수 있습니다.";
+  }
+}
+
+function showRecords() {
+  el("history").replaceChildren();
+  for (const record of records) {
+    const row = document.createElement("li");
+    row.textContent = `${record.result} · Lv. ${record.level} · ${record.seconds}초`;
+    el("history").append(row);
+  }
+  if (!records.length) {
+    const row = document.createElement("li");
+    row.textContent = "아직 완료한 전투가 없습니다.";
+    el("history").append(row);
+  }
+}
+
+function sound(hit) {
+  if (el("mute").checked || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  audio.resume().catch(() => {});
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.frequency.value = hit ? 260 : 105;
+  gain.gain.value = .035;
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start();
+  oscillator.stop(audio.currentTime+.12);
+}
+
+function overlay(title, copy, action) {
+  el("overlay").hidden = false;
+  el("overlay-title").textContent = title;
+  el("overlay-copy").textContent = copy;
+  el("start").hidden = !action;
+  el("start").textContent = action || "";
+  upgrades.hidden = Boolean(action);
+}
+
+function enterStage(index) {
+  game.stage = index;
+  game.enemies = stages[index].enemies.map((kind,i) => {
+    const type = types[kind];
+    const [x,y] = kind === "boss" ? [580,200] : points[i];
+    return {...type,x,y,maxHp:type.hp,cooldown:.6+i*.4,warning:0,target:null,hit:0};
+  });
+  game.player.x = 130;
+  game.player.y = 200;
+  game.play = true;
+  game.mode = "battle";
+  el("overlay").hidden = true;
+  el("stage-name").textContent = stages[index].name;
+  el("objective").textContent = stages[index].task;
+  el("battle-note").textContent = "공격 범위가 보이면 자리를 벗어나세요.";
+  el("pause").textContent = "일시정지";
+  el("pause").disabled = false;
+  el("reset").disabled = false;
+  updateHud();
+}
+
+function newGame() {
+  game = {stage:0,mode:"ready",play:false,time:0,xp:0,level:1,damage:1,dodgeWait:1.8,
+    enemies:[],player:{x:130,y:200,hp:6,maxHp:6,attack:0,flash:0,dodge:0,safe:0,dx:1,dy:0}};
+  keys.clear();
+  enterStage(0);
+}
+
+function updateHud() {
+  const p = game.player;
+  el("health").max = p.maxHp;
+  el("health").value = p.hp;
+  el("health-label").textContent = `체력 ${p.hp} / ${p.maxHp}`;
+  el("xp").value = game.xp;
+  el("xp-label").textContent = `경험치 ${game.xp} / 3`;
+  el("level").textContent = "Lv. " + game.level;
+}
+
+function pause() {
+  if (game.mode === "paused") {
+    game.mode = "battle";
+    game.play = true;
+    el("overlay").hidden = true;
+    el("pause").textContent = "일시정지";
+  } else if (game.play) {
+    game.play = false;
+    game.mode = "paused";
+    keys.clear();
+    el("pause").textContent = "계속하기";
+    overlay("전투 일시정지","전투와 공격 예고가 멈췄습니다.","계속하기");
+  }
+}
+
+function finish(win) {
+  game.play = false;
+  game.mode = "ended";
+  keys.clear();
+  el("pause").disabled = true;
+  const result = win ? "승리" : "패배";
+  records.unshift({result,level:game.level,seconds:Math.round(game.time)});
+  records = records.slice(0,5);
+  try { localStorage.setItem(storageKey,JSON.stringify(records)); }
+  catch { el("storage-note").textContent = "현재 전투 기록은 이 화면에서만 확인할 수 있습니다."; }
+  showRecords();
+  overlay(win ? "봉인석을 지켰습니다" : "전투에서 쓰러졌습니다",
+    `${result} · Lv. ${game.level} · ${Math.round(game.time)}초`,"다시 도전");
+  el("start").focus();
+}
+
+function award() {
+  game.xp++;
+  if (game.xp < 3 || game.stage === 2) return;
+  game.xp = 0;
+  game.level++;
+  game.play = false;
+  game.mode = "upgrade";
+  keys.clear();
+  el("pause").disabled = true;
+  overlay("레벨 업 · Lv. " + game.level,"다음 구역에서 사용할 강화를 하나 고르세요.");
+  upgrades.querySelector("button").focus();
+}
+
+function attack() {
+  const p = game.player;
+  p.attack = .43;
+  p.flash = .17;
+  let hit = false;
+  for (const enemy of game.enemies) {
+    if (enemy.hp <= 0 || Math.hypot(enemy.x-p.x,enemy.y-p.y) > 47+enemy.r) continue;
+    enemy.hp -= game.damage;
+    enemy.hit = .16;
+    hit = true;
+    if (enemy.hp <= 0 && game.stage < 2) award();
+  }
+  if (hit) {
+    sound(true);
+    updateHud();
+  }
+}
+
+function enemyStep(enemy, p, dt) {
+  enemy.hit = Math.max(0,enemy.hit-dt);
+  if (enemy.target) {
+    enemy.warning -= dt;
+    if (enemy.warning > 0) return;
+    if (Math.hypot(p.x-enemy.target.x,p.y-enemy.target.y) < enemy.reach && p.safe <= 0) {
+      p.hp = Math.max(0,p.hp-1);
+      p.safe = .7;
+      sound(false);
+      updateHud();
+    }
+    enemy.target = null;
+    enemy.cooldown = enemy.name === "수호자" ? 1.3 : .9;
+    return;
+  }
+  enemy.cooldown = Math.max(0,enemy.cooldown-dt);
+  const dx=p.x-enemy.x,dy=p.y-enemy.y,distance=Math.hypot(dx,dy);
+  if (distance < enemy.reach*.66 && !enemy.cooldown) {
+    enemy.warning = enemy.windup;
+    enemy.target = {x:p.x,y:p.y};
+  } else if (distance > enemy.reach*.56) {
+    enemy.x += dx/distance*enemy.speed*dt;
+    enemy.y += dy/distance*enemy.speed*dt;
+  }
+}
+const held = (...names) => names.some(name => keys.has(name));
+function update(dt) {
+  if (!game.play) return;
+  game.time += dt;
+  const p = game.player;
+  p.attack = Math.max(0,p.attack-dt);
+  p.flash = Math.max(0,p.flash-dt);
+  p.dodge = Math.max(0,p.dodge-dt);
+  p.safe = Math.max(0,p.safe-dt);
+  const x=Number(held("d","arrowright"))-Number(held("a","arrowleft"));
+  const y=Number(held("s","arrowdown"))-Number(held("w","arrowup"));
+  if (x || y) {
+    const length=Math.hypot(x,y);
+    p.dx=x/length;
+    p.dy=y/length;
+  }
+  if (held("k") && !p.dodge) {
+    p.dodge=game.dodgeWait;
+    p.safe=Math.max(p.safe,.25);
+    p.x+=p.dx*65;
+    p.y+=p.dy*65;
+  }
+  const speed = x && y ? 155 / Math.SQRT2 : 155;
+  p.x=Math.min(690,Math.max(30,p.x+x*speed*dt));
+  p.y=Math.min(370,Math.max(30,p.y+y*speed*dt));
+  if (held("j") && !p.attack) attack();
+  if (!game.play) return;
+  if (game.enemies.every(enemy => enemy.hp<=0)) {
+    if (game.stage===2) finish(true);
+    return;
+  }
+  for (const enemy of game.enemies) if (enemy.hp>0) enemyStep(enemy,p,dt);
+  if (!p.hp) finish(false);
+}
+
+function circle(x,y,r,color) {
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=color;
+  ctx.fill();
+}
+function rect(x,y,w,h,color) {
+  ctx.fillStyle=color;
+  ctx.fillRect(x,y,w,h);
+}
+
+function draw() {
+  const area=stages[game?.stage ?? 0];
+  rect(0,0,720,400,area.ground);
+  for (let y=0;y<400;y+=20) for (let x=0;x<720;x+=20) {
+    if ((x*13+y*17)%11<5) rect(x,y,20,20,area.tile);
+    if ((x*7+y*3)%19<2) rect(x+3,y+7,5,2,area.trim);
+  }
+  for (const y of [14,382]) {
+    rect(10,y,700,4,area.trim);
+    for (let x=18;x<710;x+=28) rect(x,y-4,12,3,"#1c231c");
+  }
+  const stone=game?.stage===2;
+  rect(661,142,28,116,"#28221c");
+  rect(667,154,16,92,stone?"#b27b56":"#6b7160");
+  rect(668,178,14,44,stone?"#f6cd8a":"#454b3e");
+  if (!game) return;
+  for (const enemy of game.enemies) {
+    if (enemy.hp<=0 || !enemy.target) continue;
+    const {x,y}=enemy.target;
+    circle(x,y,enemy.reach,"#e0905755");
+    ctx.strokeStyle="#ffce86";
+    ctx.lineWidth=2;
+    ctx.stroke();
+    circle(x,y,5,"#ffd58b");
+  }
+  for (const enemy of game.enemies) {
+    if (enemy.hp<=0) continue;
+    const {x,y,r}=enemy;
+    const color=enemy.hit && !el("reduced").checked ? "#f4d4a1" : enemy.color;
+    circle(x,y+5,r,"#1b211c");
+    if (enemy.name==="박쥐") {
+      rect(x-r-9,y-6,13,8,color);
+      rect(x+r-4,y-6,13,8,color);
+    }
+    if (enemy.name==="슬라임") {
+      circle(x,y,r,color);
+      rect(x-r,y,2*r,r*.5,color);
+    } else {
+      rect(x-r,y-r,2*r,2*r,color);
+      rect(x-r+4,y-r+4,2*r-8,5,"#ffffff26");
+      if (enemy.name==="수호자") {
+        rect(x-r-6,y-r/2,8,r,"#d29061");
+        rect(x+r-2,y-r/2,8,r,"#d29061");
+      }
+    }
+    rect(x-7,y-3,4,5,"#211d1d");
+    rect(x+3,y-3,4,5,"#211d1d");
+    rect(x-r,y-r-10,2*r,4,"#201a1a");
+    rect(x-r,y-r-10,2*r*enemy.hp/enemy.maxHp,4,"#f5c889");
+  }
+  const p=game.player;
+  circle(p.x,p.y+8,16,"#1e221d");
+  if (p.flash && !el("reduced").checked) {
+    circle(p.x,p.y,47,"#f9d59523");
+    ctx.strokeStyle="#ffe3a9";
+    ctx.lineWidth=2;
+    ctx.stroke();
+  }
+  rect(p.x-9,p.y-4,18,17,"#536f87");
+  rect(p.x-7,p.y-12,14,11,"#e4bb86");
+  rect(p.x-10,p.y-14,20,5,"#d9d8bf");
+  rect(p.x-7,p.y+12,5,5,"#252920");
+  rect(p.x+2,p.y+12,5,5,"#252920");
+  rect(p.x+p.dx*16-2,p.y+p.dy*16-8,4,14,"#f5e4b7");
+  if (p.safe>0) {
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,23,0,Math.PI*2);
+    ctx.strokeStyle="#d3e6ce";
+    ctx.stroke();
+  }
+}
+
+el("start").addEventListener("click",() => game?.mode==="paused" ? pause() : newGame());
+el("reset").addEventListener("click",newGame);
+el("pause").addEventListener("click",pause);
+for (const button of upgrades.querySelectorAll("button")) button.addEventListener("click",() => {
+  if (game.mode!=="upgrade") return;
+  const option=button.dataset.upgrade;
+  if (option==="attack") game.damage++;
+  if (option==="health") {
+    game.player.maxHp+=2;
+    game.player.hp+=2;
+  }
+  if (option==="dodge") game.dodgeWait=Math.max(.65,game.dodgeWait-.5);
+  enterStage(game.stage+1);
+});
+const keyNames = ["w","a","s","d","arrowup","arrowleft","arrowdown","arrowright","j","k","p"];
+window.addEventListener("keydown",event => {
+  const key=event.key.toLowerCase();
+  if (!keyNames.includes(key) || !game || event.altKey || event.ctrlKey || event.metaKey ||
+      event.target.matches("input,textarea")) return;
+  if (key==="p" && !event.repeat) pause();
+  if (!game.play) return;
+  event.preventDefault();
+  keys.add(key);
+});
+window.addEventListener("keyup",event=>keys.delete(event.key.toLowerCase()));
+for (const button of document.querySelectorAll("[data-key]")) {
+  const key=button.dataset.key;
+  button.addEventListener("pointerdown",event=>{
+    button.setPointerCapture(event.pointerId);
+    if (game?.play) keys.add(key);
+  });
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) {
+    button.addEventListener(type,()=>keys.delete(key));
+  }
+}
+window.addEventListener("blur",()=>{keys.clear();if(game?.play)pause();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&game?.play)pause();});
+loadRecords();
+showRecords();
+let previous=performance.now();
+function frame(now) {
+  if (game) update(Math.min(.045,(now-previous)/1000));
+  previous=now;
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
