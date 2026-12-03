@@ -423,8 +423,8 @@ function telegraphMesh(THREE, scene) {
     const {x,z,angle,radius,length,width,type}=plan;
     const dirX=Math.sin(angle),dirZ=Math.cos(angle);
     const at=(side,forward)=>[x+Math.cos(angle)*side+dirX*forward,z-Math.sin(angle)*side+dirZ*forward];
-    const rim=type==="summon"?[.66,.19,.97]:[.96,.25+.12*pct,.085];
-    const fill=type==="summon"?[.074,.013,.105]:[.085+.06*pct,.018,.015];
+    const rim=type==="summon"?[.74,.28,.98]:[.98,.38+.18*pct,.13];
+    const fill=type==="summon"?[.060,.013,.085]:[.065+.037*pct,.014,.012];
     const inner=rim.map(v=>v*(.1+.22*pct));
     if(type==="leap"||type==="charge") {
       const h=Math.max(width,(enemy.radius||0)+.7);
@@ -441,7 +441,7 @@ function telegraphMesh(THREE, scene) {
       const mid=at(0,length*.5);
       for(let i=0;i<p.length;i++){
         tri(mid,p[i],p[(i+1)%p.length],fill);
-        edge(p[i],p[(i+1)%p.length],.060,rim);
+        edge(p[i],p[(i+1)%p.length],.078,rim);
       }
       for(let k=.40;k<length+.12;k+=.81){
         edge(at(-h*.38,k-.22),at(0,k+.06),.056,k/length<=pct?rim:inner);
@@ -455,7 +455,7 @@ function telegraphMesh(THREE, scene) {
     for(let i=0;i<n;i++){
       const a=-half+2*half*i/n,b=-half+2*half*(i+1)/n;
       const pa=ringPoint(a,radius),pb=ringPoint(b,radius);
-      tri(origin,pa,pb,fill);edge(pa,pb,.072,rim);
+      tri(origin,pa,pb,fill);edge(pa,pb,.085,rim);
       if(pct>.05)edge(ringPoint(a,radius*pct),ringPoint(b,radius*pct),.055,inner);
       if(i%4===0)edge(ringPoint(a,radius-.16),pa,.055,rim);
     }
@@ -628,11 +628,11 @@ export function createScene(canvas, THREE) {
     });
     numberMaps.set(word,map);return map;
   }
-  function label(word,swatch,x,y,z) {
+  function label(word,swatch,x,y,z,stationary=false) {
     if(labels.length>=24){const a=labels.shift();scene.remove(a.s);a.s.material.dispose();}
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numberMap(String(word)),color:swatch,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));
     sp.renderOrder=8;sp.position.set(x+(rand()-.5)*.20,y,z);sp.scale.set(1.07,.48,1);scene.add(sp);
-    labels.push({s:sp,t:0});
+    labels.push({s:sp,t:0,stationary});
   }
   function burst(x,y,z,swatches,n,force=1) {
     for(let i=0;i<n;i++){
@@ -642,10 +642,34 @@ export function createScene(canvas, THREE) {
     }
   }
   function shock(x,z,r,c,duration=.38) {effects.push({kind:"shock",x,z,r,c,t:0,life:duration});}
+  const procCues = {
+    pierce: {color:0x81eaf8,text:"관통",height:1.18},
+    chain: {color:0xffbd5c,text:"연쇄",height:1.33},
+    shield: {color:0xa799ff,text:"흡수",height:2.00},
+    recovery: {color:0x9ff5b8,text:"회복",height:2.58},
+  };
+  function drawProc(event,reduced) {
+    const cue=procCues[event.kind];
+    if(!cue)return;
+    const {x,z,amount}=event;
+    const linked=event.kind==="pierce"||event.kind==="chain";
+    const word=event.kind==="recovery"?`+${amount}`:cue.text;
+    label(word,cue.color,x,cue.height,z,reduced);
+    effects.push({kind:event.kind,x,z,fromX:event.fromX,fromZ:event.fromZ,c:cue.color,
+      reduced,t:0,life:linked?.32:.48});
+  }
+  function beam(x,z,toX,toZ,y,width,color) {
+    const dx=toX-x,dz=toZ-z;
+    add(trails,color,(x+toX)*.5,y,(z+toZ)*.5,width,width,Math.hypot(dx,dz),0,Math.atan2(dx,dz),0);
+  }
   function process(events,reduced,flash) {
     for(const ev of events||[]) {
       const x=ev.x??0,z=ev.z??0;
       switch(ev.type){
+        case "proc":drawProc(ev,reduced);break;
+        case "exposure":
+          label(ev.kind==="core"?"핵 노출":"측면 개방",ev.kind==="core"?0xffe59b:0xadf6ed,x,3.55,z,reduced);
+          break;
         case "shot": {
           hero.muzzle.getWorldPosition(muzzleVector);
           const heavy=ev.weapon==="cannon", dx=Math.sin(ev.angle),dz=Math.cos(ev.angle);
@@ -706,6 +730,26 @@ export function createScene(canvas, THREE) {
       } else if(e.kind==="shock") {
         const r=e.r*(.12+.88*(1-f*f));
         add(ring,e.c,e.x,.068,e.z,r,r,Math.max(.25,f),-Math.PI/2);
+      } else if(e.kind==="pierce") {
+        beam(e.fromX,e.fromZ,e.x,e.z,.93,.034+f*.05,e.c);
+        add(motes,e.c,e.x,.94,e.z,.14*f,.04,.14*f,0,0,Math.PI/4);
+      } else if(e.kind==="chain") {
+        const dx=e.x-e.fromX,dz=e.z-e.fromZ;
+        const d=Math.hypot(dx,dz)||1;
+        const offset=e.reduced?.16:.28;
+        const mx=e.fromX+dx*.48-dz*offset/d,mz=e.fromZ+dz*.48+dx*offset/d;
+        beam(e.fromX,e.fromZ,mx,mz,.62,.032+f*.05,e.c);
+        beam(mx,mz,e.x,e.z,.62,.032+f*.05,e.c);
+        add(motes,e.c,e.x,.70,e.z,.19*f,.29*f,.19*f);
+      } else if(e.kind==="shield") {
+        const y=e.reduced?.90:.69+u*.62;
+        const size=.66+.21*f;
+        add(ring,e.c,e.x,y,e.z,size,size,.7,-Math.PI/2);
+        add(ring,e.c,e.x,y,e.z,size,size,.7,0,Math.PI/4);
+      } else if(e.kind==="recovery") {
+        const y=e.reduced?1.28:1.05+u*.74;
+        add(motes,e.c,e.x,y,e.z,.25*f,.055,.055);
+        add(motes,e.c,e.x,y,e.z,.055,.25*f,.055);
       } else if(e.kind==="muzzle") {
         const s=e.size*f,a=Math.atan2(e.dx,e.dz);
         add(motes,e.c,e.x+e.dx*s*.65,e.y,e.z+e.dz*s*.65,s,s*.82,s*2.1,0,a,0);
@@ -716,7 +760,8 @@ export function createScene(canvas, THREE) {
     for(let i=labels.length-1;i>=0;i--){
       const l=labels[i];l.t+=dt;
       if(l.t>.59){scene.remove(l.s);l.s.material.dispose();labels.splice(i,1);continue;}
-      l.s.position.y+=dt*.64;l.s.material.opacity=Math.min(1,(.59-l.t)*5);
+      if(!l.stationary)l.s.position.y+=dt*.64;
+      l.s.material.opacity=Math.min(1,(.59-l.t)*5);
     }
   }
   const ashSeeds=Array.from({length:34},()=>({
@@ -795,6 +840,16 @@ export function createScene(canvas, THREE) {
       add(blobs,0x111722,en.x,.040,en.z+.065,r*2.14,r*1.62,1,-Math.PI/2);
       if(en.hp>0){
         warnings.draw(en);
+        if(en.kind==="boss"&&en.exposure){
+          const side=en.exposure==="flank";
+          const angle=en.angle||0;
+          const forward=side?-.66:.96;
+          const x=en.x+Math.sin(angle)*forward,z=en.z+Math.cos(angle)*forward;
+          const c=side?0xadf6ed:0xffe59b;
+          const y=side?2.35:2.19;
+          billboard(bars,c,x,y,z,.32,.064);
+          billboard(bars,c,x,y,z,.064,.32);
+        }
         if(en.kind!=="boss"&&(en.hp<en.maxHp||en.phase==="windup")){
           const y=en.kind==="guard"?2.26:1.20, w=en.kind==="guard"?1.12:.83;
           billboard(bars,0x192431,en.x,y,en.z,w+.055,.11);

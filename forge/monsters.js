@@ -149,6 +149,7 @@ function bossRig(THREE, group, {pivot, part}) {
   const core = part(body, "sphere", glow, [0, 0.32, 0.68], [0.28, 0.32, 0.19]);
   part(body, "torus", "brass", [0, 0.32, 0.79], [0.41, 0.39, 0.32]);
   const ribs = [];
+  const vents = [];
   for (const side of [-1, 1]) {
     const rib = pivot(body, side * 0.32, 0.30, 0.66);
     part(rib, "plate", "darkMetal", [0.105 * side, 0.03, 0.077], [0.25, 0.43, 0.22],
@@ -156,6 +157,14 @@ function bossRig(THREE, group, {pivot, part}) {
     part(rib, "box", "rust", [0.10 * side, 0, 0.22], [0.12, 0.46, 0.10],
       [0, 0, side * 0.43]);
     ribs.push({rib, side});
+    const vent=pivot(body,side*.77,.12,-.18);
+    part(vent,"plate","darkMetal",[0,0,0],[.28,.38,.51]);
+    const louver=part(vent,"box","redPlate",[side*.10,0,-.06],[.12,.29,.49]);
+    const marks=pivot(vent,side*.17,0,0);
+    for(const z of [-.15,0,.15]){
+      part(marks,"box","guardGlow",[0,0,z],[.06,.14,.058],[side*.32,0,0]);
+    }
+    vents.push({louver,marks,side});
     for (let j = 0; j < 2; j++) part(body, "cylinder", "darkMetal",
       [side * (0.40 + j * 0.29), 0.77 + j * 0.15, -0.48],
       [0.17, 0.72 - j * 0.12, 0.17], [-0.34, 0, -side * 0.18]);
@@ -195,7 +204,7 @@ function bossRig(THREE, group, {pivot, part}) {
     part(ankle, "box", "darkMetal", [0, -0.43, 0.24], [0.57, 0.19, 0.70]);
     legs.push({hip, ankle, side});
   }
-  return {body, head, arms, legs, core, glow, ribs};
+  return {body, head, arms, legs, core, glow, ribs, vents};
 }
 
 function desiredPose(enemy, time, stride, age, impact) {
@@ -240,7 +249,7 @@ function poseHound(rig, pose, time) {
   }
 }
 
-function poseBiped(rig, pose, time, hpFraction) {
+function poseBiped(rig, pose, time, hpFraction, exposure) {
   const {body, head, arms, legs} = rig;
   const {boss, anticipation, strike, recover, motion, breathing, hurt, stride, slam, charge, summon} = pose;
   const overhand = slam || summon;
@@ -279,15 +288,25 @@ function poseBiped(rig, pose, time, hpFraction) {
   }
   if (boss) {
     const enraged = hpFraction <= 0.5;
-    const exposed = Math.min(1, 0.2 + recover * 0.90 + (enraged ? 0.23 : 0));
-    rig.core.scale.set(0.28 + exposed * 0.070, 0.32 + exposed * 0.061, 0.19);
-    rig.glow.color.setHex(enraged ? 0xff7751 : 0xffc361);
-    rig.glow.emissive.setHex(enraged ? 0xff301c : 0xff680b);
-    rig.glow.emissiveIntensity = 1.35 + exposed * 2.2 + Math.sin(time * (enraged ? 12 : 5)) * 0.30
-      + anticipation * 0.76;
-    for (const {rib, side} of rig.ribs) {
-      rib.rotation.y = side * exposed * 0.58;
-      rib.position.x = side * (0.32 + 0.14 * exposed);
+    const coreOpen=exposure==="core";
+    const flankOpen=exposure==="flank";
+    rig.core.scale.set(coreOpen?.39:.25,coreOpen?.43:.29,.19);
+    rig.glow.color.setHex(coreOpen?0xffdf92:enraged?0xff7751:0xffa342);
+    rig.glow.emissive.setHex(enraged?0xff301c:0xff680b);
+    rig.glow.emissiveIntensity=(coreOpen?3.2:.88)+anticipation*.57;
+    if(coreOpen){
+      body.rotation.x-=.18;
+      for(const arm of arms)arm.shoulder.rotation.z+=arm.side*.30;
+    }else if(flankOpen){
+      body.rotation.z+=.13;
+    }
+    for(const {rib,side} of rig.ribs){
+      rib.rotation.y=side*(coreOpen?1.0:.16);
+      rib.position.x=side*(coreOpen?.51:.32);
+    }
+    for(const {louver,marks,side} of rig.vents){
+      louver.rotation.z=side*(flankOpen?-.52:0);
+      marks.visible=flankOpen;
     }
   }
 }
@@ -319,7 +338,13 @@ export function createMonster(THREE, kind) {
     stride = (stride + step * (kind === "hound" ? 16 : kind === "guard" ? 8 : 6)) % TAU;
     const pose = desiredPose(enemy, time || 0, stride, age, impact);
     if (kind === "hound") poseHound(rig, pose, time || 0);
-    else poseBiped(rig, pose, time || 0, (enemy.hp ?? 1) / Math.max(1, enemy.maxHp || 1));
+    else {
+      // Workshop animation samples do not include a live vulnerability field.
+      const exposure=enemy.exposure===undefined
+        ?(enemy.phase==="recover"&&enemy.plan?.type!=="charge"?"core":null)
+        :enemy.exposure;
+      poseBiped(rig,pose,time||0,(enemy.hp??1)/Math.max(1,enemy.maxHp||1),exposure);
+    }
 
     const dead = enemy.phase === "dead" || enemy.hp === 0;
     fall += ((dead ? 1 : 0) - fall) * Math.min(1, step * 8);

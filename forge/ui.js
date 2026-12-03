@@ -1,4 +1,5 @@
-import {growthName, MAX_LEVEL} from "./growth.js";
+import {growth, growthName, MAX_LEVEL} from "./growth.js";
+import {FIELD_PATCH, quoteShop, weaponTuningPercent} from "./shop.js";
 const time = seconds => {
   const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
@@ -8,7 +9,8 @@ const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
 
 const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
-  upgrade: ["장비 강화", "레벨업 · 강화 선택", "강화를 하나 고르면 전투가 이어집니다."],
+  upgrade: ["장비 강화", "레벨업 · 강화 선택", "현재 효과와 강화 후 효과를 비교하고 하나를 고르세요."],
+  shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
   victory: ["투기장 돌파", "용광로가 잠잠해졌다", "리벳이 용광로 짐승을 쓰러뜨렸습니다."],
   defeat: ["전투 종료", "용광로에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
@@ -18,6 +20,30 @@ const zones = ["소각로 입구", "폐열 회랑", "용광로 심장"];
 const bossPhases = {
   windup: "공격 준비", charge: "돌진", attack: "공격 중", recover: "냉각 중",
   rage: "과열", enraged: "과열",
+};
+const growthById = new Map(growth.map(item => [item.id, item]));
+const bossTells = {
+  slam: "내려찍기 · 경고 원 밖으로",
+  charge: "돌진 · 경고선 옆으로",
+  summon: "소환 · 모여드는 적을 범위 공격",
+};
+const bossExposures = { core: "가슴 핵 개방 · 집중 사격", flank: "측면 노출 · 옆이나 뒤를 사격" };
+const growthEffects = {
+  bullet: rank => `사격 피해 +${15 * rank}%`,
+  spin: rank => `미니건 발사 간격 −${15 * rank}%`,
+  pierce: rank => `추가 관통 ${rank}마리`,
+  crit: rank => `치명타 확률 ${10 * rank}%`,
+  shell: rank => `대포 폭발 범위 +${25 * rank}%`,
+  armor: rank => `받는 피해 −${10 * rank}%`,
+  life: rank => `최대 체력 +${20 * rank}`,
+  repair: rank => `레벨업 추가 회복 +${12 * rank}`,
+  shield: rank => `피해 ${20 * rank} 흡수`,
+  recycle: rank => `처치 후 회복 확률 ${25 * rank}%`,
+  step: rank => `기본 이동 속도 +${10 * rank}%`,
+  dash: rank => `회피 대기 시간 −${15 * rank}%`,
+  chain: rank => `추가 표적 피해 ${30 * rank}%`,
+  volt: rank => `미니건 6발째 추가 피해 +${10 * rank}`,
+  cool: rank => `전격 방출 대기 시간 −${20 * rank}%`,
 };
 const scoreNumber = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
 const formatScore = new Intl.NumberFormat("ko-KR").format;
@@ -60,6 +86,10 @@ export function createUI(actions) {
   const statePanel = byId("state-panel");
   const stateTitle = byId("state-title");
   const choices = byId("choices");
+  const shopPanel = byId("shop-panel");
+  const shopChoices = byId("shop-choices");
+  const shopWallet = byId("shop-wallet");
+  const shopStatus = byId("shop-status");
   const stateActions = byId("state-actions");
   const confirmation = byId("clear-confirm");
   const settingsInputs = [...shell.querySelectorAll("[data-setting]")];
@@ -83,6 +113,7 @@ export function createUI(actions) {
   let currentState = "";
   let currentWeapon = "";
   let currentChoiceKey = "";
+  let currentShopKey = "";
   let recordSnapshot = "";
   let bestScore = 0;
   let touchActive = false;
@@ -144,6 +175,8 @@ export function createUI(actions) {
     if (name !== "playing") resetTouch();
 
     stateActions.replaceChildren();
+    visible(shopPanel, name === "shop");
+    if (name !== "shop") currentShopKey = "";
     if (name !== "upgrade") {
       choices.replaceChildren();
       currentChoiceKey = "";
@@ -165,6 +198,9 @@ export function createUI(actions) {
     const isResult = name === "victory" || name === "defeat";
     visible(byId("result-stats"), isResult);
     visible(fields["result-build"], isResult);
+    if (name === "shop") {
+      stateActions.append(makeButton("shop-leave", "다음 웨이브 · 3", "primary"));
+    }
     if (name === "paused") {
       stateActions.append(makeButton("resume", "계속하기", "primary"), makeButton("menu", "처음으로"));
     }
@@ -176,7 +212,7 @@ export function createUI(actions) {
 
   function setChoices(list) {
     const visibleChoices = list.slice(0, 3);
-    const key = JSON.stringify(visibleChoices.map(item => [item?.id, item?.name, item?.description, item?.label, item?.title, item?.desc]));
+    const key = JSON.stringify(visibleChoices.map(item => [item?.id, item?.name, item?.rank, item?.description, item?.label, item?.title, item?.desc]));
     if (key === currentChoiceKey) return;
     currentChoiceKey = key;
     const buttons = visibleChoices.map((item, index) => {
@@ -189,11 +225,61 @@ export function createUI(actions) {
       const detail = document.createElement("small");
       detail.textContent = item?.description ?? item?.desc ?? item?.text ?? "";
       visible(detail, Boolean(detail.textContent));
-      if (item?.rank) label.textContent += ` · ${item.rank}/${item.cap}단계`;
-      button.append(shortcut, label, detail);
+      button.append(shortcut, label);
+      if (item?.rank) {
+        const growth = growthEffects[item.id];
+        const effect = document.createElement("span");
+        effect.className = "choice-effect";
+        effect.textContent = growth
+          ? `${growth(item.rank - 1)} → ${growth(item.rank)}`
+          : `${item.rank - 1} → ${item.rank}단계`;
+        const rank = document.createElement("span");
+        rank.className = "choice-rank";
+        rank.textContent = `${item.rank}/${item.cap}단계`;
+        label.append(rank);
+        button.append(effect);
+      }
+      button.append(detail);
       return button;
     });
     choices.replaceChildren(...buttons);
+  }
+
+  function setShop(game) {
+    const options = quoteShop(game);
+    const signature = JSON.stringify([game.gold, game.shopPurchase, options]);
+    if (signature === currentShopKey) return;
+    currentShopKey = signature;
+    nodeText(shopWallet, `보유 고철 ${game.gold}`);
+    nodeText(byId("shop-patch"), `다음 웨이브 출발 전 체력 최대 ${FIELD_PATCH} 기본 회복`);
+    const status = game.shopPurchase === "repair" ? "현장 수리를 완료했습니다."
+      : game.shopPurchase === "tune" ? "이번 전투의 사격 피해가 강화됐습니다."
+        : "고철을 아끼고 다음 웨이브로 넘어갈 수 있습니다.";
+    nodeText(shopStatus, status);
+    const activeProduct = document.activeElement?.dataset.product;
+    const buttons = options.map((option, index) => {
+      const button = makeButton("shop-buy", "", "choice shop-choice");
+      button.dataset.product = option.id;
+      button.disabled = Boolean(option.unavailable);
+      const shortcut = document.createElement("kbd");
+      shortcut.textContent = index + 1;
+      const label = document.createElement("b");
+      label.textContent = option.name;
+      const price = document.createElement("span");
+      price.className = "choice-rank";
+      price.textContent = `고철 ${option.cost}`;
+      label.append(price);
+      const effect = document.createElement("span");
+      effect.className = "choice-effect";
+      effect.textContent = option.unavailable || option.description;
+      button.append(shortcut, label, effect);
+      return button;
+    });
+    shopChoices.replaceChildren(...buttons);
+    if (activeProduct) {
+      const same = buttons.find(button => button.dataset.product === activeProduct && !button.disabled);
+      (same || stateActions.querySelector('[data-action="shop-leave"]'))?.focus({preventScroll: true});
+    }
   }
 
   function setRecords(records) {
@@ -280,6 +366,16 @@ export function createUI(actions) {
     nodeText(fields["elapsed-label"], time(elapsed));
     nodeText(fields["kill-label"], kills);
     nodeText(fields["gold-label"], gold);
+    const lastUpgrade = game.upgrades?.at(-1);
+    const activeBuild = byId("active-build");
+    const tuning = weaponTuningPercent(game.weaponTuning);
+    const latestRank = game.ranks?.[lastUpgrade] ?? 0;
+    const latest = lastUpgrade && growthById.get(lastUpgrade);
+    visible(activeBuild, Boolean(latest || tuning));
+    nodeText(activeBuild, [
+      latest && (growthEffects[lastUpgrade]?.(latestRank) ?? `${latest.name} ${latestRank}단계`),
+      tuning && `튜닝 사격 +${tuning}%`,
+    ].filter(Boolean).join(" · "));
     const total = game.totalWaves ?? 3;
     const wave = Math.max(1, Number(game.wave) || 1);
     const group = Math.min(5, Math.max(1, Number(game.group ?? 0) + 1));
@@ -295,14 +391,19 @@ export function createUI(actions) {
     visible(byId("boss-hud"), Boolean(boss));
     if (boss) {
       nodeText(fields["boss-name"], boss.name ?? "용광로 짐승");
+      const guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]);
       const phase = bossPhases[boss.phase] ?? "";
       nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? ["과열", phase] : [phase]).filter(Boolean).join(" · "));
+      const bossHint = byId("boss-hint");
+      visible(bossHint, Boolean(guidance));
+      if (guidance) nodeText(bossHint, guidance);
       updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
     }
     const battleMessage = game.message ?? game.notice ?? "";
     visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
     if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
 
+    if (name === "shop") setShop(game);
     if (name === "upgrade") setChoices(game.choices ?? game.upgrades ?? []);
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -312,7 +413,9 @@ export function createUI(actions) {
       nodeText(fields["result-score"], formatScore(score));
       nodeText(fields["result-best"], formatScore(Math.max(bestScore, score)));
       const upgrades = Object.entries(game.ranks ?? {}).map(([id, rank]) => `${growthName.get(id)} ×${rank}`);
-      nodeText(fields["result-build"], `최종 Lv. ${level} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
+      const services = game.goldSpent
+        ? ` · 정비 고철 ${game.goldSpent}${tuning ? ` · 튜닝 +${tuning}%` : ""}` : "";
+      nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
       nodeText(fields["state-copy"], (typeof game.reason === "string" && game.reason) || captions[name][2]);
     }
   }
@@ -335,6 +438,21 @@ export function createUI(actions) {
     if (message) toastTimer = window.setTimeout(() => visible(item, false), 2500);
   }
 
+  statePanel.addEventListener("keydown", event => {
+    if (event.key !== "Tab" || !["upgrade", "shop"].includes(currentState)) return;
+    const buttons = [...statePanel.querySelectorAll("button:not(:disabled)")];
+    const first = buttons[0];
+    const last = buttons.at(-1);
+    if (!first) return;
+    if (event.shiftKey && [first, stateTitle].includes(document.activeElement)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   shell.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
@@ -349,6 +467,8 @@ export function createUI(actions) {
       case "pause": actions.pause?.(); break;
       case "menu": actions.menu?.(); break;
       case "choose": actions.choose?.(Number(button.dataset.index)); break;
+      case "shop-buy": actions.buy?.(button.dataset.product); break;
+      case "shop-leave": actions.leaveShop?.(); break;
       case "touch-swap": actions.swap?.(); focusArena(); break;
       case "skill": actions.skill?.(); focusArena(); break;
       case "touch-dash": actions.dash?.(); focusArena(); break;
@@ -393,7 +513,7 @@ export function createUI(actions) {
     dialog.addEventListener("close", () => {
       visible(confirmation, false);
       if (currentState === "playing") focusArena();
-      if (currentState === "paused") stateTitle.focus({ preventScroll: true });
+      if (captions[currentState]) stateTitle.focus({ preventScroll: true });
     });
   }
 

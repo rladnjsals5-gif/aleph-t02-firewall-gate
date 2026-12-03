@@ -265,3 +265,21 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
   linear-gradient(currentColor, currentColor) right bottom / 1px .25rem;
   background-repeat: no-repeat;
 }
+
+.choice b { min-width: 0; }
+.choice kbd { grid-column: 1; grid-row: 1 / span 3; }
+.choice-rank { margin-left: .6rem; color: #9aafbd; font: 600 .63rem ui-monospace, monospace; }
+.choice-effect { grid-column: 2; color: #a5ece1; font-size: .77rem; font-weight: 690; }
+.shop-choice kbd { grid-row: 1 / span 2; }
+.shop-choice:disabled { opacity: .65; cursor: default; }
+.shop-choice:disabled:hover { border-color: #435361; background: #192634; }
+.shop-choice:disabled .choice-effect { color: #c7cdd0; }
+.shop-wallet { margin-top: .75rem; color: #f1c594; font-size: .85rem; font-weight: 750; }
+.shop-status { margin-top: .55rem; color: #d6e3e7; font-size: .72rem; }
+.shop-patch { margin-top: .25rem; color: #acb9c4; font-size: .68rem; }
+.active-build { display: block; margin-top: .26rem; color: #a5ece1; font-size: .62rem; overflow-wrap: anywhere; }
+.boss-hint { margin-top: .23rem; color: #f3dfc4; font-size: .65rem; text-align: center; }
+@media (max-width: 650px) {
+  .boss-hud { top: 4.4rem; }
+  .boss-hint { font-size: .59rem; }
+}

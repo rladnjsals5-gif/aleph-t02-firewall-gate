@@ -134,7 +134,7 @@ export class Soundstage {
       return;
     }
     const musicActive = state === 'playing' && Boolean(this.settings.music) && volume(this.settings.musicVolume) > 0;
-    const audible = state === 'playing' || state === 'upgrade' || state === 'victory' || state === 'defeat';
+    const audible = state === 'playing' || state === 'upgrade' || state === 'shop' || state === 'victory' || state === 'defeat';
     if (this.audible !== audible || this.musicActive !== musicActive) {
       this.audible = audible;
       this.musicActive = musicActive;
@@ -176,8 +176,8 @@ export class Soundstage {
 
   effect(event) {
     const { type, weapon, weak, blocked, kind } = event;
-    const throttle = type === 'hit' ? .055 : type === 'telegraph' || type === 'attack' ? .095 : 0;
-    const id = type === 'hit' && weak ? 'critical' : type;
+    const throttle = type === 'proc' ? .15 : type === 'hit' ? .055 : type === 'telegraph' || type === 'attack' ? .095 : 0;
+    const id = type === 'proc' ? type + kind : type === 'hit' && weak ? 'critical' : type;
     const now = this.ctx.currentTime;
     if (throttle && now - (this.lastEffect.get(id) ?? -1) < throttle) return;
     if (throttle) this.lastEffect.set(id, now);
@@ -208,6 +208,15 @@ export class Soundstage {
         this.tone(blocked ? 615 : weak ? 865 : 270, blocked ? 445 : weak ? 495 : 116, .09, .13, 'triangle');
         if (weak) this.tone(1050, 612, .14, .10, 'sine', this.effects, .023);
         break;
+      case 'proc': {
+        const tones = {pierce:[880,620],chain:[290,100],shield:[640,310],recovery:[420,780]};
+        const pitches = tones[kind];
+        if(pitches) this.tone(...pitches,.17,.14,'triangle');
+        break;
+      }
+      case 'exposure':
+        this.tone(190,kind === 'core' ? 630 : 400,.26,.16,'triangle');
+        break;
       case 'playerHit':
         this.tone(185, 69, .28, .31, 'sawtooth');
         break;
@@ -221,6 +230,12 @@ export class Soundstage {
       case 'enrage':
         this.tone(62, 108, .51, .31, 'sawtooth');
         this.grit(430, .22, .21);
+        break;
+      case 'shop':
+        this.tone(220,330,.20,.15,'triangle');
+        break;
+      case 'shopBuy':
+        this.tone(kind === 'repair' || event.id === 'repair' ? 410 : 560,740,.18,.13,'sine');
         break;
       case 'group':
       case 'wave':

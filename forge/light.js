@@ -215,8 +215,8 @@ export function createLight(canvas) {
   function drawForecast(enemy,progress,isActive=false){
     const plan=enemy.plan;
     if(!plan)return;
-    const saturated=isActive?'#ffe5a9':'#f99d78';
-    const fill=isActive?'#ff7a563e':'rgba(253,104,74,'+(.08+.14*progress)+')';
+    const saturated=isActive?'#ffe5a9':'#ffb287';
+    const fill=isActive?'#ff7a5633':'rgba(253,104,74,'+(.08+.09*progress)+')';
     const transform=(side,forward)=>{
       const x=plan.x+side*Math.cos(plan.angle)+forward*Math.sin(plan.angle);
       const z=plan.z-side*Math.sin(plan.angle)+forward*Math.cos(plan.angle);
@@ -283,6 +283,14 @@ export function createLight(canvas) {
     }
     ctx.restore();
     if(dd<1)return;
+    if(kind==='boss' && e.exposure){
+      const flank=e.exposure==='flank',direction=flank?-.58:.70;
+      const at=project(e.x+Math.sin(e.angle)*direction,e.z+Math.cos(e.angle)*direction,flank?2.25:2.14);
+      const size=Math.max(5,s*.17),color=flank?'#adf6ed':'#ffe59b';
+      poly(ctx,[[at.x,at.y-size],[at.x+size,at.y],[at.x,at.y+size],[at.x-size,at.y]],'#1c2b34',color,2);
+      stroke(ctx,[at.x-size*.48,at.y],[at.x+size*.48,at.y],color,1.5);
+      stroke(ctx,[at.x,at.y-size*.48],[at.x,at.y+size*.48],color,1.5);
+    }
     if(!hero && e.hp<e.maxHp && e.kind!=='boss'){
       const p=project(e.x,e.z,e.kind==='guard'?2.44:1.47),width=s*(e.kind==='guard'?1.03:.78);
       ctx.fillStyle='#10161eef';ctx.fillRect(p.x-width*.5,p.y,width,Math.max(3,s*.073));
@@ -298,17 +306,50 @@ export function createLight(canvas) {
       if(!Number.isFinite(ev.x)||!Number.isFinite(ev.z))continue;
       if(ev.type==='playerHit')shake=Math.max(shake,.18);
       if(ev.type==='explode')shake=Math.max(shake,.095);
-      if(ev.type==='explode'||ev.type==='playerHit'||ev.type==='dash'||ev.type==='spawn'||ev.type==='kill'||ev.type==='hit'||ev.type==='shot'){
-        const max=ev.type==='hit'||ev.type==='playerHit'?.46:ev.type==='shot'?.085:ev.type==='spawn'?.37:.4;
+      if(ev.type==='explode'||ev.type==='playerHit'||ev.type==='dash'||ev.type==='spawn'||ev.type==='kill'||ev.type==='hit'||ev.type==='shot'||ev.type==='proc'||ev.type==='exposure'){
+        const max=ev.type==='proc'||ev.type==='exposure'?.50:ev.type==='hit'||ev.type==='playerHit'?.46:ev.type==='shot'?.085:ev.type==='spawn'?.37:.4;
         fx.push({ev,t:0,max});
       }
     }
     if(fx.length>72)fx.splice(0,fx.length-72);
   }
+  function drawCue(text,color,at,scale){
+    ctx.font='bold '+Math.max(12,scale*.34)+'px system-ui, sans-serif';
+    ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#14202b';
+    ctx.strokeText(text,at.x,at.y);ctx.fillStyle=color;ctx.fillText(text,at.x,at.y);
+  }
   function drawFx(item,settings){
     const {ev,t,max}=item,n=t/max,p=project(ev.x,ev.z),s=view.s;
     ctx.save();ctx.globalAlpha=1-n;
-    if(ev.type==='hit'||ev.type==='playerHit'){
+    if(ev.type==='proc'){
+      const ink={pierce:'#81eaf8',chain:'#ffbd5c',shield:'#a799ff',recovery:'#9ff5b8'}[ev.kind];
+      if(ev.kind==='pierce'||ev.kind==='chain'){
+        const from=project(ev.fromX,ev.fromZ,.90),to=project(ev.x,ev.z,.90);
+        if(ev.kind==='chain'){
+          const bend=[(from.x+to.x)*.5,(from.y+to.y)*.5-s*.25];
+          stroke(ctx,[from.x,from.y],bend,ink,2.4);
+          stroke(ctx,bend,[to.x,to.y],ink,2.4);
+        }else{
+          stroke(ctx,[from.x,from.y],[to.x,to.y],ink,2);
+          const radius=Math.max(3,s*.10);
+          poly(ctx,[[to.x-radius,to.y],[to.x,to.y-radius],[to.x+radius,to.y],[to.x,to.y+radius]],null,ink,1.6);
+        }
+      }else{
+        const rising=settings.motion===false?0:n*.52;
+        const at=project(ev.x,ev.z,1.02+rising);
+        if(ev.kind==='shield')oval(ctx,at.x,at.y,s*.68,s*.52,null,ink,2.2);
+        else{
+          const size=s*.17;
+          stroke(ctx,[at.x-size,at.y],[at.x+size,at.y],ink,2.4);
+          stroke(ctx,[at.x,at.y-size],[at.x,at.y+size],ink,2.4);
+        }
+      }
+      const text={pierce:'관통',chain:'연쇄',shield:'흡수',recovery:'+'+ev.amount}[ev.kind];
+      drawCue(text,ink,project(ev.x,ev.z,ev.kind==='recovery'?2.23:1.68),s);
+    }else if(ev.type==='exposure'){
+      const core=ev.kind==='core';
+      drawCue(core?'핵 노출':'측면 개방',core?'#ffe59b':'#adf6ed',project(ev.x,ev.z,3.55),s);
+    }else if(ev.type==='hit'||ev.type==='playerHit'){
       const hpLoss=ev.type==='playerHit', label=ev.weak?'◆ '+ev.damage:ev.blocked?'◇ '+ev.damage:String((hpLoss?'−':'')+ev.damage);
       const h=hpLoss?1.7:ev.kind==='boss'?2.9:ev.kind==='guard'?2.1:1.16;
       const up=project(ev.x,ev.z,h+n*.55);

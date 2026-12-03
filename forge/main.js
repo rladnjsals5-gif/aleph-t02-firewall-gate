@@ -10,6 +10,13 @@ const reticle=makeReticle(arena.parentElement,arena);
 let mousePoint=null,lastMark=-10;
 const startButton=document.querySelector("#title-screen [data-action=start]");
 const held=new Set();
+const procMessages={
+  pierce: "관통 탄환 · 두 번째 적 명중",
+  chain: "연쇄 폭발 · 인접한 적에 추가 피해",
+  shield: "긴급 보호막 · 피해 흡수",
+  recovery: "체력 회복",
+};
+const seenProcs=new Set();
 const enemiesKo={hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"용광로 짐승"};
 
 let ui, notice="", game=new ForgeGame(), activeView, viewKind="", webView, lightView, lightCanvas;
@@ -26,7 +33,7 @@ function forgetInputs() {
 }
 function announce(text,seconds=3) { game.message=text; messageEnd=game.elapsed+seconds; }
 function getScore() {
-  return game.kills*80 + game.gold*2 + game.upgrades.length*150 +
+  return game.kills*80 + (game.gold+(game.goldSpent??0))*2 + game.upgrades.length*150 +
     (game.state==="victory" ? 1500 + Math.max(0,Math.round(900-game.elapsed*3)) : 0);
 }
 function renderUI() {
@@ -35,7 +42,15 @@ function renderUI() {
   ui.render(game,storage.settings,storage.runs);
 }
 function processEvents(events) {
+  let firstProc;
   for(const e of events) {
+    if(e.type==="proc" && procMessages[e.kind] && !seenProcs.has(e.kind)) {
+      seenProcs.add(e.kind);
+      firstProc ??= procMessages[e.kind];
+    }
+    if(e.type==="exposure") {
+      announce(e.kind==="flank"?"측면 장갑 노출 · 옆이나 뒤를 노리세요":"가슴 핵 개방 · 조준을 유지하세요",2);
+    }
     if(e.type==="hit")lastMark=game.elapsed;
     if(e.type==="playerHit") lastHit=enemiesKo[e.kind]??"용광로의 열기";
     if(e.type==="wave") {
@@ -46,6 +61,7 @@ function processEvents(events) {
     } else if(e.type==="enrage") announce("과열 · 용광로 짐승의 공격이 빨라집니다.",2.6);
     else if(e.type==="level") announce("레벨 상승 · 최대 체력이 늘어났습니다.",1.6);
   }
+  if(firstProc) announce(firstProc,2);
   if(!finished && (game.state==="victory"||game.state==="defeat")) {
     finished=true;
     game.reason=game.state==="victory"?"용광로 짐승 처치":(lastHit||"몬스터")+"의 공격으로 체력 소진";
@@ -97,7 +113,7 @@ async function start(){
   if(!activeView){startButton.disabled=true;startButton.textContent="전장 준비 중…";}
   try{
     if(!activeView) await selectView();
-    forgetInputs();finished=false;lastHit="";pendingEvents=[];
+    forgetInputs();finished=false;lastHit="";pendingEvents=[];seenProcs.clear();
     const seedArr=new Uint32Array(1);crypto.getRandomValues(seedArr);
     runId=crypto.randomUUID?.() ?? (Date.now()+"-"+seedArr[0]);
     game=new ForgeGame(seedArr[0]);
@@ -121,16 +137,25 @@ function menu(){
   forgetInputs();pendingEvents=[];audio.suspend();game.reset();
   game.message="";lastTime=0;needsFrame=true;renderUI();
 }
-function choose(index){
-  if(!game.choose(index)) return;
+function updateAfterChoice(){
+  if(document.hidden) game.pause();
   forgetInputs();audio.unlock();processEvents(game.events);pendingEvents.push(...game.events);
   lastTime=0;needsFrame=true;renderUI();
+}
+function choose(index){
+  if(game.choose(index)) updateAfterChoice();
+}
+function buy(id){
+  if(game.buy(id)) updateAfterChoice();
+}
+function leaveShop(){
+  if(game.leaveShop()) updateAfterChoice();
 }
 function refreshGraphics(){
   selectView().catch(()=>ui.toast("그래픽을 전환하지 못했습니다. 기존 전투 화면을 사용합니다."));
 }
 ui=createUI({
-  start,pause,resume,menu,choose,
+  start,pause,resume,menu,choose,buy,leaveShop,
   swap(){if(game.state==="playing")swapRequest=true;},
   skill(){if(game.state==="playing")skillRequest=true;},
   dash(){if(game.state==="playing")dashRequest=true;},
@@ -152,8 +177,14 @@ window.addEventListener("keydown",e=>{
   const node=e.target;
   const button=node.closest?.("button, input, select, a");
   if(button && (e.code==="Space"||e.code==="Enter")) return;
-  if(game.state==="upgrade" && /^(Digit|Numpad)[1-3]$/.test(e.code)){
-    e.preventDefault();if(!e.repeat)choose(Number(e.code.at(-1))-1);return;
+  if((game.state==="upgrade" || game.state==="shop") && /^(Digit|Numpad)[1-3]$/.test(e.code)){
+    e.preventDefault();
+    if(e.repeat) return;
+    const index=Number(e.code.at(-1))-1;
+    if(game.state==="upgrade") choose(index);
+    else if(index===2) leaveShop();
+    else buy(["repair","tune"][index]);
+    return;
   }
   if(!combatKeys.has(e.code)) return;
   const once=!held.has(e.code) && !e.repeat;

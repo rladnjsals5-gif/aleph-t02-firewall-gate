@@ -1,4 +1,5 @@
 import {growth, MAX_LEVEL, xpFor} from "./growth.js";
+import {FIELD_PATCH, purchaseShop, weaponTuningMultiplier} from "./shop.js";
 
 export const FORGE_ARENA = Object.freeze({ halfX: 12, halfZ: 8 });
 const GROUPS_PER_WAVE = 5;
@@ -8,6 +9,25 @@ const SPECS = {
   guard: { hp: 124, speed: 2.1, radius: .68, damage: 20, gold: 14, xp: 8 },
   boss: { hp: 1010, speed: 1.65, radius: 1.17, damage: 28, gold: 100, xp: 26 },
 };
+const ENCOUNTERS = [
+  {
+    name: "군집 진입",
+    hound: [[-2.2,-3],[-1.1,-3.6],[0,-3.2],[1.1,-3.6],[2.2,-3],[0,-4.6]],
+    guard: [[-1.4,-4.9],[1.4,-4.9]],
+  },
+  {
+    name: "양면 매복",
+    hound: [[-7.2,-2],[7.2,-2],[-7.2,1.4],[7.2,1.4],[-5,-4.1],[5,-4.1]],
+    guard: [[-5.6,-3.2],[5.6,-3.2]],
+  },
+  {
+    name: "방패 호위",
+    hound: [[-2.2,-3.6],[2.2,-3.6],[-3.3,-4.9],[3.3,-4.9],[-4,1],[4,1]],
+    guard: [[0,-2.1],[0,-5]],
+  },
+];
+const ATTACK_SECONDS = { leap:.31, sweep:.20, slam:.25, charge:.42, summon:.22 };
+const positionOf = p => ({ x:p.x, z:p.z });
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n));
 const length = Math.hypot;
@@ -41,6 +61,15 @@ export class ForgeGame {
     this.elapsed = 0;
     this.kills = 0;
     this.gold = 0;
+    this.goldSpent = 0;
+    this.shopPurchase = null;
+    this.weaponTuning = 0;
+    this.combatStats = {
+      coreDamage: {mini:0,cannon:0}, flankDamage: {mini:0,cannon:0},
+      summonedKills: {mini:0,cannon:0}, summonClearSeconds: [], flankOpenings:0,
+      absorbed:0, recovered:0,
+    };
+    this.summonStartedAt = null;
     this.wave = 0;
     this.upgrades = [];
     this.ranks = Object.create(null);
@@ -98,6 +127,7 @@ export class ForgeGame {
       phase: "idle", t: options.delay ?? .55, phaseTime: options.delay ?? .55,
       hitT: 0, recoil: 0, deathT: 0, moving: false, plan: null, attackCount: 0,
       flank: this.random() > .5 ? 1 : -1, vx: 0, vz: 0, enraged: false,
+      summoned: Boolean(options.summoned), exposure: null,
     };
     this.enemies.push(enemy);
     this.event("spawn", { id: enemy.id, kind, x, z });
@@ -111,11 +141,11 @@ export class ForgeGame {
     this.shots = [];
     this.enemies = [];
     this.group = 0;
-    this.formation = ["무리", "파수", "혼합"][this.seed % 3];
+    this.formation = ENCOUNTERS[this.seed % ENCOUNTERS.length].name;
     if (wave < 3) this.spawnGroup();
     else this.spawn("boss", 0, -4.1, { delay: 1.1 });
     if (wave > 1) {
-      this.p.hp = Math.min(this.p.maxHp, this.p.hp + 24);
+      this.p.hp = Math.min(this.p.maxHp, this.p.hp + FIELD_PATCH);
       this.p.x = 0;
       this.p.z = 5;
       this.p.angle = Math.PI;
@@ -125,36 +155,67 @@ export class ForgeGame {
   }
 
   spawnGroup() {
-    const formation = this.seed % 3;
+    const formation = this.seed % ENCOUNTERS.length;
+    const layout = ENCOUNTERS[formation];
     if (this.wave === 1 && this.group === 0) {
       this.spawn("hound", 0, -.9, { delay: .35 });
       return;
     }
-    if (this.wave === 1) {
-      const count = [1, 3, 4, 5, 5][this.group] + (formation === 0 && this.group > 1 ? 1 : 0);
-      const spread = this.group % 2 ? .94 : 1.65;
-      const flank = this.group % 2 ? 1 : -1;
-      for (let i = 0; i < count; i += 1) {
-        const row = i % 2;
-        const x = ((i - (count - 1) / 2) * spread) + flank * 2.3;
-        const z = this.group === 3 && row ? 3.2 : -4.1 + row * .9;
-        this.spawn("hound", x, z, { delay: .55 + .17 * i });
+    const mirror = this.group % 2 ? 1 : -1;
+    const count = (this.wave === 1 ? [1,3,4,5,5] : [2,3,3,4,4])[this.group]
+      + Number(formation === 0 && this.group > 1);
+    if (this.wave === 2) {
+      const [lead, reserve] = layout.guard;
+      this.spawn("guard", lead[0] * mirror, lead[1], {delay:.8});
+      if (this.group > 1 || (formation === 2 && this.group === 1)) {
+        this.spawn("guard", reserve[0] * mirror, reserve[1], {delay:1.3});
       }
-      return;
     }
-    const guardX = [0, -3, 3, -4.4, 0][this.group];
-    const guardZ = [-3.15, -3.15, -3.15, 1.4, -5.3][this.group];
-    this.spawn("guard", guardX, guardZ, { delay: .8 });
-    if (this.group > 1 || (this.group === 1 && formation === 1)) {
-      this.spawn("guard", guardX === 0 ? 4.4 : -guardX, -4.3, { delay: 1.3 });
-    }
-    const count = [2, 3, 3, 4, 4][this.group] + (formation === 0 ? 1 : 0);
     for (let i = 0; i < count; i += 1) {
-      const side = i % 2 ? -1 : 1;
-      const z = this.group === 4 && side > 0 ? 2.7 : -2.2 - i * .44;
-      this.spawn("hound", side * (3.2 + Math.floor(i / 2) * 1.1), z,
-        { delay: .88 + i * .22 });
+      const point = layout.hound[(i + Math.max(0,this.group - 1)) % layout.hound.length];
+      const advance = this.wave === 1 && this.group === 3 && i % 2 ? 2.2 : 0;
+      this.spawn("hound", point[0] * mirror, point[1] + advance, {
+        delay: (this.wave === 1 ? .52 : .88) + .17 * i,
+      });
     }
+  }
+
+  get goldEarned() {
+    return this.gold + this.goldSpent;
+  }
+
+  buy(id) {
+    if (this.state !== "shop") return false;
+    this.events = [];
+    const previousHp = this.p.hp;
+    const previousGold = this.gold;
+    if (!purchaseShop(this,id)) return false;
+    this.event("shopBuy", {
+      id, amount:id === "repair" ? this.p.hp - previousHp : 10,
+      spent:previousGold - this.gold, ...positionOf(this.p),
+    });
+    return true;
+  }
+
+  leaveShop() {
+    if (this.state !== "shop") return false;
+    this.events = [];
+    this.state = "playing";
+    this.enterWave(this.wave + 1);
+    return true;
+  }
+
+  proc(kind, target, source, amount) {
+    if (amount <= 0) return;
+    this.event("proc", {kind, x:target.x, z:target.z, fromX:source.x, fromZ:source.z, amount});
+  }
+
+  healUpgrade(amount, source) {
+    const p = this.p;
+    const healed = Math.min(amount, p.maxHp - p.hp);
+    p.hp += healed;
+    this.combatStats.recovered += healed;
+    this.proc("recovery",p,source,healed);
   }
 
   rank(id) {
@@ -188,7 +249,7 @@ export class ForgeGame {
       this.p.maxHp += 20;
       this.p.hp += 20;
     }
-    if (card.id === "repair") this.p.hp = Math.min(this.p.maxHp, this.p.hp + 12);
+    if (card.id === "repair") this.healUpgrade(12,this.p);
     this.event("upgrade", { id: card.id });
     this.pendingLevels -= 1;
     if (this.pendingLevels) this.offerGrowth();
@@ -245,7 +306,10 @@ export class ForgeGame {
       this.event("group", { group: this.group + 1, wave: this.wave });
       return;
     }
-    this.enterWave(this.wave + 1);
+    this.state = "shop";
+    this.shopPurchase = null;
+    this.shots = [];
+    this.event("shop", { wave:this.wave });
   }
 
   updatePlayer(dt, input) {
@@ -327,7 +391,7 @@ export class ForgeGame {
       id: ++this.nextId, weapon: p.weapon, x: p.x, z: p.z, angle: p.angle,
       dx: Math.sin(p.angle), dz: Math.cos(p.angle), life: cannon ? .74 : .34,
       speed: cannon ? 18 : 43, radius: cannon ? 2.35 * (1 + .25 * this.rank("shell")) : .10,
-      damage: ((cannon ? 48 : 13) + charged) * (1 + .15 * this.rank("bullet")) * (critical ? 1.6 : 1),
+      damage: ((cannon ? 48 : 13) + charged) * (1 + .15 * this.rank("bullet")) * (critical ? 1.6 : 1) * weaponTuningMultiplier(this.weaponTuning),
       pierce: cannon ? 0 : this.rank("pierce"), hitIds: new Set(), critical,
     };
     move(shot, p.angle, .67);
@@ -364,7 +428,9 @@ export class ForgeGame {
         shot.life = 0;
       } else {
         for (const contact of targets) {
-          this.damageEnemy(contact.enemy, shot.damage, "mini", shot.prevX, shot.prevZ, shot.critical);
+          const damage = this.damageEnemy(contact.enemy, shot.damage, "mini", shot.prevX, shot.prevZ, shot.critical);
+          if (shot.lastContact) this.proc("pierce", contact.enemy, shot.lastContact, damage);
+          shot.lastContact = positionOf(contact.enemy);
           shot.hitIds.add(contact.enemy.id);
           if (shot.hitIds.size > shot.pierce) {
             shot.life = 0;
@@ -393,41 +459,53 @@ export class ForgeGame {
     }
     const chain = this.rank("chain");
     if (chain && chained) {
-      this.event("blast", {weapon:"cannon", x:chained.x, z:chained.z, radius:.85});
-      this.damageEnemy(chained, shot.damage * .3 * chain, "cannon", shot.x, shot.z);
+      const damage = this.damageEnemy(chained, shot.damage * .3 * chain, "cannon", shot.x, shot.z);
+      this.proc("chain", chained, shot, damage);
     }
   }
 
   damageEnemy(enemy, base, weapon, fromX, fromZ, critical = false) {
-    if (enemy.hp <= 0) return;
+    if (enemy.hp <= 0) return 0;
     const guardFacing = Math.abs(wrap(direction(enemy, { x: fromX, z: fromZ }) - enemy.angle));
     const blocked = enemy.kind === "guard" && enemy.phase !== "recover" && guardFacing < .83;
-    const weak = enemy.kind === "boss" && enemy.phase === "recover" && enemy.plan?.type !== "charge";
-    const factor = blocked ? (weapon === "cannon" ? .58 : .26) : weak ? 1.45 : enemy.kind === "boss" ? .56 : 1;
-    const damage = Math.round(base * factor);
-    enemy.hp = Math.max(0, enemy.hp - damage);
+    const exposure = enemy.kind === "boss" && enemy.phase === "recover" ? enemy.exposure : null;
+    const weak = exposure === "core" || (exposure === "flank" && guardFacing >= 1.36);
+    const weakMultiplier = exposure === "core" ? 1.55 : 1.3;
+    const factor = blocked ? (weapon === "cannon" ? .58 : .26) : weak ? weakMultiplier : enemy.kind === "boss" ? .56 : 1;
+    const damage = Math.min(enemy.hp, Math.round(base * factor));
+    enemy.hp -= damage;
+    if (weak) this.combatStats[exposure === "core" ? "coreDamage" : "flankDamage"][weapon] += damage;
     enemy.hitT = .16;
     enemy.recoil = blocked ? .14 : weapon === "cannon" ? 1 : .33;
-    if (enemy.kind !== "boss" && !blocked && weapon === "cannon") {
+    if (enemy.kind !== "boss" && !blocked && weapon === "cannon" && enemy.phase !== "windup" && enemy.phase !== "attack") {
       const knock = direction({ x: fromX, z: fromZ }, enemy);
       enemy.vx += Math.sin(knock) * 4.2;
       enemy.vz += Math.cos(knock) * 4.2;
     }
     ++this.shotHits;
     this.event("hit", { id: enemy.id, target: "enemy", kind: enemy.kind, damage, amount: damage, blocked, weak, critical, weapon, x: enemy.x, z: enemy.z });
-    if (enemy.hp > 0) return;
+    if (enemy.hp > 0) return damage;
     enemy.phase = "dead";
     enemy.t = 0;
     enemy.deathT = 0;
     enemy.plan = null;
+    enemy.exposure = null;
     ++this.kills;
+    if (enemy.summoned) {
+      this.combatStats.summonedKills[weapon] += 1;
+      if (this.summonStartedAt !== null && !this.enemies.some(candidate => candidate.summoned && candidate.hp > 0)) {
+        this.combatStats.summonClearSeconds.push(this.elapsed - this.summonStartedAt);
+        this.summonStartedAt = null;
+      }
+    }
     const reward = SPECS[enemy.kind];
     this.gold += reward.gold;
     this.event("kill", { id: enemy.id, kind: enemy.kind, x: enemy.x, z: enemy.z, xp: reward.xp });
     if (this.p.hp > 0 && this.rank("recycle") && this.buildRandom() < .25 * this.rank("recycle")) {
-      this.p.hp = Math.min(this.p.maxHp, this.p.hp + 8);
+      this.healUpgrade(8,enemy);
     }
     if (this.p.hp > 0) this.gainXp(reward.xp);
+    return damage;
   }
 
   gainXp(amount) {
@@ -439,7 +517,8 @@ export class ForgeGame {
       p.maxXp = xpFor(p.level);
       this.pendingLevels += 1;
       p.maxHp += 4;
-      p.hp = Math.min(p.maxHp, p.hp + 4 + 12 * this.rank("repair"));
+      p.hp = Math.min(p.maxHp, p.hp + 4);
+      if (this.rank("repair")) this.healUpgrade(12 * this.rank("repair"),p);
       this.event("level", { level: p.level, hp: p.hp, maxHp: p.maxHp, xp: p.xp, maxXp: p.maxXp, x: p.x, z: p.z });
     }
     p.xp = Math.min(p.xp, p.maxXp);
@@ -450,12 +529,15 @@ export class ForgeGame {
     damage = Math.round(damage * (1 - .1 * this.rank("armor")));
     if (this.rank("shield") && this.shieldCd === 0 && this.p.hp <= .3 * this.p.maxHp) {
       this.shieldCd = 12;
-      damage = Math.max(0,damage - 20);
-      this.event("blast", {weapon:"mini", x:this.p.x, z:this.p.z, radius:1});
+      const absorbed = Math.min(damage,20);
+      damage -= absorbed;
+      this.combatStats.absorbed += absorbed;
+      this.proc("shield",this.p,enemy,absorbed);
     }
     this.p.hp = Math.max(0, this.p.hp - damage);
-    this.p.hitT = .26;
     this.p.invulnerable = .6;
+    if (!damage) return;
+    this.p.hitT = .26;
     const fields = { id: enemy.id, kind: enemy.kind, target: "player", damage, amount: damage, x: this.p.x, z: this.p.z };
     this.event("playerHit", fields);
   }
@@ -490,6 +572,7 @@ export class ForgeGame {
       if (enemy.t > 0) return;
       this.phase(enemy, "chase", 0);
       enemy.plan = null;
+      enemy.exposure = null;
     }
     if (enemy.phase === "windup") {
       if (enemy.t > 0) return;
@@ -498,15 +581,20 @@ export class ForgeGame {
     }
     if (enemy.phase === "attack") {
       if (enemy.plan.type === "leap" || enemy.plan.type === "charge") {
-        move(enemy, enemy.plan.angle, (enemy.plan.type === "leap" ? 11 : 13) * dt);
-        bound(enemy, enemy.radius);
-        const hit = distance(enemy, p) <= enemy.radius + .7;
-        if (hit && !enemy.plan.didHit) {
-          enemy.plan.didHit = true;
+        const {plan} = enemy;
+        const previous = positionOf(enemy);
+        const progress = 1 - enemy.t / ATTACK_SECONDS[plan.type];
+        enemy.x = plan.startX + (plan.endX - plan.startX) * progress;
+        enemy.z = plan.startZ + (plan.endZ - plan.startZ) * progress;
+        const clearance = pointLineDistance(p.x,p.z,previous.x,previous.z,enemy.x,enemy.z);
+        if (plan.type === "charge" && clearance <= plan.width + 1.1) plan.nearMiss = true;
+        if (clearance <= plan.width && !plan.didHit) {
+          plan.didHit = true;
+          plan.hitPlayer = p.invulnerable <= 0;
           this.damagePlayer(enemy, this.attackDamage(enemy));
         }
       }
-      if (enemy.t === 0) this.phase(enemy, "recover", enemy.kind === "boss" ? (enemy.enraged ? 1 : 1.4) : .6);
+      if (enemy.t === 0) this.recover(enemy);
       return;
     }
     const towards = direction(enemy, p);
@@ -529,16 +617,43 @@ export class ForgeGame {
     const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (enemy.enraged ? .83 : 1);
     const angle = direction(enemy, this.p);
     enemy.angle = angle;
+    enemy.vx = 0;
+    enemy.vz = 0;
+    const startX = enemy.x;
+    const startZ = enemy.z;
+    const travel = type === "charge" ? 5.85 : type === "leap" ? 3.7 : 0;
+    const endX = clamp(startX + Math.sin(angle) * travel, -FORGE_ARENA.halfX + enemy.radius, FORGE_ARENA.halfX - enemy.radius);
+    const endZ = clamp(startZ + Math.cos(angle) * travel, -FORGE_ARENA.halfZ + enemy.radius, FORGE_ARENA.halfZ - enemy.radius);
+    const pathAngle = travel && (endX !== startX || endZ !== startZ) ? Math.atan2(endX-startX,endZ-startZ) : angle;
     enemy.plan = {
-      type, x: enemy.x, z: enemy.z, angle,
+      type, x: startX, z: startZ, angle: pathAngle, startX, startZ, endX, endZ,
       radius: { slam: 4.25, sweep: 3.2, summon: 3.0 }[type] ?? .72,
-      length: type === "charge" ? 5.85 : type === "leap" ? 3.7 : 0,
-      width: type === "charge" ? 1.2 : .75, arc: type === "sweep" ? 1.12 : Math.PI,
+      length: Math.hypot(endX-startX,endZ-startZ),
+      width: travel ? enemy.radius + .7 : 0, arc: type === "sweep" ? 1.12 : Math.PI,
       windup, didHit: false,
     };
     enemy.attackCount += 1;
     this.phase(enemy, "windup", windup);
     this.event("telegraph", { id: enemy.id, kind: enemy.kind, ...enemy.plan, attackType: enemy.plan.type, plan: enemy.plan });
+  }
+
+  recover(enemy) {
+    const {plan} = enemy;
+    let duration = enemy.kind === "boss" ? (enemy.enraged ? .85 : 1.15) : .6;
+    if (enemy.kind === "boss" && plan.type === "slam") {
+      enemy.exposure = "core";
+      duration = enemy.enraged ? 1.35 : 1.65;
+    } else if (enemy.kind === "boss" && plan.type === "charge" && plan.nearMiss && !plan.hitPlayer) {
+      enemy.exposure = "flank";
+      this.combatStats.flankOpenings += 1;
+      duration = enemy.enraged ? 1.50 : 1.85;
+    }
+    this.phase(enemy,"recover",duration);
+    if (enemy.exposure) {
+      this.event("exposure", {
+        kind:enemy.exposure, id:enemy.id, x:enemy.x, z:enemy.z, angle:enemy.angle, duration,
+      });
+    }
   }
 
   attackDamage(enemy) {
@@ -548,16 +663,21 @@ export class ForgeGame {
   executeAttack(enemy) {
     const plan = enemy.plan;
     const p = this.p;
-    this.phase(enemy, "attack", { leap: .31, sweep: .20, slam: .25, charge: .42, summon: .22 }[plan.type]);
+    this.phase(enemy, "attack", ATTACK_SECONDS[plan.type]);
+    enemy.x = plan.startX;
+    enemy.z = plan.startZ;
+    enemy.angle = plan.angle;
     this.event("attack", { id: enemy.id, kind: enemy.kind, ...plan, attackType: plan.type, plan, x: enemy.x, z: enemy.z });
     if (plan.type === "summon") {
-      const livingHounds = this.enemies.filter(candidate => candidate.kind === "hound" && candidate.hp > 0).length;
-      if (livingHounds <= 2) {
-        const x = enemy.x + Math.sin(enemy.angle) * 2;
-        const z = enemy.z + Math.cos(enemy.angle) * 2;
-        for (const side of (livingHounds === 2 ? [1] : [-1, 1])) {
-          this.spawn("hound", clamp(x + side * .85, -11, 11), clamp(z + side * .38, -7, 7), { delay: .55 });
-        }
+      const livingHounds = this.enemies.filter(candidate => candidate.summoned && candidate.hp > 0).length;
+      const clusterX = clamp(enemy.x + Math.sin(enemy.angle) * 2.4,-9.6,9.6);
+      const clusterZ = clamp(enemy.z + Math.cos(enemy.angle) * 2.4,-5.7,5.7);
+      const count = Math.min(3 - livingHounds, enemy.enraged ? 3 : 2);
+      if (count > 0) this.summonStartedAt ??= this.elapsed;
+      for (let index = 0; index < count; index += 1) {
+        const side = (index - (count-1)/2) * 1.05;
+        this.spawn("hound", clusterX + Math.cos(enemy.angle)*side,
+          clusterZ - Math.sin(enemy.angle)*side, {delay:.55,summoned:true});
       }
       return;
     }
@@ -568,16 +688,21 @@ export class ForgeGame {
 
   separate() {
     const live = this.enemies.filter(enemy => enemy.hp > 0);
+    const pinned = enemy => enemy.phase === "windup" || enemy.phase === "attack";
     for (let i = 0; i < live.length; i += 1) {
       const a = live[i];
       for (let j = i + 1; j < live.length; j += 1) {
         const b = live[j];
+        // Committed attacks stay aligned with the telegraph shown to the player.
+        const aPinned = pinned(a);
+        const bPinned = pinned(b);
+        if (aPinned && bPinned) continue;
         const gap = distance(a, b);
         const minimum = a.radius + b.radius;
         if (gap >= minimum) continue;
         const angle = gap > .001 ? direction(a, b) : a.id;
-        move(a, angle, (gap - minimum) * .34);
-        move(b, angle, (minimum - gap) * .34);
+        if (!aPinned) move(a, angle, (gap - minimum) * (bPinned ? .68 : .34));
+        if (!bPinned) move(b, angle, (minimum - gap) * (aPinned ? .68 : .34));
         bound(a, a.radius);
         bound(b, b.radius);
       }
