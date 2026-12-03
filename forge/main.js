@@ -42,11 +42,11 @@ function renderUI() {
   ui.render(game,storage.settings,storage.runs);
 }
 function processEvents(events) {
-  let firstProc;
+  const firstProcs=[];
   for(const e of events) {
     if(e.type==="proc" && procMessages[e.kind] && !seenProcs.has(e.kind)) {
       seenProcs.add(e.kind);
-      firstProc ??= procMessages[e.kind];
+      firstProcs.push(procMessages[e.kind]);
     }
     if(e.type==="exposure") {
       announce(e.kind==="flank"?"측면 장갑 노출 · 옆이나 뒤를 노리세요":"가슴 핵 개방 · 조준을 유지하세요",2);
@@ -61,7 +61,7 @@ function processEvents(events) {
     } else if(e.type==="enrage") announce("과열 · 용광로 짐승의 공격이 빨라집니다.",2.6);
     else if(e.type==="level") announce("레벨 상승 · 최대 체력이 늘어났습니다.",1.6);
   }
-  if(firstProc) announce(firstProc,2);
+  if(firstProcs.length) announce(firstProcs.join(" / "),firstProcs.length > 1 ? 3 : 2);
   if(!finished && (game.state==="victory"||game.state==="defeat")) {
     finished=true;
     game.reason=game.state==="victory"?"용광로 짐승 처치":(lastHit||"몬스터")+"의 공격으로 체력 소진";
