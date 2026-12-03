@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 const mode = process.argv[2] ?? "smoke";
 const durationSeconds = Number(process.env.FORGE_STABILITY_SECONDS ?? 600);
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const output = new URL("results/", import.meta.url);
+const output = new URL(process.env.FORGE_RESULT_DIRECTORY ?? "results/", import.meta.url);
 const contentTypes = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".wasm": "application/wasm" };
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://127.0.0.1").pathname;
@@ -213,8 +213,8 @@ async function smoke(browser) {
         await page.waitForTimeout(300); await capture("02-combat");
         await page.evaluate(() => {
           const g = window.__forgeTestGame;
-          g.enterWave(1); g.enemies.length = 0;
-          g.group = 4;
+          g.enterWave(1);
+          g.gainXp(g.p.maxXp - g.p.xp);
         });
         await page.waitForFunction(() => window.__forgeTestGame.state === "upgrade", { timeout: 6000 });
         await page.locator("#choices button").first().waitFor({ state: "visible" });
@@ -229,6 +229,10 @@ async function smoke(browser) {
           const boss = g.enemies.find(enemy => enemy.kind === "boss");
           g.damageEnemy(boss, boss.maxHp * 3, "cannon", g.p.x, g.p.z);
         });
+        await page.waitForFunction(() => ["upgrade","victory"].includes(window.__forgeTestGame.state));
+        while (await page.evaluate(() => window.__forgeTestGame.state === "upgrade")) {
+          await page.locator("#choices button").first().click();
+        }
         await page.waitForFunction(() => window.__forgeTestGame.state === "victory");
         await page.locator("#overlay").waitFor({state:"visible"}); await capture("05-victory");
         await page.getByRole("button", { name: /재도전|다시/ }).first().click();
@@ -241,6 +245,7 @@ async function smoke(browser) {
         await page.evaluate(() => {
           localStorage.setItem("aleph-t02-firewall-gate-v1", "preserved-first-t02");
           localStorage.setItem("aleph-t02-ashen-keep-v1", "preserved-ashen-keep");
+          localStorage.setItem("aleph.t02.forge.runs.v1", "preserved-forge");
         });
         const previousPage = page;
         page = await previousPage.context().newPage();
@@ -261,14 +266,14 @@ async function smoke(browser) {
         await page.locator("#clear-button").click();
         await page.locator('[data-action="clear-records"]').click();
         assert.equal(await records.count(), 0);
-        const historyKey = await page.evaluate(() => Object.keys(localStorage).find(key => /forge.*(record|run)|(?:record|run).*forge/i.test(key)));
+        const historyKey = await page.evaluate(() => Object.keys(localStorage).find(key => key === "aleph.t02.forge.rpg.runs.v1"));
         assert(historyKey, "find game record key");
         await page.evaluate(key => localStorage.setItem(key, "{bad"), historyKey);
         await page.reload({waitUntil:"domcontentloaded"});
         await page.locator('#title-screen [data-panel="records"]').click();
         assert.equal(await records.count(), 0);
-        const preserved = await page.evaluate(() => ["aleph-t02-firewall-gate-v1","aleph-t02-ashen-keep-v1"].map(key => localStorage.getItem(key)));
-        assert.deepEqual(preserved, ["preserved-first-t02", "preserved-ashen-keep"]);
+        const preserved = await page.evaluate(() => ["aleph-t02-firewall-gate-v1","aleph-t02-ashen-keep-v1","aleph.t02.forge.runs.v1"].map(key => localStorage.getItem(key)));
+        assert.deepEqual(preserved, ["preserved-first-t02", "preserved-ashen-keep", "preserved-forge"]);
         row.checks.push("승패 기록 2건 재접속 유지와 CSV, 삭제 취소·적용 및 훼손 복구. 기존 T02의 별도 키 2개 보존");
       }
       assert.deepEqual(errors, []);

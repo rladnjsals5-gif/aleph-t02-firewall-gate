@@ -1,0 +1,47 @@
+{
+  "method": "Chromium SwiftShader, localhost, 1366x768, cold browser contexts, same title and initial encounter, three runs/build. Concurrent stability test and software rendering. readyMs is click to renderer initialized, not asset cold internet latency.",
+  "runs": [
+    {
+      "build": "baseline",
+      "readyMs": 2675,
+      "frames": 28,
+      "duration": 3559.5000000000464,
+      "fps": 7.87
+    },
+    {
+      "build": "phase1",
+      "readyMs": 1939,
+      "frames": 29,
+      "duration": 3095.000000000012,
+      "fps": 9.37
+    },
+    {
+      "build": "phase1",
+      "readyMs": 3441,
+      "frames": 31,
+      "duration": 3215.2999999999884,
+      "fps": 9.64
+    },
+    {
+      "build": "baseline",
+      "readyMs": 4246,
+      "frames": 28,
+      "duration": 3096.9999999999764,
+      "fps": 9.04
+    },
+    {
+      "build": "baseline",
+      "readyMs": 777,
+      "frames": 32,
+      "duration": 4172.799999999965,
+      "fps": 7.67
+    },
+    {
+      "build": "phase1",
+      "readyMs": 4207,
+      "frames": 31,
+      "duration": 3007.600000000023,
+      "fps": 10.31
+    }
+  ]
+}

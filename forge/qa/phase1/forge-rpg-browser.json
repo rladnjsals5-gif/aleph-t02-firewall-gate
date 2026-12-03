@@ -1,0 +1,56 @@
+[
+  {
+    "size": [
+      1366,
+      768
+    ],
+    "startMs": 921,
+    "frame": {
+      "frames": 28,
+      "ms": 2107.7000000000116
+    },
+    "layout": {
+      "overflow": 0,
+      "dockEnd": 754.34375,
+      "viewport": 768
+    },
+    "before": {
+      "elapsed": 4.416733333333322,
+      "level": 2,
+      "wave": 1,
+      "choices": [
+        "dash",
+        "crit",
+        "step"
+      ]
+    },
+    "errors": []
+  },
+  {
+    "size": [
+      1920,
+      1080
+    ],
+    "startMs": 572,
+    "frame": {
+      "frames": 17,
+      "ms": 12446.600000000006
+    },
+    "layout": {
+      "overflow": 0,
+      "dockEnd": 1065.609375,
+      "viewport": 1080
+    },
+    "before": {
+      "elapsed": 4.116666666666657,
+      "level": 2,
+      "wave": 1,
+      "choices": [
+        "shield",
+        "pierce",
+        "chain"
+      ]
+    },
+    "errors": []
+  }
+]

@@ -1,0 +1,124 @@
+{
+  "browser": "158.0.8127.0",
+  "method": "Chromium 소프트웨어 WebGL, Playwright 키·마우스 입력. sim.js의 start 호출을 관측하고 일부 결과 장면에서 초기 상태를 준비했습니다.",
+  "checks": [
+    {
+      "width": 1366,
+      "height": 768,
+      "checks": [
+        "OS 움직임 줄이기 선호 시 흔들림·섬광·배경 움직임 기본 OFF",
+        "설정 재접속 유지: 효과음·음악·흔들림·섬광 OFF, 효과음 33%",
+        "제목/전투 화면과 전투 도크가 화면에 표시됨, WebGL 3D 렌더러 활성",
+        "WASD 이동",
+        "실행 중 창 크기 변경 뒤 웨이브·시간·조작 영역 유지",
+        "마우스 연사와 발사 효과음 이벤트: 무음에서는 생략, 설정 켠 뒤 발사 때만 발생",
+        "Q 연속 키다운 12회에서 1회만 전환",
+        "1초 이내 독립 P 키 입력 10건에서 이벤트마다 정확히 1회 정지·재개 상태 전환",
+        "Esc 정지 중 게임 시간과 상태 고정, 재개",
+        "포커스 이탈 이벤트 자동 정지와 복귀 후 이어서 조작",
+        "Space 회피 이동 및 재사용 대기",
+        "상태 준비 후 강화 선택, 보스, 승리, 재도전 초기화, 패배",
+        "승패 기록 2건 재접속 유지와 CSV, 삭제 취소·적용 및 훼손 복구. 기존 T02의 별도 키 2개 보존"
+      ],
+      "errors": [],
+      "title": {
+        "viewportWidth": 1366,
+        "viewportHeight": 768,
+        "scrollWidth": 1366,
+        "gameWidth": 0,
+        "gameHeight": 0,
+        "horizontalOk": true,
+        "dockOnscreen": true,
+        "dock": null
+      },
+      "combat": {
+        "viewportWidth": 1366,
+        "viewportHeight": 768,
+        "scrollWidth": 1366,
+        "gameWidth": 1337,
+        "gameHeight": 617,
+        "horizontalOk": true,
+        "dockOnscreen": true,
+        "dock": {
+          "left": 13.65625,
+          "right": 1352.34375,
+          "bottom": 754.34375
+        }
+      },
+      "presses": {
+        "states": [
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing"
+        ],
+        "wallMs": 3
+      },
+      "passed": true
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "checks": [
+        "OS 움직임 줄이기 선호 시 흔들림·섬광·배경 움직임 기본 OFF",
+        "설정 재접속 유지: 효과음·음악·흔들림·섬광 OFF, 효과음 33%",
+        "제목/전투 화면과 전투 도크가 화면에 표시됨, WebGL 3D 렌더러 활성",
+        "WASD 이동",
+        "실행 중 창 크기 변경 뒤 웨이브·시간·조작 영역 유지",
+        "마우스 연사와 발사 효과음 이벤트: 무음에서는 생략, 설정 켠 뒤 발사 때만 발생",
+        "Q 연속 키다운 12회에서 1회만 전환",
+        "1초 이내 독립 P 키 입력 10건에서 이벤트마다 정확히 1회 정지·재개 상태 전환",
+        "Esc 정지 중 게임 시간과 상태 고정, 재개",
+        "포커스 이탈 이벤트 자동 정지와 복귀 후 이어서 조작",
+        "Space 회피 이동 및 재사용 대기"
+      ],
+      "errors": [],
+      "title": {
+        "viewportWidth": 1920,
+        "viewportHeight": 1080,
+        "scrollWidth": 1920,
+        "gameWidth": 0,
+        "gameHeight": 0,
+        "horizontalOk": true,
+        "dockOnscreen": true,
+        "dock": null
+      },
+      "combat": {
+        "viewportWidth": 1920,
+        "viewportHeight": 1080,
+        "scrollWidth": 1920,
+        "gameWidth": 1889,
+        "gameHeight": 928,
+        "horizontalOk": true,
+        "dockOnscreen": true,
+        "dock": {
+          "left": 14.390625,
+          "right": 1905.609375,
+          "bottom": 1065.609375
+        }
+      },
+      "presses": {
+        "states": [
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing",
+          "paused",
+          "playing"
+        ],
+        "wallMs": 3
+      },
+      "passed": true
+    }
+  ]
+}

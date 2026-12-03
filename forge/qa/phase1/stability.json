@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-12-03T14:58:56.415Z",
+  "wallSeconds": 604.98,
+  "durationRequested": 600,
+  "browser": "158.0.8127.0",
+  "resolution": [
+    1366,
+    768
+  ],
+  "rendererAtStart": "3d",
+  "cycles": 675,
+  "retries": 5,
+  "upgrades": 17,
+  "timer": "00:46",
+  "lastHealth": "48 / 128",
+  "aliveAtEnd": true,
+  "finalTimeChange": true,
+  "postRun": {
+    "controlStartedAtWallSeconds": 600.84,
+    "beforeMovement": {
+      "x": -0.4024966666657638,
+      "z": -1.835876666665281,
+      "hp": 52,
+      "at": 48.66496666666507,
+      "shots": 182,
+      "swaps": 15,
+      "state": "playing",
+      "wave": 1,
+      "weapon": "cannon"
+    },
+    "afterMovement": {
+      "x": -0.16749666666576377,
+      "z": -1.835876666665281,
+      "hp": 52,
+      "at": 48.71496666666507,
+      "shots": 182,
+      "swaps": 15,
+      "state": "playing",
+      "wave": 1,
+      "weapon": "cannon"
+    },
+    "beforeAction": {
+      "x": -0.16749666666576377,
+      "z": -1.835876666665281,
+      "hp": 52,
+      "at": 48.71496666666507,
+      "shots": 182,
+      "swaps": 15,
+      "state": "playing",
+      "wave": 1,
+      "weapon": "cannon"
+    },
+    "afterAction": {
+      "x": -0.16749666666576377,
+      "z": -1.835876666665281,
+      "hp": 52,
+      "at": 49.34826666666508,
+      "shots": 183,
+      "swaps": 15,
+      "state": "playing",
+      "wave": 1,
+      "weapon": "cannon"
+    },
+    "deltaX": 0.235,
+    "fired": 1
+  },
+  "postRunFailure": null,
+  "errors": [],
+  "lastScreenshotError": null,
+  "method": "로컬 배포 단일 페이지에서 실제 벽시계 시간 동안 키·마우스 입력. 페이지 새로고침 없음. start 호출에 상태 관측만 추가. 600초 뒤 조작을 실제 키 입력과 시뮬레이션 좌표·발사 수로 검증."
+}

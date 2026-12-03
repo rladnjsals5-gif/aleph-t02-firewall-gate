@@ -1,5 +1,22 @@
 {
   "checks": "level queue, pause and resume, cap, reset, penetration, radius, defense, skill",
+  "effects": {
+    "bullet": true,
+    "spin": true,
+    "pierce": true,
+    "crit": true,
+    "shell": true,
+    "armor": true,
+    "life": true,
+    "repair": true,
+    "shield": true,
+    "recycle": true,
+    "step": true,
+    "dash": true,
+    "chain": true,
+    "volt": true,
+    "cool": true
+  },
   "builds": [
     {
       "build": "미니건",

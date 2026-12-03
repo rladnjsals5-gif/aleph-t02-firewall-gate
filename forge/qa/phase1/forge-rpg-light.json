@@ -1,0 +1,8 @@
+{
+  "renderer": "Canvas 2D",
+  "reason": "WebGL disabled",
+  "cards": 3,
+  "choiceResumed": true,
+  "cannonSelected": true,
+  "errors": []
+}

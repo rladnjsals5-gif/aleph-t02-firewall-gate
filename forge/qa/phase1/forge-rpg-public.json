@@ -1,0 +1,14 @@
+{
+  "url": "https://t02-forge-rpg-upgrade.firewall-gate-game.pages.dev/forge/",
+  "renderer": "3d",
+  "level": "Lv. 2",
+  "wave": "웨이브 1/3 · 교전 2/5",
+  "cards": [
+    "응급 정비 · 1/3단계",
+    "긴급 보호막 · 1/1단계",
+    "고속 추진 · 1/3단계"
+  ],
+  "sameWaveAfterChoice": true,
+  "status": 200,
+  "errors": []
+}
