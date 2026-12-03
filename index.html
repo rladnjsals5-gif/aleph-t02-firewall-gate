@@ -252,7 +252,22 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
 .maze-scene.scene-safe .maze-event,.maze-scene.scene-trap .maze-event{animation:none}
 @media(max-width:740px){.question-card .quiz-context{font-size:.93rem}.actions button{font-size:.9rem;padding:10px 8px}.question-card .route{font-size:1.3rem}}
 .motion-note{font-size:.8rem;color:#b9d9e9;margin:1px 0 8px 28px}
-  </style>
+
+.round-review {
+  margin-top: 18px;
+  padding: 16px;
+  text-align: left;
+  background: #192b29;
+  color: #f1e3c7;
+  border: 1px solid #637970;
+  border-radius: 10px;
+}
+.round-review h3 { margin: 0; }
+.round-review p { margin: .5rem 0; overflow-wrap: anywhere; }
+.round-review ol { margin: .65rem 0 0; padding-inline-start: 1.35rem; }
+.round-review li + li { margin-top: .8rem; }
+.round-review summary { cursor: pointer; padding-block: .25rem; overflow-wrap: anywhere; }
+</style>
   <!-- Cloudflare Pages redeploy trigger after GitHub integration reconnect; game behavior unchanged. -->
 </head>
 <body>
@@ -332,13 +347,19 @@ body.reduce-motion .maze-scene #hero{transition:none!important}
           <button id="allow-btn" class="allow" type="button" disabled><span id="left-option">← 왼쪽 답</span> <span class="keycap">A</span></button>
           <button id="deny-btn" class="deny" type="button" disabled><span id="right-option">오른쪽 답 →</span> <span class="keycap">D</span></button>
         </div>
+        <div id="feedback" class="feedback" role="status" aria-live="polite">게임을 시작하고 답을 고르면 쉬운 해설이 나옵니다.</div>
         <button id="next-btn" class="next-btn" type="button" hidden>해설을 읽었어요 · 다음 갈림길 → (Space)</button>
         <div class="controls">
           <button id="start-btn" type="button">게임 시작</button>
           <button id="pause-btn" type="button" disabled>일시정지 (P)</button>
           <button id="restart-btn" type="button" disabled>다시 시작</button>
         </div>
-        <div id="feedback" class="feedback" role="status" aria-live="polite">게임을 시작하고 답을 고르면 쉬운 해설이 나옵니다.</div>
+
+        <section id="round-review" class="round-review" aria-labelledby="round-review-title" hidden>
+          <h3 id="round-review-title">이번 판 복습</h3>
+          <p id="round-review-summary"></p>
+          <ol id="round-review-list"></ol>
+        </section>
       </section>
       <aside class="utility-panel" aria-label="미로 도움말">
         <details class="info-drawer">
@@ -530,12 +551,38 @@ function advance(){
   if(game.index>=MAX_PACKETS){finish(game.correct>=16?"성공":"실패",game.correct>=16?"20문제 완료, 16개 이상 정답":"20문제 완료, 정답 15개 이하");return;}
   showPacket();
 }
+function drawRoundReview(){
+  const missed = game.events.filter(event => !event.correct);
+  const list = el("round-review-list");
+  el("round-review-summary").textContent = missed.length
+    ? `놓친 문제 ${missed.length}개 · 문제를 선택하면 정답과 해설을 다시 볼 수 있습니다.`
+    : "이번 판에서 놓친 문제가 없습니다.";
+  list.replaceChildren();
+  list.hidden = missed.length === 0;
+
+  for (const event of missed) {
+    const question = game.round[event.packet - 1];
+    const item = document.createElement("li");
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const answer = document.createElement("p");
+    const explanation = document.createElement("p");
+
+    summary.textContent = `${event.packet}번 · ${event.category} · ${event.title}`;
+    answer.textContent = `내 선택: ${event.chosen} / 정답: ${event.answer}`;
+    explanation.textContent = question.explanation;
+    details.append(summary, answer, explanation);
+    item.append(details);
+    list.append(item);
+  }
+  el("round-review").hidden = false;
+}
 function finish(outcome,reason){
   stopTimers();game.mode="ended";game.locked=false;
   el("next-btn").hidden=true;
   records.unshift({date:new Date().toISOString(),design:"secure-maze-quiz-v3",difficulty:PACKET_TIME_SECONDS,correct:game.correct,mistakes:game.mistakes,seconds:Number(game.elapsed.toFixed(1)),outcome,reason,events:game.events});
   if(records.length>200)records.length=200;
-  saveRecords();drawRecords();
+  saveRecords();drawRecords();drawRoundReview();
   elements.feedback.className=`feedback ${outcome==="성공"?"good":"bad"}`;
   elements.feedback.textContent=`${outcome}! 정답 ${game.correct}개 · 오답 ${game.mistakes}개 · 플레이 ${game.elapsed.toFixed(1)}초 · ${reason}. '다시 시작'으로 새 게임을 시작하세요.`;
   el("question").textContent=outcome==="성공"?"미로 탈출 성공!":"미로에서 쓰러졌습니다. 다시 도전해 보세요.";
@@ -543,6 +590,7 @@ function finish(outcome,reason){
   render();elements.restart.focus();
 }
 function begin(){
+  el("round-review").hidden = true;
   stopTimers();game={mode:"playing",index:0,correct:0,mistakes:0,remaining:PACKET_TIME_SECONDS,elapsed:0,events:[],locked:false,round:makeRound()};
   showPacket();startTicker();
 }
