@@ -1,0 +1,63 @@
+{
+  "browser": "158.0.8127.0",
+  "backend": "SwiftShader software rendering",
+  "startedUtc": "2026-12-03T23:46:50.079Z",
+  "sourceUnchangedDuringTest": true,
+  "sha256": {
+    "sim.js": "522414f6ae2f0acd8dc4854e79084a0a88dc15cd2f4c0c5320448bb3ad0006e6",
+    "shop.js": "25d04ca80b49e68f527a059600110d11b535e7f94656659e00b2f719c41ee612",
+    "growth.js": "b4615d82e211e3beaa63c1c1e982314509bb6f3781024ca5da398392577f8862",
+    "scene.js": "7cbe3370915e8810e5b840fe453508236f8f89ecd66788e13e9bd1ac401cf476",
+    "light.js": "6ad15c2661e92e9bb4a2e2682106339b24f8ccec70b59814691673fa1e5796e1",
+    "monsters.js": "6bb541ef832f05c7114150a5c8df5bc02d318807b92c110b48b5ed7dcfc177d7",
+    "main.js": "9acee7099456344904f56c5b69c1d8f3ac51747e351740fa6696a17210d5e54f",
+    "ui.js": "c829014eb380be238ac2177b19acb8a7de9845ca12bef585baa9d57d64f36bd2",
+    "index.html": "a39d91994c882cd57425433434a8eeac849e907b5be8aaeb65d9a33772389bf1",
+    "style.css": "7afbd55aba6a8b400840a96217ffe534f9fc9002375d7a7f1d68d1d60e8afe39",
+    "save.js": "b464081763146977b5f4e4bab94df0abc27ac4a055e965c0bc95bba99edede6e",
+    "audio.js": "d1539a2a3920621eb145e151e5e26f6c2afec4da73ca98e831f6887aea111a21"
+  },
+  "result": [
+    {
+      "resolution": [
+        1366,
+        768
+      ],
+      "renderer": "3d",
+      "errors": [],
+      "checks": [
+        "해상도·렌더러·도크",
+        "이동·화면 크기 변경·Q 연속 입력 1회·포커스 이탈 정지/재개",
+        "정비소 시간 정지·수리·튜닝·중복 차단·다음 웨이브·강화 전후 수치/숫자키·사격"
+      ],
+      "activeRenderer": "3d",
+      "layout": {
+        "width": 1366,
+        "height": 768,
+        "overflow": 0,
+        "dockClipped": false
+      },
+      "passed": true
+    },
+    {
+      "resolution": [
+        1920,
+        1080
+      ],
+      "renderer": "3d",
+      "errors": [],
+      "checks": [
+        "해상도·렌더러·도크",
+        "이동·화면 크기 변경·Q 연속 입력 1회·포커스 이탈 정지/재개"
+      ],
+      "activeRenderer": "3d",
+      "layout": {
+        "width": 1920,
+        "height": 1080,
+        "overflow": 0,
+        "dockClipped": false
+      },
+      "passed": true
+    }
+  ]
+}

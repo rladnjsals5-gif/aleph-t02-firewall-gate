@@ -1,0 +1,72 @@
+{
+  "method": "직접 상태를 준비한 후 실제 공격·피해·상점 판정 함수를 호출한 고정 시나리오 검사",
+  "sha256": {
+    "sim.js": "522414f6ae2f0acd8dc4854e79084a0a88dc15cd2f4c0c5320448bb3ad0006e6",
+    "shop.js": "25d04ca80b49e68f527a059600110d11b535e7f94656659e00b2f719c41ee612",
+    "growth.js": "b4615d82e211e3beaa63c1c1e982314509bb6f3781024ca5da398392577f8862"
+  },
+  "passed": true,
+  "cases": {
+    "pierce": [
+      {
+        "kind": "pierce",
+        "x": 0,
+        "z": 1,
+        "fromX": 0,
+        "fromZ": 2,
+        "amount": 13,
+        "type": "proc"
+      }
+    ],
+    "chain": [
+      {
+        "kind": "chain",
+        "x": 0,
+        "z": 3.4,
+        "fromX": 0,
+        "fromZ": 0,
+        "amount": 14,
+        "type": "proc"
+      }
+    ],
+    "shield": [
+      {
+        "kind": "shield",
+        "x": 0,
+        "z": 5,
+        "fromX": 1,
+        "fromZ": 1,
+        "amount": 12,
+        "type": "proc"
+      }
+    ],
+    "recovery": [
+      {
+        "kind": "recovery",
+        "x": 0,
+        "z": 5,
+        "fromX": 1,
+        "fromZ": 2,
+        "amount": 5,
+        "type": "proc"
+      }
+    ],
+    "boss": {
+      "chargeWidth": 1.8699999999999999,
+      "insideDamage": 28,
+      "nearMissExposure": "flank",
+      "flankDamage": 26,
+      "frontDamage": 11,
+      "wideMissExposure": null,
+      "coreDamageBothWeapons": 31
+    },
+    "shop": {
+      "firstRepairHealth": 86,
+      "firstRepairCost": 24,
+      "secondTuneCost": 36,
+      "purchaseOncePerShop": true,
+      "tuneDamageMultiplier": 1.1,
+      "reset": true
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "method": "Reused ../growth-check.mjs tests. The legacy three-run bot continues past each new shop without purchasing.",
+  "checks": "level queue, pause and resume, cap, reset, penetration, radius, defense, skill",
+  "effects": {
+    "bullet": true,
+    "spin": true,
+    "pierce": true,
+    "crit": true,
+    "shell": true,
+    "armor": true,
+    "life": true,
+    "repair": true,
+    "shield": true,
+    "recycle": true,
+    "step": true,
+    "dash": true,
+    "chain": true,
+    "volt": true,
+    "cool": true
+  },
+  "builds": [
+    {
+      "build": "미니건",
+      "result": "victory",
+      "level": 11,
+      "seconds": 39.28,
+      "choices": [
+        "bullet",
+        "spin",
+        "bullet",
+        "dash",
+        "volt",
+        "step",
+        "spin",
+        "spin",
+        "volt",
+        "pierce"
+      ]
+    },
+    {
+      "build": "대포",
+      "result": "victory",
+      "level": 11,
+      "seconds": 46.5,
+      "choices": [
+        "bullet",
+        "spin",
+        "bullet",
+        "shell",
+        "shield",
+        "chain",
+        "cool",
+        "bullet",
+        "life",
+        "pierce"
+      ]
+    },
+    {
+      "build": "생존",
+      "result": "victory",
+      "level": 11,
+      "seconds": 50.78,
+      "choices": [
+        "bullet",
+        "life",
+        "bullet",
+        "dash",
+        "shield",
+        "step",
+        "dash",
+        "life",
+        "life",
+        "recycle"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "scene",
+    "procFrameChanged": true,
+    "flankFrameChanged": true,
+    "motion": false,
+    "flash": false,
+    "errors": []
+  },
+  {
+    "mode": "light",
+    "procFrameChanged": true,
+    "flankFrameChanged": true,
+    "motion": false,
+    "flash": false,
+    "errors": []
+  }
+]

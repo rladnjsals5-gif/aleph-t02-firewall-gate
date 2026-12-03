@@ -1,0 +1,13 @@
+{
+  "url": "https://t02-forge-quality.firewall-gate-game.pages.dev/forge/",
+  "renderer": "3d",
+  "level": "Lv. 2",
+  "cards": [
+    "1긴급 보호막1/1단계피해 0 흡수 → 피해 20 흡수체력 30% 이하에서 12초마다 피해 20 흡수",
+    "2강화 장갑1/3단계받는 피해 −0% → 받는 피해 −10%받는 피해 −10%",
+    "3관통 탄환1/2단계추가 관통 0마리 → 추가 관통 1마리미니건 탄환이 적 한 마리를 더 관통"
+  ],
+  "resumed": true,
+  "status": 200,
+  "errors": []
+}

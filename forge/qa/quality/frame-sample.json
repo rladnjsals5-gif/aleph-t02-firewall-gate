@@ -1,0 +1,53 @@
+{
+  "method": "1366x768 headless Chromium using software SwiftShader, localhost, new contexts, same first encounter and OS reduced motion, three matched repetitions each. Concurrent load possible. Not representative GPU performance.",
+  "runs": [
+    {
+      "mode": "baseline",
+      "readyMs": 1647,
+      "durationMs": 3116.6,
+      "frames": 26,
+      "fps": 8.34,
+      "p95Ms": 966.7
+    },
+    {
+      "mode": "quality",
+      "readyMs": 376,
+      "durationMs": 3066.5,
+      "frames": 38,
+      "fps": 12.39,
+      "p95Ms": 200.1
+    },
+    {
+      "mode": "quality",
+      "readyMs": 457,
+      "durationMs": 3283.2,
+      "frames": 34,
+      "fps": 10.36,
+      "p95Ms": 616.7
+    },
+    {
+      "mode": "baseline",
+      "readyMs": 3270,
+      "durationMs": 3399.9,
+      "frames": 30,
+      "fps": 8.82,
+      "p95Ms": 766.6
+    },
+    {
+      "mode": "baseline",
+      "readyMs": 735,
+      "durationMs": 3599.9,
+      "frames": 30,
+      "fps": 8.33,
+      "p95Ms": 1000
+    },
+    {
+      "mode": "quality",
+      "readyMs": 847,
+      "durationMs": 3366.6,
+      "frames": 27,
+      "fps": 8.02,
+      "p95Ms": 1316.6
+    }
+  ]
+}
