@@ -1,0 +1,37 @@
+{
+  "base": "https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev",
+  "observedAt": "2026-12-03T14:36:15.355983+00:00",
+  "method": "별도 인증정보 없이 HTTP GET, 성공 응답 본문과 로컬 배포 파일 검사",
+  "matches": [
+    {
+      "route": "/forge/",
+      "length": 11455,
+      "sha256": "0208ac63f481253cffb3e2e7550624501cd524df6b9833dd8d9071a1ceeccab9",
+      "sameBytes": true
+    },
+    {
+      "route": "/forge/main.js",
+      "length": 11817,
+      "sha256": "2b46c16db94e53dc796645b8076aff31b213c45be49a12a6ac6d446376b7a7d3",
+      "sameBytes": true
+    },
+    {
+      "route": "/forge/workshop.html",
+      "length": 2836,
+      "sha256": "e67d82c97f518e4293d392bf70dc1a25866a6f4d345063735193dc27b7a3538e",
+      "sameBytes": true
+    },
+    {
+      "route": "/ashen/",
+      "length": 4521,
+      "sha256": "e9b0fde469969a10ac3afedab22a72c0d5ebf721d5da813f7a9e8f4da615b93e",
+      "sameBytes": true
+    },
+    {
+      "route": "/index.html",
+      "length": 61108,
+      "sha256": "81f30f177c4cb5d45896f5d4179a2043f26097399cc6dcae8c9e0775d6d8c24a",
+      "sameBytes": true
+    }
+  ]
+}

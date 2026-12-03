@@ -1,0 +1,52 @@
+{
+  "executedAt": "2026-12-03T14:17:52.180Z",
+  "runtime": "v24.22.3",
+  "method": "Node에서 실제 forge/sim.js를 불러와 60Hz 가속 자동 플레이. 수동 플레이나 브라우저 지속 검사가 아님.",
+  "simSha256": "080687665070e6b06c7d42d3ef14a2e886115e247dde915a07153faf4531b4e2",
+  "soleChangedVariable": "houndDamage",
+  "values": [
+    10,
+    12
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "durationLimit": 300,
+  "fixedStepSeconds": 0.016666666666666666,
+  "policies": "노출된 보스 우선, 그 외 최단거리 표적. 인접 적 2마리 이상이면 대포, 아니면 미니건. 일정 구간에만 공격·후퇴·회피·교체. 항상 강화 2번.",
+  "results": {
+    "10": {
+      "games": 10,
+      "victories": 6,
+      "defeats": 4,
+      "limits": 0,
+      "averageActiveSeconds": 71.04,
+      "averageScore": 5990.9,
+      "averageEndingHp": 7.2,
+      "averageHoundHits": 1,
+      "averageDamageReceived": 157.2,
+      "averageSwaps": 26
+    },
+    "12": {
+      "games": 10,
+      "victories": 6,
+      "defeats": 4,
+      "limits": 0,
+      "averageActiveSeconds": 71.04,
+      "averageScore": 5990.9,
+      "averageEndingHp": 6,
+      "averageHoundHits": 1,
+      "averageDamageReceived": 159.2,
+      "averageSwaps": 26
+    }
+  }
+}

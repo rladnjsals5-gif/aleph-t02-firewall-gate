@@ -1,0 +1,20 @@
+{
+  "startedAt": "2026-12-03T14:17:30.584Z",
+  "wallSeconds": 615.28,
+  "durationRequested": 600,
+  "browser": "158.0.8127.0",
+  "resolution": [
+    1366,
+    768
+  ],
+  "cycles": 656,
+  "retries": 6,
+  "upgrades": 3,
+  "timer": "00:11",
+  "lastHealth": "100 / 120",
+  "aliveAtEnd": true,
+  "finalTimeChange": false,
+  "errors": [],
+  "lastScreenshotError": null,
+  "method": "로컬 배포 파일 무수정 상태, 단일 페이지에서 실제 벽시계 시간 동안 키·마우스 입력. 페이지 새로고침 없음."
+}

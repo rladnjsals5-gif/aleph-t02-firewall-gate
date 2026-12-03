@@ -1,0 +1,48 @@
+{
+  "runtime": "v24.22.3",
+  "results": [
+    {
+      "name": "연사 1표적 및 대포 인접 2표적",
+      "passed": true,
+      "facts": {
+        "miniDamage": 13,
+        "cannonNearbyDamage": 38,
+        "outsideDamage": 0,
+        "shotsDuringSwap": 0
+      }
+    },
+    {
+      "name": "사냥개 공격 예고 및 파수꾼 정면 방어",
+      "passed": true,
+      "facts": {
+        "warningSeconds": 0.6,
+        "houndDamage": 10,
+        "guardFrontDamage": 3,
+        "guardBackDamage": 13
+      }
+    },
+    {
+      "name": "보스 3패턴, 소환, 정지, 승패, 재도전",
+      "passed": true,
+      "facts": {
+        "moves": [
+          "slam",
+          "charge",
+          "summon"
+        ],
+        "houndsSummoned": 2,
+        "restartedHp": 120
+      }
+    },
+    {
+      "name": "처치와 성장",
+      "passed": true,
+      "facts": {
+        "firstXp": 1,
+        "level": 2,
+        "maxHp": 124,
+        "kills": 7
+      }
+    }
+  ]
+}

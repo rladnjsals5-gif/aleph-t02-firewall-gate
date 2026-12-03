@@ -1,0 +1,384 @@
+{
+  "meaning": "실제 Three.js 생성 모델의 계층과 변환. 세계 좌표 손 접점, 손가락 관통 또는 사람이 인지하는 생동감은 별도 시각/플레이 검토 대상.",
+  "rearGripMaxWeaponLocalError": 0,
+  "frontHandLargestWeaponLocalDisplacement": 0.1469183446680502,
+  "frontFingerLargestOpeningRadians": 0.75,
+  "frontAndRearGripHoldOnRecoil": true,
+  "swapPoseSamples": [
+    {
+      "frame": 0,
+      "rearGripError": 0,
+      "frontHandFromRest": 0,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 1,
+      "rearGripError": 0,
+      "frontHandFromRest": 0,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 2,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.0027371045734849073,
+      "frontFingerOpen": 0.015612329788663299,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 3,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.014431355075217358,
+      "frontFingerOpen": 0.08231584460243349,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 4,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.03217948426294832,
+      "frontFingerOpen": 0.18355042975307098,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 5,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.052648715585088386,
+      "frontFingerOpen": 0.30030606745046634,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 6,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.07336528652484495,
+      "frontFingerOpen": 0.41847251996196794,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 7,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.09211105718633317,
+      "frontFingerOpen": 0.5253976102727045,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 8,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.10742481906110214,
+      "frontFingerOpen": 0.6127466662824824,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 9,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.11883630201144943,
+      "frontFingerOpen": 0.677837286832539,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 10,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.12623812719874852,
+      "frontFingerOpen": 0.7200569875270639,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 11,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.13013724848465763,
+      "frontFingerOpen": 0.7422974119490304,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 12,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.13144900335212795,
+      "frontFingerOpen": 0.7497796067439324,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 13,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1314876420048668,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 14,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1314876420048668,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        true,
+        false
+      ]
+    },
+    {
+      "frame": 15,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1469183446680502,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 16,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1469183446680502,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 17,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1469183446680502,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 18,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1469183446680502,
+      "frontFingerOpen": 0.75,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 19,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1469175488058787,
+      "frontFingerOpen": 0.7499951866131985,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 20,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.1460667059290611,
+      "frontFingerOpen": 0.7448474099547595,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 21,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.14294207764855885,
+      "frontFingerOpen": 0.725909769824332,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 22,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.136704374607357,
+      "frontFingerOpen": 0.6879362274350873,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 23,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.12692998578424225,
+      "frontFingerOpen": 0.6279025025698124,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 24,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.11356426066256876,
+      "frontFingerOpen": 0.5444405929543993,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 25,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.09747506115091635,
+      "frontFingerOpen": 0.44080189780892,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 26,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.08051646474991303,
+      "frontFingerOpen": 0.3247510593394644,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 27,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.06520295420118384,
+      "frontFingerOpen": 0.2060153423870656,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 28,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.05470837735156212,
+      "frontFingerOpen": 0.10019072635056081,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 29,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.050189691980616395,
+      "frontFingerOpen": 0.025445400233871006,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 30,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.04935585071701225,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 31,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.04935585071701225,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 32,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.04935585071701225,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        false,
+        true
+      ]
+    },
+    {
+      "frame": 33,
+      "rearGripError": 0,
+      "frontHandFromRest": 0.04935585071701225,
+      "frontFingerOpen": 0,
+      "visibleModels": [
+        false,
+        true
+      ]
+    }
+  ],
+  "monsters": [
+    {
+      "kind": "hound",
+      "meshCount": 33,
+      "boundingSize": [
+        0.9523523795604707,
+        1.092496560163394,
+        2.4123525117212745
+      ],
+      "windupTransformsChanged": 52,
+      "attackTransformsChanged": 50
+    },
+    {
+      "kind": "guard",
+      "meshCount": 28,
+      "boundingSize": [
+        1.8103126958608629,
+        2.131336691456975,
+        0.8388217548434305
+      ],
+      "windupTransformsChanged": 48,
+      "attackTransformsChanged": 45
+    },
+    {
+      "kind": "boss",
+      "meshCount": 41,
+      "boundingSize": [
+        3.3050671691106883,
+        3.382681615838469,
+        1.8179361219018249
+      ],
+      "windupTransformsChanged": 48,
+      "attackTransformsChanged": 45
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "method": "고정 사격장 자동 비교. 보스 냉각 자세·사냥개 네 마리 밀집을 준비한 뒤 동일 시드, 실제 발사체와 피해 판정으로 대상 전체를 처치. 시간은 시뮬레이션 초.",
+  "rows": [
+    {
+      "target": "coolingBoss",
+      "weapon": "mini",
+      "seconds": 5.633,
+      "shots": 55,
+      "kills": 1
+    },
+    {
+      "target": "coolingBoss",
+      "weapon": "cannon",
+      "seconds": 10.55,
+      "shots": 15,
+      "kills": 1
+    },
+    {
+      "target": "clusteredHounds",
+      "weapon": "mini",
+      "seconds": 2.067,
+      "shots": 19,
+      "kills": 4
+    },
+    {
+      "target": "clusteredHounds",
+      "weapon": "cannon",
+      "seconds": 1.817,
+      "shots": 3,
+      "kills": 4
+    }
+  ]
+}

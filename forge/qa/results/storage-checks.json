@@ -1,0 +1,14 @@
+{
+  "runtime": "Node, injected localStorage + matchMedia",
+  "passed": true,
+  "cases": [
+    "반복 저장 1회",
+    "읽기·쓰기 차단 중 두 회차 메모리 보존",
+    "삭제 실패 시 메모리 보존",
+    "권한 복구 후 미저장 회차 통합",
+    "사용자 확인 이후 삭제 함수 실행",
+    "손상 JSON·잘못된 설정에서 복구",
+    "별도 저장 키 보존"
+  ],
+  "warningEvents": 5
+}
