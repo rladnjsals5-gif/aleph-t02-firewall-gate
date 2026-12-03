@@ -1,8 +1,8 @@
 {
-  "executedAt": "2026-12-03T14:17:52.180Z",
+  "executedAt": "2026-12-03T14:58:47.318Z",
   "runtime": "v24.22.3",
   "method": "Node에서 실제 forge/sim.js를 불러와 60Hz 가속 자동 플레이. 수동 플레이나 브라우저 지속 검사가 아님.",
-  "simSha256": "080687665070e6b06c7d42d3ef14a2e886115e247dde915a07153faf4531b4e2",
+  "simSha256": "326d272377c4f845bf3ddd2e0c5d532f1e55ef7271af5dff837fb733096ac6ad",
   "soleChangedVariable": "houndDamage",
   "values": [
     10,
@@ -26,27 +26,27 @@
   "results": {
     "10": {
       "games": 10,
-      "victories": 6,
-      "defeats": 4,
+      "victories": 10,
+      "defeats": 0,
       "limits": 0,
-      "averageActiveSeconds": 71.04,
-      "averageScore": 5990.9,
-      "averageEndingHp": 7.2,
-      "averageHoundHits": 1,
-      "averageDamageReceived": 157.2,
-      "averageSwaps": 26
+      "averageActiveSeconds": 66.57,
+      "averageScore": 8130.8,
+      "averageEndingHp": 109.2,
+      "averageHoundHits": 0.2,
+      "averageDamageReceived": 94.2,
+      "averageSwaps": 26.4
     },
     "12": {
       "games": 10,
-      "victories": 6,
-      "defeats": 4,
+      "victories": 10,
+      "defeats": 0,
       "limits": 0,
-      "averageActiveSeconds": 71.04,
-      "averageScore": 5990.9,
-      "averageEndingHp": 6,
-      "averageHoundHits": 1,
-      "averageDamageReceived": 159.2,
-      "averageSwaps": 26
+      "averageActiveSeconds": 66.57,
+      "averageScore": 8130.8,
+      "averageEndingHp": 109.2,
+      "averageHoundHits": 0.2,
+      "averageDamageReceived": 94.6,
+      "averageSwaps": 26.4
     }
   }
 }

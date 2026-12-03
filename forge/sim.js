@@ -1,18 +1,13 @@
+import {growth, MAX_LEVEL, xpFor} from "./growth.js";
+
 export const FORGE_ARENA = Object.freeze({ halfX: 12, halfZ: 8 });
 const GROUPS_PER_WAVE = 5;
-const XP_THRESHOLDS = [20, 32, 46, 60, 76];
-const MAX_LEVEL = XP_THRESHOLDS.length;
 const OPTIONS = Object.freeze({ houndDamage: 10 });
 const SPECS = {
   hound: { hp: 42, speed: 4.1, radius: .43, damage: 10, gold: 5, xp: 3 },
   guard: { hp: 124, speed: 2.1, radius: .68, damage: 20, gold: 14, xp: 8 },
   boss: { hp: 1010, speed: 1.65, radius: 1.17, damage: 28, gold: 100, xp: 26 },
 };
-const UPGRADES = [
-  { id: "spin", title: "고속 윤활", name: "고속 윤활", text: "미니건 연사 간격 −20%.", description: "미니건 연사 간격 −20%." },
-  { id: "shell", title: "파열 탄두", name: "파열 탄두", text: "대포 범위 +28%, 피해 +15%.", description: "대포 범위 +28%, 피해 +15%." },
-  { id: "step", title: "경량 관절", name: "경량 관절", text: "회피 대기 −25%. 교체 직후 첫 공격의 준비 시간이 짧아집니다.", description: "회피 대기 −25%, 교체 후 첫 공격 가속." },
-];
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n));
 const length = Math.hypot;
@@ -48,6 +43,12 @@ export class ForgeGame {
     this.gold = 0;
     this.wave = 0;
     this.upgrades = [];
+    this.ranks = Object.create(null);
+    this.pendingLevels = 0;
+    this.buildRng = this.seed ^ 0x486b230a;
+    this.skillCd = 0;
+    this.shieldCd = 0;
+    this.miniFired = 0;
     this.choices = [];
     this.shots = [];
     this.enemies = [];
@@ -60,7 +61,7 @@ export class ForgeGame {
     this.shotHits = 0;
     this.p = {
       x: 0, z: 5, angle: Math.PI, hp: 120, maxHp: 120, weapon: "mini",
-      xp: 0, maxXp: XP_THRESHOLDS[0], level: 1,
+      xp: 0, maxXp: xpFor(1), level: 1,
       nextWeapon: "mini", dashCd: 0, dashT: 0, dashAngle: Math.PI, swapT: 0, swapMax: .52,
       fireT: 0, hitT: 0, invulnerable: 0, vx: 0, vz: 0, spin: 0, recoil: 0, moving: false,
     };
@@ -156,15 +157,45 @@ export class ForgeGame {
     }
   }
 
+  rank(id) {
+    return this.ranks[id] ?? 0;
+  }
+
+  buildRandom() {
+    this.buildRng = (Math.imul(this.buildRng, 1664525) + 1013904223) >>> 0;
+    return this.buildRng / 4294967296;
+  }
+
+  offerGrowth() {
+    const pool = growth.filter(card => this.rank(card.id) < card.cap);
+    this.choices = [];
+    while (pool.length && this.choices.length < 3) {
+      const [card] = pool.splice(Math.floor(this.buildRandom() * pool.length), 1);
+      this.choices.push({...card, rank: this.rank(card.id) + 1});
+    }
+    this.state = "upgrade";
+    this.event("upgradeReady", { choices: this.choices });
+  }
+
   choose(index) {
-    if (this.state !== "upgrade") return false;
+    if (this.state !== "upgrade" || !Number.isInteger(index)) return false;
     const card = this.choices[index];
     if (!card) return false;
-    this.upgrades.push(card.id);
-    this.state = "playing";
     this.events = [];
+    this.upgrades.push(card.id);
+    this.ranks[card.id] = card.rank;
+    if (card.id === "life") {
+      this.p.maxHp += 20;
+      this.p.hp += 20;
+    }
+    if (card.id === "repair") this.p.hp = Math.min(this.p.maxHp, this.p.hp + 12);
     this.event("upgrade", { id: card.id });
-    this.enterWave(2);
+    this.pendingLevels -= 1;
+    if (this.pendingLevels) this.offerGrowth();
+    else {
+      this.choices = [];
+      this.state = "playing";
+    }
     return true;
   }
 
@@ -177,7 +208,7 @@ export class ForgeGame {
       const tick = Math.min(remaining, 1 / 60);
       this.tick(tick, controls);
       remaining -= tick;
-      controls = { ...input, swap: false, dash: false };
+      controls = { ...input, swap: false, dash: false, skill: false };
     }
     return this.events;
   }
@@ -192,6 +223,10 @@ export class ForgeGame {
     if (this.p.hp <= 0) {
       this.state = "defeat";
       this.event("defeat", { x: this.p.x, z: this.p.z });
+      return;
+    }
+    if (this.pendingLevels) {
+      this.offerGrowth();
       return;
     }
     if (this.wave === 3 && !this.enemies.some(enemy => enemy.kind === "boss" && enemy.hp > 0)) {
@@ -210,19 +245,23 @@ export class ForgeGame {
       this.event("group", { group: this.group + 1, wave: this.wave });
       return;
     }
-    if (this.wave === 1) {
-      this.state = "upgrade";
-      this.choices = UPGRADES.map(card => ({ ...card }));
-      this.event("upgradeReady", { choices: this.choices });
-    } else {
-      this.enterWave(3);
-    }
+    this.enterWave(this.wave + 1);
   }
 
   updatePlayer(dt, input) {
     const p = this.p;
-    const agile = this.upgrades.includes("step");
-    const upgradedRate = this.upgrades.includes("spin");
+    const agile = this.rank("dash");
+    this.skillCd = Math.max(0, this.skillCd - dt);
+    this.shieldCd = Math.max(0, this.shieldCd - dt);
+    if (input.skill && this.skillCd === 0 && !p.swapT && !p.dashT) {
+      this.skillCd = 9 * (1 - .2 * this.rank("cool"));
+      this.event("blast", {weapon:"cannon", x:p.x, z:p.z, radius:3.1});
+      for (const enemy of this.enemies) {
+        if (enemy.hp > 0 && distance(enemy,p) <= 3.1) {
+          this.damageEnemy(enemy, 30 * (1 + .15 * this.rank("bullet")), "cannon", p.x, p.z);
+        }
+      }
+    }
     p.hitT = Math.max(0, p.hitT - dt);
     p.invulnerable = Math.max(0, p.invulnerable - dt);
     p.fireT = Math.max(0, p.fireT - dt);
@@ -243,13 +282,13 @@ export class ForgeGame {
     if (input.dash && p.dashCd === 0 && p.dashT === 0) {
       p.dashAngle = magnitude > .01 ? Math.atan2(dx, dz) : p.angle;
       p.dashT = .24;
-      p.dashCd = agile ? 1.35 : 1.8;
+      p.dashCd = 1.8 * (1 - .15 * agile);
       p.invulnerable = Math.max(p.invulnerable, .28);
       this.event("dash", { x: p.x, z: p.z, angle: p.dashAngle });
     }
     if (input.swap && p.swapT === 0 && p.dashT === 0) {
       p.nextWeapon = p.weapon === "mini" ? "cannon" : "mini";
-      p.swapMax = agile ? .42 : .52;
+      p.swapMax = .52;
       p.swapT = p.swapMax;
       p.spin = 0;
       this.event("swap", { weapon: p.nextWeapon, x: p.x, z: p.z, duration: p.swapMax });
@@ -258,14 +297,14 @@ export class ForgeGame {
       p.swapT = Math.max(0, p.swapT - dt);
       if (p.swapT === 0) {
         p.weapon = p.nextWeapon;
-        p.fireT = Math.min(p.fireT, agile ? .035 : .10);
+        p.fireT = Math.min(p.fireT, .10);
         ++this.swaps;
         this.event("swapEnd", { weapon: p.weapon, x: p.x, z: p.z });
       }
     }
     const speed = p.swapT > 0 ? 3.1 : input.fire && p.weapon === "cannon" ? 3.6 : 4.7;
-    p.vx = p.dashT > 0 ? Math.sin(p.dashAngle) * 13 : dx * speed;
-    p.vz = p.dashT > 0 ? Math.cos(p.dashAngle) * 13 : dz * speed;
+    p.vx = p.dashT > 0 ? Math.sin(p.dashAngle) * 13 : dx * speed * (1 + .1 * this.rank("step"));
+    p.vz = p.dashT > 0 ? Math.cos(p.dashAngle) * 13 : dz * speed * (1 + .1 * this.rank("step"));
     p.moving = length(p.vx, p.vz) > .05;
     p.x += p.vx * dt;
     p.z += p.vz * dt;
@@ -274,7 +313,7 @@ export class ForgeGame {
     if (!input.fire || p.weapon !== "mini" || p.swapT > 0) p.spin = Math.max(0, p.spin - dt * 1.7);
     else p.spin = Math.min(1, p.spin + dt * 1.25);
     if (input.fire && p.fireT === 0 && p.swapT === 0 && p.dashT === 0) {
-      p.fireT = p.weapon === "mini" ? (.15 - p.spin * .055) * (upgradedRate ? .8 : 1) : .73;
+      p.fireT = p.weapon === "mini" ? (.15 - p.spin * .055) * (1 - .15 * this.rank("spin")) : .73;
       this.fire();
     }
   }
@@ -282,12 +321,14 @@ export class ForgeGame {
   fire() {
     const p = this.p;
     const cannon = p.weapon === "cannon";
-    const upgraded = this.upgrades.includes("shell");
+    const critical = this.rank("crit") > 0 && this.buildRandom() < .1 * this.rank("crit");
+    const charged = !cannon && ++this.miniFired % 6 === 0 ? 10 * this.rank("volt") : 0;
     const shot = {
       id: ++this.nextId, weapon: p.weapon, x: p.x, z: p.z, angle: p.angle,
       dx: Math.sin(p.angle), dz: Math.cos(p.angle), life: cannon ? .74 : .34,
-      speed: cannon ? 18 : 43, radius: cannon ? (upgraded ? 3.0 : 2.35) : .10,
-      damage: cannon ? (upgraded ? 55 : 48) : 13, owner: "player",
+      speed: cannon ? 18 : 43, radius: cannon ? 2.35 * (1 + .25 * this.rank("shell")) : .10,
+      damage: ((cannon ? 48 : 13) + charged) * (1 + .15 * this.rank("bullet")) * (critical ? 1.6 : 1),
+      pierce: cannon ? 0 : this.rank("pierce"), hitIds: new Set(), critical,
     };
     move(shot, p.angle, .67);
     shot.prevX = shot.x;
@@ -304,28 +345,33 @@ export class ForgeGame {
       shot.prevZ = shot.z;
       shot.life -= dt;
       move(shot, shot.angle, shot.speed * dt);
-      let target = null;
-      let closest = Infinity;
+      const targets = [];
       for (const enemy of this.enemies) {
-        if (enemy.hp <= 0) continue;
+        if (enemy.hp <= 0 || shot.hitIds.has(enemy.id)) continue;
         const landing = pointLineDistance(enemy.x, enemy.z, shot.prevX, shot.prevZ, shot.x, shot.z);
         const fromStart = length(enemy.x - shot.prevX, enemy.z - shot.prevZ);
-        if (landing < enemy.radius + (shot.weapon === "cannon" ? .16 : .10) && fromStart < closest) {
-          closest = fromStart;
-          target = enemy;
+        if (landing < enemy.radius + (shot.weapon === "cannon" ? .16 : .10)) {
+          targets.push({enemy, fromStart});
         }
       }
+      targets.sort((a,b) => a.fromStart - b.fromStart);
+      const target = targets[0]?.enemy;
       const boundary = Math.abs(shot.x) >= 12 || Math.abs(shot.z) >= 8;
       if (shot.weapon === "cannon" && (target || boundary || shot.life <= 0)) {
         shot.x = clamp(shot.x, -12, 12);
         shot.z = clamp(shot.z, -8, 8);
         this.explode(shot, target);
         shot.life = 0;
-      } else if (target) {
-        this.damageEnemy(target, shot.damage, "mini", shot.prevX, shot.prevZ);
-        shot.life = 0;
-      } else if (boundary) {
-        shot.life = 0;
+      } else {
+        for (const contact of targets) {
+          this.damageEnemy(contact.enemy, shot.damage, "mini", shot.prevX, shot.prevZ, shot.critical);
+          shot.hitIds.add(contact.enemy.id);
+          if (shot.hitIds.size > shot.pierce) {
+            shot.life = 0;
+            break;
+          }
+        }
+        if (boundary) shot.life = 0;
       }
     }
     this.shots = this.shots.filter(shot => shot.life > 0);
@@ -334,16 +380,26 @@ export class ForgeGame {
   explode(shot, direct) {
     this.event("explode", { weapon: "cannon", x: shot.x, z: shot.z, radius: shot.radius });
     this.event("blast", { weapon: "cannon", x: shot.x, z: shot.z, radius: shot.radius });
+    let chained = null;
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0) continue;
       const dist = distance(shot, enemy);
-      if (enemy !== direct && dist > shot.radius + enemy.radius * .4) continue;
+      if (enemy !== direct && dist > shot.radius + enemy.radius * .4) {
+        if (dist <= shot.radius + 1.8 && (!chained || dist < distance(shot,chained))) chained = enemy;
+        continue;
+      }
       const damage = enemy === direct ? shot.damage : shot.damage * (1 - .42 * clamp(dist / shot.radius, 0, 1));
-      this.damageEnemy(enemy, damage, "cannon", shot.x, shot.z);
+      this.damageEnemy(enemy, damage, "cannon", shot.x, shot.z, shot.critical);
+    }
+    const chain = this.rank("chain");
+    if (chain && chained) {
+      this.event("blast", {weapon:"cannon", x:chained.x, z:chained.z, radius:.85});
+      this.damageEnemy(chained, shot.damage * .3 * chain, "cannon", shot.x, shot.z);
     }
   }
 
-  damageEnemy(enemy, base, weapon, fromX, fromZ) {
+  damageEnemy(enemy, base, weapon, fromX, fromZ, critical = false) {
+    if (enemy.hp <= 0) return;
     const guardFacing = Math.abs(wrap(direction(enemy, { x: fromX, z: fromZ }) - enemy.angle));
     const blocked = enemy.kind === "guard" && enemy.phase !== "recover" && guardFacing < .83;
     const weak = enemy.kind === "boss" && enemy.phase === "recover" && enemy.plan?.type !== "charge";
@@ -358,7 +414,7 @@ export class ForgeGame {
       enemy.vz += Math.cos(knock) * 4.2;
     }
     ++this.shotHits;
-    this.event("hit", { id: enemy.id, target: "enemy", kind: enemy.kind, damage, amount: damage, blocked, weak, weapon, x: enemy.x, z: enemy.z });
+    this.event("hit", { id: enemy.id, target: "enemy", kind: enemy.kind, damage, amount: damage, blocked, weak, critical, weapon, x: enemy.x, z: enemy.z });
     if (enemy.hp > 0) return;
     enemy.phase = "dead";
     enemy.t = 0;
@@ -368,7 +424,10 @@ export class ForgeGame {
     const reward = SPECS[enemy.kind];
     this.gold += reward.gold;
     this.event("kill", { id: enemy.id, kind: enemy.kind, x: enemy.x, z: enemy.z, xp: reward.xp });
-    this.gainXp(reward.xp);
+    if (this.p.hp > 0 && this.rank("recycle") && this.buildRandom() < .25 * this.rank("recycle")) {
+      this.p.hp = Math.min(this.p.maxHp, this.p.hp + 8);
+    }
+    if (this.p.hp > 0) this.gainXp(reward.xp);
   }
 
   gainXp(amount) {
@@ -377,9 +436,10 @@ export class ForgeGame {
     while (p.level < MAX_LEVEL && p.xp >= p.maxXp) {
       p.xp -= p.maxXp;
       p.level += 1;
-      p.maxXp = XP_THRESHOLDS[p.level - 1];
+      p.maxXp = xpFor(p.level);
+      this.pendingLevels += 1;
       p.maxHp += 4;
-      p.hp = Math.min(p.maxHp, p.hp + 4);
+      p.hp = Math.min(p.maxHp, p.hp + 4 + 12 * this.rank("repair"));
       this.event("level", { level: p.level, hp: p.hp, maxHp: p.maxHp, xp: p.xp, maxXp: p.maxXp, x: p.x, z: p.z });
     }
     p.xp = Math.min(p.xp, p.maxXp);
@@ -387,6 +447,12 @@ export class ForgeGame {
 
   damagePlayer(enemy, damage) {
     if (this.p.invulnerable > 0 || this.p.hp <= 0) return;
+    damage = Math.round(damage * (1 - .1 * this.rank("armor")));
+    if (this.rank("shield") && this.shieldCd === 0 && this.p.hp <= .3 * this.p.maxHp) {
+      this.shieldCd = 12;
+      damage = Math.max(0,damage - 20);
+      this.event("blast", {weapon:"mini", x:this.p.x, z:this.p.z, radius:1});
+    }
     this.p.hp = Math.max(0, this.p.hp - damage);
     this.p.hitT = .26;
     this.p.invulnerable = .6;

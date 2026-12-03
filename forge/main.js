@@ -1,3 +1,4 @@
+import {growthName} from "./growth.js";
 import {aimAt, makeReticle} from "./aim.js";
 import {ForgeGame} from "./sim.js";
 import {createUI} from "./ui.js";
@@ -10,18 +11,18 @@ let mousePoint=null,lastMark=-10;
 const startButton=document.querySelector("#title-screen [data-action=start]");
 const held=new Set();
 const enemiesKo={hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"용광로 짐승"};
-const upgradesKo={spin:"고속 윤활",shell:"파열 탄두",step:"경량 관절"};
+
 let ui, notice="", game=new ForgeGame(), activeView, viewKind="", webView, lightView, lightCanvas;
 let viewRequest=0, loading=false, contextLost=false, finished=false, runId="", lastHit="";
 let pointer=null, firePointer=null, target=null, stickX=0,stickZ=0,touchFire=false;
-let swapRequest=false,dashRequest=false,pendingEvents=[],lastTime=0,lastUI=0,needsFrame=true,messageEnd=0;
+let swapRequest=false,dashRequest=false,skillRequest=false,pendingEvents=[],lastTime=0,lastUI=0,needsFrame=true,messageEnd=0;
 const storage=openSave(msg=>{notice=msg;if(ui)ui.toast(msg);});
 const audio=new Soundstage();
 audio.configure(storage.settings);
 const viewport=() => document.querySelector("dialog[open]");
 function forgetInputs() {
   held.clear();mousePoint=null;lastMark=-10;reticle.hide();firePointer=null;touchFire=false;pointer=null;target=null;
-  stickX=0;stickZ=0;swapRequest=false;dashRequest=false;
+  stickX=0;stickZ=0;swapRequest=false;dashRequest=false;skillRequest=false;
 }
 function announce(text,seconds=3) { game.message=text; messageEnd=game.elapsed+seconds; }
 function getScore() {
@@ -30,7 +31,6 @@ function getScore() {
 }
 function renderUI() {
   game.level=game.p.level ?? game.upgrades.length+1;
-  game.upgradeName=upgradesKo[game.upgrades[0]] ?? "기본 장비";
   game.score=getScore();
   ui.render(game,storage.settings,storage.runs);
 }
@@ -52,7 +52,7 @@ function processEvents(events) {
     game.score=getScore();
     storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:"기본",
       result:game.state,reason:game.reason,elapsed:Math.round(game.elapsed*10)/10,level:game.p.level??game.upgrades.length+1,
-      score:game.score,kills:game.kills,gold:game.gold,swaps:game.swaps,upgrade:upgradesKo[game.upgrades[0]]??"기본 장비"});
+      score:game.score,kills:game.kills,gold:game.gold,swaps:game.swaps,upgrade:Object.entries(game.ranks).map(([id, rank])=>growthName.get(id)+" "+rank).join(" / ")||"기본 장비"});
     forgetInputs();
   }
 }
@@ -132,6 +132,7 @@ function refreshGraphics(){
 ui=createUI({
   start,pause,resume,menu,choose,
   swap(){if(game.state==="playing")swapRequest=true;},
+  skill(){if(game.state==="playing")skillRequest=true;},
   dash(){if(game.state==="playing")dashRequest=true;},
   move(x,z){stickX=x;stickZ=z;target=null;},
   fire(on){touchFire=on;if(on)pointer=null;},
@@ -145,7 +146,7 @@ ui=createUI({
 });
 renderUI();if(notice) ui.toast(notice);
 const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"]);
-const combatKeys=new Set([...moveKeys,"KeyJ","KeyQ","KeyK","Space","KeyP","Escape"]);
+const combatKeys=new Set([...moveKeys,"KeyJ","KeyQ","KeyK","KeyE","KeyR","Space","KeyP","Escape"]);
 window.addEventListener("keydown",e=>{
   if(viewport()||e.altKey||e.metaKey||e.ctrlKey||game.state==="title") return;
   const node=e.target;
@@ -165,6 +166,7 @@ window.addEventListener("keydown",e=>{
   e.preventDefault();held.add(e.code);
   if(moveKeys.has(e.code))target=null;
   if(once && (e.code==="KeyQ"||e.code==="KeyK")) swapRequest=true;
+  if(once && (e.code==="KeyE"||e.code==="KeyR")) skillRequest=true;
   if(once && e.code==="Space") dashRequest=true;
 });
 window.addEventListener("keyup",e=>held.delete(e.code));
@@ -212,8 +214,8 @@ function input(){
     }
     aimPoint=best??pointer;
   }
-  const controls={dx,dz,aimX:aimPoint?.x,aimZ:aimPoint?.z,fire,swap:swapRequest,dash:dashRequest};
-  swapRequest=false;dashRequest=false;return controls;
+  const controls={dx,dz,aimX:aimPoint?.x,aimZ:aimPoint?.z,fire,swap:swapRequest,dash:dashRequest,skill:skillRequest};
+  swapRequest=false;dashRequest=false;skillRequest=false;return controls;
 }
 window.addEventListener("blur",()=>{pause();forgetInputs();audio.suspend();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();forgetInputs();audio.suspend();}});

@@ -58,7 +58,7 @@
                 <div id="health-meter" class="meter health" role="progressbar" aria-label="체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="health-fill"></i></div>
                 <span id="health-label">100 / 100</span>
               </div>
-              <div id="experience-meter" class="meter experience" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="experience-fill"></i></div>
+              <small id="xp-label"></small><div id="experience-meter" class="meter experience" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="experience-fill"></i></div>
             </div>
           </div>
           <div class="combat-stats">
@@ -102,6 +102,7 @@
           </div>
         </div>
         <div class="dock-keys">
+          <button class="dock-action" data-action="skill"><kbd>E</kbd> <span id="skill-label">전격 방출</span></button>
           <button class="dock-action" data-action="touch-swap"><kbd>Q</kbd> <span id="swap-label">교체</span></button>
           <button class="dock-action" data-action="touch-dash"><kbd>Space</kbd> <span id="dash-label">회피</span></button>
         </div>
@@ -127,6 +128,7 @@
           <div><dt><kbd>WASD</kbd> <kbd>↑↓←→</kbd> <kbd>우클릭</kbd></dt><dd>이동 · 이동 지점 지정</dd></div>
           <div><dt><kbd>마우스</kbd> <kbd>좌클릭</kbd> <kbd>J</kbd></dt><dd>조준 · 사격</dd></div>
           <div><dt><kbd>Q</kbd> <kbd>K</kbd></dt><dd>미니건과 대포 교체</dd></div>
+          <div><dt><kbd>E</kbd> <kbd>R</kbd></dt><dd>전격 방출 · 가까운 적에게 범위 피해</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>회피</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>일시정지</dd></div>
           <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>강화 선택</dd></div>

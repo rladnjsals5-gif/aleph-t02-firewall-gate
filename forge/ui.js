@@ -1,3 +1,4 @@
+import {growthName, MAX_LEVEL} from "./growth.js";
 const time = seconds => {
   const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
@@ -7,13 +8,13 @@ const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
 
 const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
-  upgrade: ["장비 강화", "다음 전투를 준비하세요", "전투에 가져갈 강화 하나를 고르세요."],
+  upgrade: ["장비 강화", "레벨업 · 강화 선택", "강화를 하나 고르면 전투가 이어집니다."],
   victory: ["투기장 돌파", "용광로가 잠잠해졌다", "리벳이 용광로 짐승을 쓰러뜨렸습니다."],
   defeat: ["전투 종료", "용광로에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
 const zones = ["소각로 입구", "폐열 회랑", "용광로 심장"];
-const upgradeNames = { spin: "고속 윤활", shell: "파열 탄두", step: "경량 관절" };
+
 const bossPhases = {
   windup: "공격 준비", charge: "돌진", attack: "공격 중", recover: "냉각 중",
   rage: "과열", enraged: "과열",
@@ -188,6 +189,7 @@ export function createUI(actions) {
       const detail = document.createElement("small");
       detail.textContent = item?.description ?? item?.desc ?? item?.text ?? "";
       visible(detail, Boolean(detail.textContent));
+      if (item?.rank) label.textContent += ` · ${item.rank}/${item.cap}단계`;
       button.append(shortcut, label, detail);
       return button;
     });
@@ -270,6 +272,8 @@ export function createUI(actions) {
     visible(meters.experience.meter, xp !== undefined && xpGoal > 0);
     if (xp !== undefined && xpGoal > 0) updateMeter("experience", xp, xpGoal);
 
+    nodeText(byId("xp-label"), level >= MAX_LEVEL ? "최고 레벨" : `경험치 ${xp ?? 0} / ${xpGoal}`);
+    nodeText(byId("skill-label"), game.skillCd > 0 ? `전격 ${game.skillCd.toFixed(1)}초` : "전격 방출");
     const elapsed = game.elapsed ?? game.time ?? 0;
     const kills = game.kills ?? 0;
     const gold = game.gold ?? 0;
@@ -307,7 +311,7 @@ export function createUI(actions) {
       const score = scoreNumber(game.score);
       nodeText(fields["result-score"], formatScore(score));
       nodeText(fields["result-best"], formatScore(Math.max(bestScore, score)));
-      const upgrades = (game.upgrades ?? []).map(card => card?.name ?? upgradeNames[card] ?? card).filter(Boolean);
+      const upgrades = Object.entries(game.ranks ?? {}).map(([id, rank]) => `${growthName.get(id)} ×${rank}`);
       nodeText(fields["result-build"], `최종 Lv. ${level} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
       nodeText(fields["state-copy"], (typeof game.reason === "string" && game.reason) || captions[name][2]);
     }
@@ -346,6 +350,7 @@ export function createUI(actions) {
       case "menu": actions.menu?.(); break;
       case "choose": actions.choose?.(Number(button.dataset.index)); break;
       case "touch-swap": actions.swap?.(); focusArena(); break;
+      case "skill": actions.skill?.(); focusArena(); break;
       case "touch-dash": actions.dash?.(); focusArena(); break;
       case "export-records": actions.exportRecords?.(); break;
       case "confirm-clear":

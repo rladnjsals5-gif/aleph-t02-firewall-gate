@@ -1,6 +1,6 @@
-export const VERSION = "forge-1.0";
-export const RECORD_KEY = "aleph.t02.forge.runs.v1";
-export const PREF_KEY = "aleph.t02.forge.settings.v1";
+export const VERSION = "forge-rpg-1.0";
+export const RECORD_KEY = "aleph.t02.forge.rpg.runs.v1";
+export const PREF_KEY = "aleph.t02.forge.rpg.settings.v1";
 
 const bools = ["sound","music","motion","shake","flash","light"];
 const levels = ["sfxVolume","musicVolume"];
