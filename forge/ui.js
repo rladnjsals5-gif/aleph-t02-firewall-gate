@@ -1,0 +1,447 @@
+const time = seconds => {
+  const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+};
+
+const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
+
+const captions = {
+  paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
+  upgrade: ["장비 강화", "다음 전투를 준비하세요", "전투에 가져갈 강화 하나를 고르세요."],
+  victory: ["투기장 돌파", "용광로가 잠잠해졌다", "리벳이 용광로 짐승을 쓰러뜨렸습니다."],
+  defeat: ["전투 종료", "용광로에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
+};
+
+const zones = ["소각로 입구", "폐열 회랑", "용광로 심장"];
+const upgradeNames = { spin: "고속 윤활", shell: "파열 탄두", step: "경량 관절" };
+const bossPhases = {
+  windup: "공격 준비", charge: "돌진", attack: "공격 중", recover: "냉각 중",
+  rage: "과열", enraged: "과열",
+};
+const scoreNumber = value => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
+const formatScore = new Intl.NumberFormat("ko-KR").format;
+
+const settingDefaults = {
+  sound: true, music: true, sfxVolume: 65, musicVolume: 40, light: false, motion: true, shake: true, flash: true,
+};
+
+const nodeText = (node, value) => {
+  const next = String(value);
+  if (node.textContent !== next) node.textContent = next;
+};
+
+const visible = (node, shown) => {
+  if (node.hidden === Boolean(shown)) node.hidden = !shown;
+};
+
+const stateType = state => ({
+  pause: "paused", intermission: "upgrade", won: "victory", lost: "defeat",
+}[state] || state);
+
+function dateLabel(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (!Number.isFinite(date.valueOf())) return "—";
+  return date.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+}
+
+function resultLabel(result) {
+  return ["victory", "win", "clear", "success", true, "승리", "성공"].includes(result) ? "승리" : "패배";
+}
+
+export function createUI(actions) {
+  const byId = id => document.getElementById(id);
+  const shell = byId("game-shell");
+  const title = byId("title-screen");
+  const battle = byId("battle");
+  const arena = byId("arena");
+  const overlay = byId("overlay");
+  const statePanel = byId("state-panel");
+  const stateTitle = byId("state-title");
+  const choices = byId("choices");
+  const stateActions = byId("state-actions");
+  const confirmation = byId("clear-confirm");
+  const settingsInputs = [...shell.querySelectorAll("[data-setting]")];
+  const panels = Object.fromEntries(["help", "settings", "records"].map(name => [name, byId(`${name}-dialog`)]));
+  const fields = Object.fromEntries([
+    "wave-label", "level-label", "health-label", "elapsed-label", "kill-label", "gold-label", "boss-name",
+    "boss-phase", "battle-message", "swap-label", "dash-label", "state-kicker", "state-copy",
+    "result-time", "result-kills", "result-gold", "result-score", "result-best", "result-build",
+    "records-best-score", "battle-zone", "sfx-label", "music-label",
+  ].map(id => [id, byId(id)]));
+  const meters = Object.fromEntries(["health", "experience", "boss"].map(kind => [kind, {
+    meter: byId(`${kind}-meter`), fill: byId(`${kind}-fill`), last: -1,
+  }]));
+
+  const minigun = byId("minigun-card");
+  const cannon = byId("cannon-card");
+  const touchControls = byId("touch-controls");
+  const stick = byId("touch-stick");
+  const thumb = byId("touch-stick-thumb");
+  const fire = byId("touch-fire");
+  let currentState = "";
+  let currentWeapon = "";
+  let currentChoiceKey = "";
+  let recordSnapshot = "";
+  let bestScore = 0;
+  let touchActive = false;
+  let stickPointer = null;
+  let firePointer = null;
+  let toastTimer;
+  let settingsState = settingDefaults;
+
+  function updateMeter(kind, amount, max) {
+    const entry = meters[kind];
+    const percent = Math.round(max > 0 ? bound(100 * amount / max) : 0);
+    if (entry.last === percent) return;
+    entry.last = percent;
+    entry.fill.style.transform = `scaleX(${percent / 100})`;
+    entry.meter.setAttribute("aria-valuenow", percent);
+  }
+
+  function focusArena() {
+    requestAnimationFrame(() => {
+      if (currentState === "playing" && !shell.querySelector("dialog[open]")) {
+        arena.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function resetTouch() {
+    if (stickPointer !== null) {
+      stickPointer = null;
+      thumb.style.transform = "";
+      actions.move?.(0, 0);
+    }
+    if (firePointer !== null) {
+      firePointer = null;
+      actions.fire?.(false);
+    }
+  }
+
+  function showTouch() {
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    visible(touchControls, currentState === "playing" && (coarse || touchActive));
+  }
+
+  function makeButton(action, label, cssClass = "secondary") {
+    const button = document.createElement("button");
+    button.className = cssClass;
+    button.dataset.action = action;
+    button.type = "button";
+    button.textContent = label;
+    return button;
+  }
+
+  function repaintState(name) {
+    const oldState = currentState;
+    currentState = name;
+    visible(title, name === "title");
+    visible(battle, name !== "title");
+    visible(overlay, Boolean(captions[name]));
+    showTouch();
+    if (name !== "playing") resetTouch();
+
+    stateActions.replaceChildren();
+    if (name !== "upgrade") {
+      choices.replaceChildren();
+      currentChoiceKey = "";
+    }
+    if (name === "title") {
+      if (oldState) title.querySelector("[data-action='start']").focus({ preventScroll: true });
+      return;
+    }
+    if (name === "playing") {
+      focusArena();
+      return;
+    }
+    const copy = captions[name];
+    if (!copy) return;
+    nodeText(fields["state-kicker"], copy[0]);
+    nodeText(stateTitle, copy[1]);
+    nodeText(fields["state-copy"], copy[2]);
+    statePanel.dataset.screen = name;
+    const isResult = name === "victory" || name === "defeat";
+    visible(byId("result-stats"), isResult);
+    visible(fields["result-build"], isResult);
+    if (name === "paused") {
+      stateActions.append(makeButton("resume", "계속하기", "primary"), makeButton("menu", "처음으로"));
+    }
+    if (name === "victory" || name === "defeat") {
+      stateActions.append(makeButton("start", "다시 도전", "primary"), makeButton("menu", "처음으로"));
+    }
+    if (!shell.querySelector("dialog[open]")) stateTitle.focus({ preventScroll: true });
+  }
+
+  function setChoices(list) {
+    const visibleChoices = list.slice(0, 3);
+    const key = JSON.stringify(visibleChoices.map(item => [item?.id, item?.name, item?.description, item?.label, item?.title, item?.desc]));
+    if (key === currentChoiceKey) return;
+    currentChoiceKey = key;
+    const buttons = visibleChoices.map((item, index) => {
+      const button = makeButton("choose", "", "choice");
+      button.dataset.index = String(index);
+      const label = document.createElement("b");
+      label.textContent = item?.name ?? item?.title ?? item?.label ?? (typeof item === "string" ? item : "강화");
+      const shortcut = document.createElement("kbd");
+      shortcut.textContent = String(index + 1);
+      const detail = document.createElement("small");
+      detail.textContent = item?.description ?? item?.desc ?? item?.text ?? "";
+      visible(detail, Boolean(detail.textContent));
+      button.append(shortcut, label, detail);
+      return button;
+    });
+    choices.replaceChildren(...buttons);
+  }
+
+  function setRecords(records) {
+    const entries = Array.isArray(records) ? records : records?.runs ?? records?.records ?? [];
+    const recent = entries.slice(0, 40);
+    bestScore = entries.reduce((best, entry) => Math.max(best, scoreNumber(entry.score)), 0);
+    const signature = JSON.stringify([bestScore, ...recent.map(entry => [entry.date, entry.timestamp, entry.result, entry.state, entry.outcome, entry.elapsed, entry.duration, entry.kills, entry.score])]);
+    if (signature === recordSnapshot) return;
+    recordSnapshot = signature;
+    visible(byId("records-table"), Boolean(entries.length));
+    visible(byId("records-best"), Boolean(entries.length));
+    nodeText(fields["records-best-score"], formatScore(bestScore));
+    visible(byId("records-empty"), !entries.length);
+    byId("export-button").disabled = !entries.length;
+    byId("clear-button").disabled = !entries.length;
+    const rows = recent.map(entry => {
+      const row = document.createElement("tr");
+      const columns = [
+        dateLabel(entry.date ?? entry.timestamp ?? entry.at ?? entry.endedAt),
+        resultLabel(entry.result ?? entry.state ?? entry.outcome ?? entry.win),
+        time(entry.elapsed ?? entry.seconds ?? entry.duration ?? entry.time),
+        entry.kills ?? 0,
+        formatScore(scoreNumber(entry.score)),
+      ];
+      for (const value of columns) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    });
+    byId("records-rows").replaceChildren(...rows);
+  }
+
+  function setSettings(settings) {
+    settingsState = { ...settingDefaults, ...settings };
+    if (settings.volume !== undefined && settings.sfxVolume === undefined) settingsState.sfxVolume = settings.volume;
+    for (const input of settingsInputs) {
+      if (input.type === "checkbox") {
+        if (input.checked !== Boolean(settingsState[input.dataset.setting])) input.checked = Boolean(settingsState[input.dataset.setting]);
+      } else if (input.value !== String(settingsState[input.dataset.setting])) {
+        input.value = String(settingsState[input.dataset.setting]);
+      }
+    }
+    nodeText(fields["sfx-label"], `${settingsState.sfxVolume}%`);
+    nodeText(fields["music-label"], `${settingsState.musicVolume}%`);
+    shell.classList.toggle("reduced-motion", !settingsState.motion);
+  }
+
+  function render(game = {}, settings = {}, records = []) {
+    const name = stateType(game.state ?? "title");
+    if (name !== currentState) repaintState(name);
+    setSettings(settings);
+    setRecords(records);
+    if (name === "title") return;
+
+    const player = game.p ?? game.player ?? {};
+    // Aliases allow the HUD to consume the simulation snapshot without making a second player model.
+    const hp = Math.ceil(player.hp ?? player.health ?? 100);
+    const maxHp = player.maxHp ?? player.hpMax ?? player.maxHealth ?? 100;
+    const weapon = ["cannon", "rocket", 1].includes(player.weapon) ? "cannon" : "minigun";
+    if (weapon !== currentWeapon) {
+      currentWeapon = weapon;
+      cannon.classList.toggle("is-active", weapon === "cannon");
+      minigun.classList.toggle("is-active", weapon === "minigun");
+      cannon.setAttribute("aria-current", String(weapon === "cannon"));
+      minigun.setAttribute("aria-current", String(weapon === "minigun"));
+    }
+
+    nodeText(fields["health-label"], `${Math.max(0, hp)} / ${maxHp}`);
+    const level = player.level ?? game.level ?? (1 + (game.upgrades?.length ?? 0));
+    nodeText(fields["level-label"], `Lv. ${level}`);
+    updateMeter("health", hp, maxHp);
+    const xp = player.xp ?? game.xp;
+    const xpGoal = player.maxXp ?? player.xpMax ?? game.maxXp ?? game.xpNext ?? 0;
+    visible(meters.experience.meter, xp !== undefined && xpGoal > 0);
+    if (xp !== undefined && xpGoal > 0) updateMeter("experience", xp, xpGoal);
+
+    const elapsed = game.elapsed ?? game.time ?? 0;
+    const kills = game.kills ?? 0;
+    const gold = game.gold ?? 0;
+    nodeText(fields["elapsed-label"], time(elapsed));
+    nodeText(fields["kill-label"], kills);
+    nodeText(fields["gold-label"], gold);
+    const total = game.totalWaves ?? 3;
+    const wave = Math.max(1, Number(game.wave) || 1);
+    const group = Math.min(5, Math.max(1, Number(game.group ?? 0) + 1));
+    const groupLabel = wave < total ? ` · 교전 ${group}/5` : " · 보스";
+    nodeText(fields["wave-label"], `웨이브 ${wave}/${total}${groupLabel}`);
+    nodeText(fields["battle-zone"], zones[wave - 1] ?? zones[zones.length - 1]);
+    const dashCooldown = player.dashCooldown ?? player.dashCd ?? 0;
+    const switchCooldown = player.switchCooldown ?? player.swapT ?? player.swapCd ?? player.switchCd ?? 0;
+    nodeText(fields["dash-label"], dashCooldown > 0 ? `${dashCooldown.toFixed(1)}초` : "회피");
+    nodeText(fields["swap-label"], switchCooldown > 0 ? "교체 중" : "교체");
+
+    const boss = game.enemies?.find(enemy => (enemy.boss || enemy.type === "boss" || enemy.kind === "boss") && (enemy.hp ?? enemy.health ?? 0) > 0);
+    visible(byId("boss-hud"), Boolean(boss));
+    if (boss) {
+      nodeText(fields["boss-name"], boss.name ?? "용광로 짐승");
+      const phase = bossPhases[boss.phase] ?? "";
+      nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? ["과열", phase] : [phase]).filter(Boolean).join(" · "));
+      updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
+    }
+    const battleMessage = game.message ?? game.notice ?? "";
+    visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
+    if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
+
+    if (name === "upgrade") setChoices(game.choices ?? game.upgrades ?? []);
+    if (name === "victory" || name === "defeat") {
+      nodeText(fields["result-time"], time(elapsed));
+      nodeText(fields["result-kills"], kills);
+      nodeText(fields["result-gold"], gold);
+      const score = scoreNumber(game.score);
+      nodeText(fields["result-score"], formatScore(score));
+      nodeText(fields["result-best"], formatScore(Math.max(bestScore, score)));
+      const upgrades = (game.upgrades ?? []).map(card => card?.name ?? upgradeNames[card] ?? card).filter(Boolean);
+      nodeText(fields["result-build"], `최종 Lv. ${level} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
+      nodeText(fields["state-copy"], (typeof game.reason === "string" && game.reason) || captions[name][2]);
+    }
+  }
+
+  function screen(name) {
+    const dialog = panels[name];
+    if (!dialog || dialog.open) return;
+    if (currentState === "playing") actions.pause?.();
+    const openDialog = shell.querySelector("dialog[open]");
+    if (openDialog) openDialog.close();
+    visible(confirmation, false);
+    dialog.showModal();
+  }
+
+  function toast(message) {
+    const item = byId("toast");
+    nodeText(item, message);
+    visible(item, Boolean(message));
+    window.clearTimeout(toastTimer);
+    if (message) toastTimer = window.setTimeout(() => visible(item, false), 2500);
+  }
+
+  shell.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    if (button.dataset.panel) {
+      screen(button.dataset.panel);
+      return;
+    }
+    const action = button.dataset.action;
+    switch (action) {
+      case "start": actions.start?.(); break;
+      case "resume": actions.resume?.(); break;
+      case "pause": actions.pause?.(); break;
+      case "menu": actions.menu?.(); break;
+      case "choose": actions.choose?.(Number(button.dataset.index)); break;
+      case "touch-swap": actions.swap?.(); focusArena(); break;
+      case "touch-dash": actions.dash?.(); focusArena(); break;
+      case "export-records": actions.exportRecords?.(); break;
+      case "confirm-clear":
+        visible(confirmation, true);
+        confirmation.querySelector("[data-action='cancel-clear']").focus();
+        break;
+      case "cancel-clear":
+        visible(confirmation, false);
+        byId("clear-button").focus();
+        break;
+      case "clear-records":
+        visible(confirmation, false);
+        actions.clearRecords?.();
+        panels.records.querySelector(".close-button").focus();
+        break;
+      case "close-panel": button.closest("dialog")?.close(); break;
+      case "fullscreen":
+        if (actions.toggleFullscreen) actions.toggleFullscreen();
+        else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        else shell.requestFullscreen?.().catch(() => {});
+        focusArena();
+        break;
+      default: break;
+    }
+  });
+
+  shell.addEventListener("input", event => {
+    const input = event.target;
+    if (!input.dataset.setting) return;
+    const key = input.dataset.setting;
+    const value = input.type === "checkbox" ? input.checked : Number(input.value);
+    setSettings({ ...settingsState, [key]: value });
+    actions.setSetting?.(key, value);
+  });
+
+  for (const dialog of Object.values(panels)) {
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      visible(confirmation, false);
+      if (currentState === "playing") focusArena();
+      if (currentState === "paused") stateTitle.focus({ preventScroll: true });
+    });
+  }
+
+  arena.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "touch" || touchActive) return;
+    touchActive = true;
+    showTouch();
+  });
+
+  function steer(event) {
+    const rectangle = stick.getBoundingClientRect();
+    const radius = Math.max(1, rectangle.width / 2);
+    let dx = (event.clientX - rectangle.left - radius) / radius;
+    let dz = (event.clientY - rectangle.top - radius) / radius;
+    const distance = Math.max(1, Math.hypot(dx, dz));
+    dx /= distance;
+    dz /= distance;
+    thumb.style.transform = `translate(${dx * radius * .65}px, ${dz * radius * .65}px)`;
+    actions.move?.(dx, dz);
+  }
+
+  stick.addEventListener("pointerdown", event => {
+    if (stickPointer !== null) return;
+    event.preventDefault();
+    stickPointer = event.pointerId;
+    stick.setPointerCapture(event.pointerId);
+    steer(event);
+  });
+  stick.addEventListener("pointermove", event => {
+    if (event.pointerId === stickPointer) steer(event);
+  });
+  function stopSteering(event) {
+    if (event.pointerId !== stickPointer) return;
+    stickPointer = null;
+    thumb.style.transform = "";
+    actions.move?.(0, 0);
+  }
+  function stopFiring(event) {
+    if (event.pointerId !== firePointer) return;
+    firePointer = null;
+    actions.fire?.(false);
+  }
+  for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    stick.addEventListener(eventName, stopSteering);
+    fire.addEventListener(eventName, stopFiring);
+  }
+  fire.addEventListener("pointerdown", event => {
+    if (firePointer !== null) return;
+    event.preventDefault();
+    firePointer = event.pointerId;
+    fire.setPointerCapture(event.pointerId);
+    actions.fire?.(true);
+  });
+
+  return { render, screen, toast };
+}

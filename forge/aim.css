@@ -1,0 +1,8 @@
+#arena {cursor:crosshair;}
+@media (pointer:fine) {#arena {cursor:none;}}
+.aim-reticle {--ink:#dcf7f0;position:absolute;z-index:2;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%;background:linear-gradient(var(--ink),var(--ink)) center top/1px 5px no-repeat,linear-gradient(var(--ink),var(--ink)) center bottom/1px 5px no-repeat,linear-gradient(var(--ink),var(--ink)) left center/5px 1px no-repeat,linear-gradient(var(--ink),var(--ink)) right center/5px 1px no-repeat;filter:drop-shadow(0 1px 1px #091018);}
+.aim-reticle::before,.aim-reticle::after {content:"";position:absolute;inset:6px;border:1px solid #d8f0ec6e;border-radius:50%;}
+.aim-reticle::after {inset:10px;background:var(--ink);border:0;}
+.aim-reticle.locked {--ink:#ffc594;}
+.aim-reticle.locked::before {border-color:#ffb076;}
+.aim-reticle.marked::before {inset:2px;border:2px solid #ffde9b;border-radius:1px;transform:rotate(45deg);}

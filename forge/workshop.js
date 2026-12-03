@@ -1,0 +1,166 @@
+import {createHero} from "./hero.js";
+import {createMonster} from "./monsters.js";
+
+const actors=[
+  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"미니건이 가볍게 몸을 흔들고, 대포를 꺼내면 무게가 앞손으로 옮겨갑니다. 옆에서 두 손을 보면 차이가 잘 보입니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
+  {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
+  {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
+  {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144}
+];
+const ids=id=>document.getElementById(id);
+const viewport=ids("viewport"),pref=matchMedia("(prefers-reduced-motion: reduce)");
+const tabs=[...document.querySelectorAll("[data-i]")];
+const attackNames={slam:"내려찍기",charge:"돌진",summon:"소환",leap:"도약",sweep:"휘두르기"};
+const bossAttacks=["slam","charge","summon"];
+let current=0,angle=-.67,pitch=.22,time=0,lastTime=0,actionType="",actionAge=0,weapon="mini",nextWeapon="cannon",attackIndex=0;
+let renderer,drawSprite,drag=null,stale=true,zoom=false,lastStatus="";
+const setStatus=s=>{if(s!==lastStatus){ids("status").textContent=s;lastStatus=s;}};
+
+function selectActor(i) {
+  current=(i+actors.length)%actors.length;
+  const a=actors[current];
+  ids("category").textContent=a.category;ids("name").textContent=a.name;ids("summary").textContent=a.summary;
+  ["label1","value1","label2","value2"].forEach((id,j)=>{ids(id).textContent=a.notes[j]});
+  ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
+  tabs.forEach((t,j)=>t.setAttribute("aria-pressed",j===current?"true":"false"));
+  angle=current===0?-.67:current===1?-.98:.64;pitch=.22;
+  zoom=false;updateZoom();
+  actionType="";actionAge=0;attackIndex=0;stale=true;
+  setStatus(current===0?"현재 무기 · "+(weapon==="mini"?"미니건":"대포"):"대기 자세");
+  renderer?.select(a);
+}
+function updateZoom() {
+  ids("zoom").textContent=zoom?"전체 보기":current===0?"손잡이 확대":"자세 확대";
+  ids("zoom").setAttribute("aria-pressed",String(zoom));stale=true;
+}
+function startAction(secondary=false) {
+  if(current===0) {
+    if(actionType==="swap") return;
+    if(secondary) actionType="fire";
+    else {actionType="swap";nextWeapon=weapon==="mini"?"cannon":"mini";}
+  } else if(current===3) {
+    if(secondary) attackIndex=(attackIndex+1)%bossAttacks.length;
+    actionType=bossAttacks[attackIndex];
+  } else actionType=secondary?"walk":current===1?"leap":"sweep";
+  actionAge=0;stale=true;
+}
+function pose(dt) {
+  actionAge+=dt;
+  const a=actors[current],e={kind:a.kind,phase:"idle",phaseTime:1,t:1,moving:false,hp:100,maxHp:100,weapon,recoil:0,spin:0,swapMax:.52,swapT:0,angle:0,plan:null};
+  if(current===0) {
+    if(actionType==="swap") {
+      e.nextWeapon=nextWeapon;e.swapT=Math.max(0,.52-actionAge);
+      if(e.swapT>0) setStatus("보조 손으로 다음 손잡이를 찾는 중");
+      else {weapon=nextWeapon;e.weapon=weapon;actionType="";}
+    } else if(actionType==="fire") {
+      const mini=weapon==="mini",interval=mini?.12:.95,life=mini?1.4:.78;
+      e.recoil=Math.max(0,1-(actionAge%interval)/(mini?.1:.4))*(mini?.55:1);
+      e.spin=mini?1:0;setStatus(mini?"미니건 연사":"대포의 반동");
+      if(actionAge>=life) actionType="";
+    }
+    if(!actionType) setStatus("현재 무기 · "+(weapon==="mini"?"미니건":"대포"));
+  } else if(actionType==="walk"){
+    e.phase="chase";e.moving=true;setStatus("이동 자세");
+    if(actionAge>2) actionType="";
+  } else if(actionType) {
+    const windup={slam:1.18,charge:.88,summon:1.30,leap:.60,sweep:.92}[actionType],strike=actionType==="charge"?.45:.34,recover=1.32;
+    e.plan={type:actionType};
+    if(actionAge<windup){e.phase="windup";e.phaseTime=windup;e.t=windup-actionAge;setStatus(attackNames[actionType]+" · 공격 준비");}
+    else if(actionAge<windup+strike){e.phase="attack";e.phaseTime=strike;e.t=windup+strike-actionAge;setStatus(attackNames[actionType]+" · 공격");}
+    else if(actionAge<windup+strike+recover){e.phase="recover";e.phaseTime=recover;e.t=windup+strike+recover-actionAge;setStatus(current===3&&actionType!=="charge"?"냉각 중 · 핵 노출":"회복 중");}
+    else {actionType="";setStatus("대기 자세");}
+  } else setStatus("대기 자세");
+  return e;
+}
+function stage3D(T) {
+  const r=new T.WebGLRenderer({canvas:ids("model"),antialias:true,alpha:true,powerPreference:"low-power"});
+  r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.04,60),cache=new Map();
+  scene.add(new T.HemisphereLight(0xe2eee9,0xb99b7d,1.8));
+  function light(color,power,x,y,z){const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);}
+  light(0xffe4aa,2.2,-4,5,3);light(0x8cdef3,1.8,2.5,3,-2.3);light(0xf2ccb8,.6,1,-.5,3);
+  const stage=new T.Group();scene.add(stage);
+  function disc(rad,height,y,color,metal=.35) {
+    const m=new T.Mesh(new T.CylinderGeometry(rad,rad,height,64),new T.MeshStandardMaterial({color,metalness:metal,roughness:.7}));
+    m.position.y=y;stage.add(m);
+  }
+  disc(1.40,.15,-.13,0x192b32);disc(1.36,.028,-.045,0x5a6662);disc(1.32,.036,-.018,0x344546);
+  function ring(radius,width,color) {
+    const m=new T.Mesh(new T.RingGeometry(radius-width,radius,80),new T.MeshBasicMaterial({color,side:T.DoubleSide}));
+    m.rotation.x=-Math.PI/2;m.position.y=.003;stage.add(m);
+  }
+  ring(1.25,.009,0x6d8a89);ring(1.2,.006,0x63726b);
+  const ticks=new T.InstancedMesh(new T.BoxGeometry(.012,.008,.065),new T.MeshBasicMaterial({color:0xb89e73}),32);
+  const box=new T.Object3D();
+  for(let i=0;i<32;i++){const v=i*Math.PI/16;box.position.set(Math.sin(v)*1.29,.006,Math.cos(v)*1.29);box.rotation.y=v;box.updateMatrix();ticks.setMatrixAt(i,box.matrix);}
+  stage.add(ticks);
+  const contact=document.createElement("canvas");contact.width=contact.height=128;
+  const cg=contact.getContext("2d"),gradient=cg.createRadialGradient(64,64,1,64,64,64);
+  gradient.addColorStop(0,"rgba(5,11,15,.85)");gradient.addColorStop(.5,"rgba(5,11,15,.62)");gradient.addColorStop(1,"rgba(5,11,15,0)");
+  cg.fillStyle=gradient;cg.fillRect(0,0,128,128);
+  const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;scene.add(shadow);
+  let model,aw=0,ah=0;
+  function select(a){
+    if(model)model.group.visible=false;
+    if(!cache.has(a.kind)){const instance=a.kind==="hero"?createHero(T):createMonster(T,a.kind);cache.set(a.kind,instance);scene.add(instance.group);}
+    model=cache.get(a.kind);model.group.visible=true;
+    const ratio=a.radius;stage.scale.setScalar(ratio);shadow.scale.set(ratio*1.4,ratio*1.8,1);
+  }
+  function render(a,e,dt){
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    if(aw!==w||ah!==h){aw=w;ah=h;r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));r.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
+    const aimY=a.height*(zoom?(current===0?.66:.58):.43),aimZ=zoom&&current===0?.34:.04;
+    const dist=Math.max(a.height*2.64,a.radius*3.18,a.radius*3.6/camera.aspect)*(zoom?.55:1);
+    camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,aimY+Math.sin(pitch)*dist,aimZ+Math.cos(angle)*Math.cos(pitch)*dist);
+    camera.lookAt(0,aimY,aimZ);model.update(e,dt,time);r.render(scene,camera);
+  }
+  return {select,render};
+}
+function flatView(){
+  const old=ids("model"),canvas=document.createElement("canvas");canvas.id="model";old.replaceWith(canvas);
+  const g=canvas.getContext("2d"),sprites={};ids("mode").textContent="회전 모형";
+  for(const a of actors){const im=new Image();im.onload=()=>{stale=true};im.src="./assets/light-"+a.kind+".webp";sprites[a.kind]=im;}
+  return (a,e)=>{
+    const w=viewport.clientWidth,h=viewport.clientHeight;const px=Math.min(1.5,devicePixelRatio||1);
+    if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px);}
+    g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,w,h);const span=Math.min(w*.87,h*1.1)*(zoom?1.55:1),floorY=h*(zoom?1.01:.78);
+    g.beginPath();g.ellipse(w/2,floorY,span*.37,span*.10,0,0,Math.PI*2);g.fillStyle="#27393c";g.fill();g.strokeStyle="#789088";g.stroke();
+    let row=0;
+    if(current===0) row=(weapon==="cannon"?8:0)+(e.swapT>0?7:e.recoil>.12?5:0);
+    else if(e.phase==="chase")row=1+Math.floor(time*8)%4;
+    else if(e.phase==="windup")row=current===3?({slam:5,charge:6,summon:7}[actionType]??5):5;
+    else if(e.phase==="attack")row=current===3?({slam:8,charge:9,summon:10}[actionType]??8):6;
+    else if(e.phase==="recover")row=current===3?11:7;
+    const img=sprites[a.kind];const col=((Math.round(-angle*4/Math.PI)%8)+8)%8;
+    if(img?.complete&&img.naturalWidth>0)g.drawImage(img,col*a.cell,row*a.cell,a.cell,a.cell,(w-span)/2,floorY-span*(current===1?.55:.68),span,span);
+  };
+}
+function rotate(value){angle+=value;stale=true;}
+tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(i));t.addEventListener("keydown",e=>{
+  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const j=(i+(e.key==="ArrowRight"?1:-1)+actors.length)%actors.length;
+  selectActor(j);tabs[j].focus();
+});});
+ids("zoom").onclick=()=>{zoom=!zoom;updateZoom();};
+ids("counter").onclick=()=>rotate(-.45);ids("clockwise").onclick=()=>rotate(.45);ids("action").onclick=()=>startAction();ids("secondary").onclick=()=>startAction(true);
+viewport.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotate(e.key==="ArrowLeft"?-.20:.20);}});
+viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;viewport.focus();viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
+viewport.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;rotate((drag.x-e.clientX)*.012);pitch=Math.min(.72,Math.max(.04,pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
+viewport.addEventListener("lostpointercapture",()=>{drag=null;});viewport.addEventListener("pointerup",()=>{drag=null;});
+new ResizeObserver(()=>{stale=true;}).observe(viewport);
+pref.addEventListener("change",()=>{stale=true;});
+selectActor(0);
+try{renderer=stage3D(await import("./vendor/three.module.min.js"));renderer.select(actors[current]);
+  ids("model").addEventListener("webglcontextlost",e=>{e.preventDefault();renderer=null;drawSprite=flatView();stale=true;},{once:true});
+}catch{drawSprite=flatView();}
+function frame(t){
+  requestAnimationFrame(frame);
+  if(document.hidden){lastTime=0;return;}
+  if(lastTime && t-lastTime<1000/36 && !stale) return;
+  const dt=lastTime?Math.min(.095,(t-lastTime)/1000):1/60;lastTime=t;
+  if(pref.matches&&!actionType&&!stale)return;
+  time+=dt;
+  const e=pose(dt),a=actors[current];
+  if(renderer)renderer.render(a,e,dt);else drawSprite?.(a,e);
+  stale=false;
+}
+requestAnimationFrame(frame);

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101a20">
+  <meta name="description" content="리벳과 용광로 투기장의 괴물들을 가까이서 돌려보는 3D 작업장">
+  <title>무기공의 작업장 · 잔불의 성채</title>
+  <link rel="stylesheet" href="./workshop.css">
+</head>
+<body>
+  <main class="workshop">
+    <header class="masthead">
+      <a href="./" class="back"><span aria-hidden="true">←</span> 게임으로</a>
+      <span class="brand" lang="en">ASHEN KEEP</span>
+    </header>
+    <div class="page-title"><div><p>용광로 투기장</p><h1>무기공의 작업장</h1></div><span class="catalogue">인물과 괴물</span></div>
+    <div class="workbench">
+      <section class="viewer" aria-label="모형 감상">
+        <div id="viewport" tabindex="0" role="group" aria-label="모형 보기. 드래그하거나 왼쪽과 오른쪽 방향키로 회전할 수 있습니다">
+          <canvas id="model"></canvas>
+          <span class="view-tag" id="mode">3D 모형</span>
+        </div>
+        <div class="orbit">
+          <button id="zoom" class="zoom" aria-pressed="false">손잡이 확대</button>
+          <button id="counter" aria-label="모형을 왼쪽으로 회전">↶</button>
+          <span>드래그로 회전</span>
+          <button id="clockwise" aria-label="모형을 오른쪽으로 회전">↷</button>
+        </div>
+      </section>
+      <section class="entry" aria-live="polite">
+        <div class="category" id="category">성채 무기공</div>
+        <h2 id="name">리벳</h2>
+        <p class="summary" id="summary"></p>
+        <dl><div><dt id="label1"></dt><dd id="value1"></dd></div><div><dt id="label2"></dt><dd id="value2"></dd></div></dl>
+        <div class="demo-controls">
+          <button id="action" class="primary">무기 바꾸기</button>
+          <button id="secondary"></button>
+        </div>
+        <p id="status" class="status" aria-live="off"></p>
+      </section>
+    </div>
+    <nav class="roster" aria-label="전시 대상 선택">
+      <button data-i="0" aria-pressed="true"><i></i><span><small>무기공</small><strong>리벳</strong></span></button>
+      <button data-i="1" aria-pressed="false"><i></i><span><small>추격형</small><strong>재갈퀴 사냥개</strong></span></button>
+      <button data-i="2" aria-pressed="false"><i></i><span><small>방어형</small><strong>철갑 파수꾼</strong></span></button>
+      <button data-i="3" aria-pressed="false"><i></i><span><small>우두머리</small><strong>용광로 짐승</strong></span></button>
+    </nav>
+  </main>
+  <script type="module" src="./workshop.js"></script>
+</body>
+</html>
