@@ -4,6 +4,7 @@ export const PREF_KEY = "aleph.t02.forge.settings.v1";
 
 const bools = ["sound","music","motion","shake","flash","light"];
 const levels = ["sfxVolume","musicVolume"];
+const unreadable = Symbol("unreadable");
 function read(key, warn) {
   try {
     const raw = localStorage.getItem(key);
@@ -12,8 +13,8 @@ function read(key, warn) {
     if (value?.schema !== 1) throw new TypeError("record schema");
     return value;
   } catch {
-    warn("저장값을 읽지 못해 기본값으로 열었습니다. 전투 기록은 CSV로 내보낼 수 있습니다.");
-    return null;
+    warn("저장값을 읽지 못했습니다. 현재 창에서 전투를 계속하고 기록을 CSV로 내보낼 수 있습니다.");
+    return unreadable;
   }
 }
 function write(key, data, warn) {
@@ -37,7 +38,7 @@ export function openSave(warn) {
     for (const key of ["shake","flash","motion"]) if (!(key in overrides)) settings[key]=!e.matches;
   });
   function parseRuns(store) {
-    if (!store) return [];
+    if (!store || store === unreadable) return [];
     if (!Array.isArray(store.runs)) { warn("기록 형식을 복구했습니다. 새 전투를 시작할 수 있습니다."); return []; }
     const valid=store.runs.filter(r => r && typeof r.id==="string" && ["victory","defeat"].includes(r.result) && typeof r.date==="string" && Number.isFinite(r.score) && Number.isFinite(r.elapsed) && Number.isFinite(r.kills));
     if (valid.length !== store.runs.length) warn("손상된 회차를 건너뛰고 읽을 수 있는 전투 기록을 복구했습니다.");
@@ -47,7 +48,9 @@ export function openSave(warn) {
   let pending=[];
   const combine = (a,b) => [...new Map([...a,...b].map(r=>[r.id,r])).values()].sort((x,y)=>y.date.localeCompare(x.date));
   window.addEventListener("storage", e => {
-    if (e.key===RECORD_KEY) runs=combine(pending,parseRuns(read(RECORD_KEY,warn)));
+    if (e.key !== RECORD_KEY) return;
+    const stored=read(RECORD_KEY,warn);
+    if (stored !== unreadable) runs=combine(pending,parseRuns(stored));
   });
   return {
     settings,
@@ -61,12 +64,14 @@ export function openSave(warn) {
     complete(record){
       if(runs.some(r=>r.id===record.id)) return;
       pending=[record,...pending];
-      runs=combine(pending,parseRuns(read(RECORD_KEY,warn)));
+      const stored=read(RECORD_KEY,warn);
+      runs=combine(pending,stored===unreadable ? runs : parseRuns(stored));
       if(write(RECORD_KEY,{runs},warn)) pending=[];
     },
     clear(){
+      if (!write(RECORD_KEY,{runs:[]},()=>warn("기록을 삭제하지 못했습니다. 현재 기록은 CSV로 내보낼 수 있습니다."))) return false;
       runs=[];pending=[];
-      return write(RECORD_KEY,{runs},warn);
+      return true;
     }
   };
 }

@@ -602,7 +602,7 @@ export function createScene(canvas, THREE) {
     if(w===width&&h===height&&scale===dpr) return false;
     width=w;height=h;dpr=scale;renderer.setPixelRatio(scale);renderer.setSize(w,h,false);
     const aspect=w/h;
-    const tanHalf=Math.max(Math.tan(37*Math.PI/360),.537/aspect);
+    const tanHalf=Math.max(Math.tan(37*Math.PI/360),.62/aspect);
     cam.fov=2*Math.atan(tanHalf)*180/Math.PI;cam.aspect=aspect;cam.updateProjectionMatrix();
     return true;
   }
@@ -737,7 +737,7 @@ export function createScene(canvas, THREE) {
     if((state==="title"&&lastState!=="title") || (active&&(game.elapsed||0)+.001<sinceReset))clearTransient();
     if(!active&&!fresh&&!changed)return;
     const t=clamp(Number(realDt)||0,0,.1), dt=active?t:0;
-    const reduced=settings.reduceMotion===true||settings.reducedMotion===true||settings.motion===false||settings.shake===false;
+    const reduced=settings.reduceMotion===true||settings.reducedMotion===true||settings.motion===false;
     const flashes=settings.flash!==false && settings.flashes!==false;
     if(active&&t>0){
       frameCost=.94*frameCost+.06*t;
@@ -750,7 +750,7 @@ export function createScene(canvas, THREE) {
     const smoothing=fresh?1:1-Math.exp(-dt*4.5);
     trackX+=(aimTrackX-trackX)*smoothing;trackZ+=(aimTrackZ-trackZ)*smoothing;
     cam.position.copy(base);cam.position.x+=trackX;cam.position.z+=trackZ;
-    if(!reduced && shake>.001){
+    if(!reduced && settings.shake!==false && shake>.001){
       cam.position.x+=Math.sin(clock*93)*shake*.50;
       cam.position.y+=Math.cos(clock*74)*shake*.32;
     }
