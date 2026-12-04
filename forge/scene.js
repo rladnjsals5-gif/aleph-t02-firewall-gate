@@ -800,6 +800,10 @@ export function createScene(canvas, THREE) {
       cam.position.y+=Math.cos(clock*74)*shake*.32;
     }
     cam.updateMatrixWorld(true);
+    const throne=game.wave>=4;
+    scene.background.setHex(throne?0x21192d:0x182a38);
+    scene.fog.color.setHex(throne?0x452d53:0x273948);
+    edgeLight.color.setHex(throne?0xc59dfb:0x83d6ef);
     foundry.update(reduced?0:clock,game.wave);
     for(const puff of steam){
       const u=((reduced?.7:clock*.19)+puff.index*.25+(puff.dir>0?.16:0))%1;
@@ -829,12 +833,12 @@ export function createScene(canvas, THREE) {
       keep.add(en.id);let item=mobs.get(en.id);
       if(!item||item.kind!==en.kind){
         if(item)item.model.dispose?.();
-        item={kind:en.kind,model:createMonster(THREE,en.kind)};
+        item={kind:en.kind,model:createMonster(THREE,en.kind,en.throne)};
         mobs.set(en.id,item);
       }
       const m=item.model;
       m.group.position.set(en.x,.016,en.z);m.group.rotation.y=en.angle||0;
-      m.group.scale.setScalar(en.kind==="hound"?1.12:en.kind==="guard"?1.06:1);
+      m.group.scale.setScalar(en.kind==="hound"?1.12:en.kind==="guard"?1.06:en.throne?1.20:1);
       m.update(en,dt,clock);painter.add(m.group);
       const r=en.kind==="boss"?1.58:en.kind==="guard"?.93:.68;
       add(blobs,0x111722,en.x,.040,en.z+.065,r*2.14,r*1.62,1,-Math.PI/2);

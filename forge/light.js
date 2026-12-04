@@ -283,6 +283,10 @@ export function createLight(canvas) {
     }
     ctx.restore();
     if(dd<1)return;
+    if(e.throne){
+      const at=project(e.x,e.z,3.58),w=s*.42;
+      poly(ctx,[[at.x-w,at.y],[at.x-w,at.y-w*.67],[at.x-w*.45,at.y-w*.31],[at.x,at.y-w],[at.x+w*.45,at.y-w*.31],[at.x+w,at.y-w*.67],[at.x+w,at.y]],"#edc468","#685320",1);
+    }
     if(kind==='boss' && e.exposure){
       const flank=e.exposure==='flank',direction=flank?-.58:.70;
       const at=project(e.x+Math.sin(e.angle)*direction,e.z+Math.cos(e.angle)*direction,flank?2.25:2.14);
@@ -389,6 +393,10 @@ export function createLight(canvas) {
     }
     shake=Math.max(0,shake-delta);
     ctx.drawImage(back,0,0);
+    if(game.wave>=4){
+      ctx.fillStyle="#793baa26";
+      ctx.fillRect(0,0,view.w,view.h);
+    }
     if(settings.motion!==false){
       for(let k=0;k<18;k++){
         const x=(k*4771.13)%view.w;

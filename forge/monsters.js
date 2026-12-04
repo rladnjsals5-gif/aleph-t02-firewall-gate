@@ -138,7 +138,7 @@ function guardRig(group, {pivot, part}) {
   return {body, head, arms, legs};
 }
 
-function bossRig(THREE, group, {pivot, part}) {
+function bossRig(THREE, group, {pivot, part}, throne = false) {
   const body = pivot(group, 0, 1.52, 0);
   const glow = new THREE.MeshStandardMaterial({
     color: 0xffb745, emissive: 0xff580a, emissiveIntensity: 2.8, roughness: 0.52,
@@ -177,6 +177,13 @@ function bossRig(THREE, group, {pivot, part}) {
       [0, 0, side * 0.26]);
     part(head, "cone", "rust", [side * 0.43, 0.30, -0.04], [0.20, 0.93, 0.19],
       [-0.52, 0, -side * 0.50]);
+  }
+  if(throne){
+    part(head,"box","brass",[0,.34,.10],[.90,.16,.54]);
+    for(const i of [-1,0,1]){
+      part(head,"cone","brass",[i*.26,.58,.12],[.20,i===0?.62:.42,.20]);
+    }
+    part(head,"sphere","guardGlow",[0,.41,.41],[.13,.17,.08]);
   }
   const arms = [];
   const legs = [];
@@ -311,13 +318,13 @@ function poseBiped(rig, pose, time, hpFraction, exposure) {
   }
 }
 
-export function createMonster(THREE, kind) {
+export function createMonster(THREE, kind, throne = false) {
   const group = new THREE.Group();
   const model = new THREE.Group();
   group.add(model);
   const builder = makeBuilder(THREE);
   const rig = kind === "hound" ? houndRig(model, builder)
-    : kind === "boss" ? bossRig(THREE, model, builder)
+    : kind === "boss" ? bossRig(THREE, model, builder, throne)
       : guardRig(model, builder);
   let lastPhase;
   let age = 0;

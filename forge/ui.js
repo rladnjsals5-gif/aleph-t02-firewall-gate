@@ -11,11 +11,11 @@ const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
   upgrade: ["장비 강화", "레벨업 · 강화 선택", "현재 효과와 강화 후 효과를 비교하고 하나를 고르세요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
-  victory: ["투기장 돌파", "용광로가 잠잠해졌다", "리벳이 용광로 짐승을 쓰러뜨렸습니다."],
-  defeat: ["전투 종료", "용광로에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
+  victory: ["투기장 돌파", "기계 왕좌가 무너졌다", "리벳이 기계왕을 쓰러뜨리고 두 구역을 돌파했습니다."],
+  defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
-const zones = ["소각로 입구", "폐열 회랑", "용광로 심장"];
+
 
 const bossPhases = {
   windup: "공격 준비", charge: "돌진", attack: "공격 중", recover: "냉각 중",
@@ -25,6 +25,7 @@ const growthById = new Map(growth.map(item => [item.id, item]));
 const bossTells = {
   slam: "내려찍기 · 경고 원 밖으로",
   charge: "돌진 · 경고선 옆으로",
+  sweep: "부채꼴 공격 · 옆으로 피한 뒤 반격",
   summon: "소환 · 모여드는 적을 범위 공격",
 };
 const bossExposures = { core: "가슴 핵 개방 · 집중 사격", flank: "측면 노출 · 옆이나 뒤를 사격" };
@@ -199,7 +200,10 @@ export function createUI(actions) {
     visible(byId("result-stats"), isResult);
     visible(fields["result-build"], isResult);
     if (name === "shop") {
-      stateActions.append(makeButton("shop-leave", "다음 웨이브 · 3", "primary"));
+      stateActions.append(makeButton("shop-growth","강화 보기 · G"), makeButton("shop-leave", "다음 웨이브 · 3", "primary"));
+    }
+    if (name === "upgrade") {
+      stateActions.append(makeButton("growth-back","나중에 선택 · Esc"));
     }
     if (name === "paused") {
       stateActions.append(makeButton("resume", "계속하기", "primary"), makeButton("menu", "처음으로"));
@@ -376,12 +380,16 @@ export function createUI(actions) {
       latest && (growthEffects[lastUpgrade]?.(latestRank) ?? `${latest.name} ${latestRank}단계`),
       tuning && `튜닝 사격 +${tuning}%`,
     ].filter(Boolean).join(" · "));
-    const total = game.totalWaves ?? 3;
+    const total = game.campaign?.length ?? 5;
     const wave = Math.max(1, Number(game.wave) || 1);
     const group = Math.min(5, Math.max(1, Number(game.group ?? 0) + 1));
-    const groupLabel = wave < total ? ` · 교전 ${group}/5` : " · 보스";
-    nodeText(fields["wave-label"], `웨이브 ${wave}/${total}${groupLabel}`);
-    nodeText(fields["battle-zone"], zones[wave - 1] ?? zones[zones.length - 1]);
+    const stage = game.campaign?.[wave-1];
+    const groupLabel = stage?.boss ? " · 보스" : ` · 교전 ${group}/${stage?.groups ?? 5}`;
+    nodeText(fields["wave-label"], `구역 ${stage?.area ?? 1}/2 · 웨이브 ${wave}/${total}${groupLabel}`);
+    nodeText(fields["battle-zone"], stage?.name ?? "소각로 입구");
+    const pending = byId("growth-pending");
+    visible(pending, Boolean(game.pendingLevels));
+    nodeText(pending, `강화 ${game.pendingLevels ?? 0}회 대기`);
     const dashCooldown = player.dashCooldown ?? player.dashCd ?? 0;
     const switchCooldown = player.switchCooldown ?? player.swapT ?? player.swapCd ?? player.switchCd ?? 0;
     nodeText(fields["dash-label"], dashCooldown > 0 ? `${dashCooldown.toFixed(1)}초` : "회피");
@@ -403,7 +411,18 @@ export function createUI(actions) {
     visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
     if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
 
-    if (name === "shop") setShop(game);
+    if (name === "shop") {
+      visible(shopPanel, !game.checkpoint);
+      nodeText(fields["state-kicker"], game.checkpoint ? "첫 교전 정리" : wave === 3 ? "1구역 돌파" : "웨이브 완료");
+      nodeText(stateTitle, game.checkpoint ? "안전 구간" : "정비소");
+      nodeText(fields["state-copy"], game.checkpoint ? "강화를 선택하거나 다음 교전으로 넘어가세요." : captions.shop[2]);
+      const grow = stateActions.querySelector('[data-action="shop-growth"]');
+      grow.disabled = !game.pendingLevels;
+      nodeText(grow, game.pendingLevels ? `강화 ${game.pendingLevels}회 · G` : "사용할 강화 없음");
+      nodeText(stateActions.querySelector('[data-action="shop-leave"]'),
+        game.checkpoint ? "다음 교전 · 3" : wave === 3 ? "2구역 진입 · 3" : "다음 웨이브 · 3");
+      if (!game.checkpoint) setShop(game);
+    }
     if (name === "upgrade") setChoices(game.choices ?? game.upgrades ?? []);
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -468,6 +487,8 @@ export function createUI(actions) {
       case "menu": actions.menu?.(); break;
       case "choose": actions.choose?.(Number(button.dataset.index)); break;
       case "shop-buy": actions.buy?.(button.dataset.product); break;
+      case "shop-growth": actions.openGrowth?.(); break;
+      case "growth-back": actions.closeGrowth?.(); break;
       case "shop-leave": actions.leaveShop?.(); break;
       case "touch-swap": actions.swap?.(); focusArena(); break;
       case "skill": actions.skill?.(); focusArena(); break;

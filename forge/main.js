@@ -17,7 +17,7 @@ const procMessages={
   recovery: "체력 회복",
 };
 const seenProcs=new Set();
-const enemiesKo={hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"용광로 짐승"};
+const enemiesKo={hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"보스"};
 
 let ui, notice="", game=new ForgeGame(), activeView, viewKind="", webView, lightView, lightCanvas;
 let viewRequest=0, loading=false, contextLost=false, finished=false, runId="", lastHit="";
@@ -52,19 +52,19 @@ function processEvents(events) {
       announce(e.kind==="flank"?"측면 장갑 노출 · 옆이나 뒤를 노리세요":"가슴 핵 개방 · 조준을 유지하세요",2);
     }
     if(e.type==="hit")lastMark=game.elapsed;
-    if(e.type==="playerHit") lastHit=enemiesKo[e.kind]??"용광로의 열기";
+    if(e.type==="playerHit") lastHit=(e.kind==="boss" ? game.campaign[game.wave-1]?.boss : enemiesKo[e.kind])??"성채의 열기";
     if(e.type==="wave") {
-      const hints={1:"재갈퀴 사냥개가 접근합니다. 마우스로 겨누고 좌클릭을 길게 누르세요.",2:"철갑 파수꾼은 공격 직후 방패를 내립니다.",3:"용광로 짐승 등장 · 가슴 장갑이 열릴 때 집중 공격하세요."};
+      const hints={1:"재갈퀴 사냥개가 접근합니다. 마우스로 겨누고 좌클릭을 길게 누르세요.",2:"철갑 파수꾼은 공격 직후 방패를 내립니다.",3:"중간 보스 · 용광로 짐승의 가슴 장갑이 열릴 때 공격하세요.",4:"기계 왕좌 진입 · 정면 파수꾼과 양옆에서 달려드는 사냥개를 조심하세요.",5:"기계왕 등장 · 정면 방패를 피해 측면을 노리고 지원병을 정리하세요."};
       announce(hints[e.wave],e.wave===1?4.5:3.5);
     } else if(e.type==="group" && e.wave===1 && e.group===2) {
       announce("무리가 몰려옵니다. Q로 대포를 꺼내 보세요.",3);
     } else if(e.type==="enrage") announce("과열 · 용광로 짐승의 공격이 빨라집니다.",2.6);
-    else if(e.type==="level") announce("레벨 상승 · 최대 체력이 늘어났습니다.",1.6);
+    else if(e.type==="level") announce("레벨 상승 · 안전 구간에서 강화할 수 있습니다.",1.6);
   }
   if(firstProcs.length) announce(firstProcs.join(" / "),firstProcs.length > 1 ? 3 : 2);
   if(!finished && (game.state==="victory"||game.state==="defeat")) {
     finished=true;
-    game.reason=game.state==="victory"?"용광로 짐승 처치":(lastHit||"몬스터")+"의 공격으로 체력 소진";
+    game.reason=game.state==="victory"?"기계왕 처치":(lastHit||"몬스터")+"의 공격으로 체력 소진";
     game.score=getScore();
     storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:"기본",
       result:game.state,reason:game.reason,elapsed:Math.round(game.elapsed*10)/10,level:game.p.level??game.upgrades.length+1,
@@ -156,6 +156,8 @@ function refreshGraphics(){
 }
 ui=createUI({
   start,pause,resume,menu,choose,buy,leaveShop,
+  openGrowth(){if(game.openGrowth()) updateAfterChoice();},
+  closeGrowth(){if(game.closeGrowth()) updateAfterChoice();},
   swap(){if(game.state==="playing")swapRequest=true;},
   skill(){if(game.state==="playing")skillRequest=true;},
   dash(){if(game.state==="playing")dashRequest=true;},
@@ -177,6 +179,12 @@ window.addEventListener("keydown",e=>{
   const node=e.target;
   const button=node.closest?.("button, input, select, a");
   if(button && (e.code==="Space"||e.code==="Enter")) return;
+  if(game.state==="shop" && e.code==="KeyG"){
+    e.preventDefault();if(!e.repeat && game.openGrowth()) updateAfterChoice();return;
+  }
+  if(game.state==="upgrade" && e.code==="Escape"){
+    e.preventDefault();if(!e.repeat && game.closeGrowth()) updateAfterChoice();return;
+  }
   if((game.state==="upgrade" || game.state==="shop") && /^(Digit|Numpad)[1-3]$/.test(e.code)){
     e.preventDefault();
     if(e.repeat) return;
