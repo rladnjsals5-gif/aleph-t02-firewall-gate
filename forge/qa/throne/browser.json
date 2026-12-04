@@ -1,0 +1,29 @@
+[
+  {
+    "width": 1366,
+    "height": 768,
+    "light": false,
+    "renderer": "3d",
+    "layout": 0,
+    "errors": [],
+    "success": true
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "light": false,
+    "renderer": "3d",
+    "layout": 0,
+    "errors": [],
+    "success": true
+  },
+  {
+    "width": 1366,
+    "height": 768,
+    "light": true,
+    "renderer": "light",
+    "layout": 0,
+    "errors": [],
+    "success": true
+  }
+]

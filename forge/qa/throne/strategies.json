@@ -1,0 +1,2648 @@
+{
+  "method": "60 Hz deterministic auto-play using distinct steering, targeting, weapon and upgrade rules. Ten shared seeds, fixed base hound damage 10. This is not a human playtest.",
+  "sha256": "b18bf01698befb49530e6580d044c87fddb301ca156f2ea55ddcb9c48c70ba1f",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "stationaryMethod": "Nearest-enemy auto-aim without movement, dash, skill or weapon swap; upgrades and shop decisions remain enabled.",
+  "stationary": {
+    "summary": {
+      "runs": 10,
+      "win": 4,
+      "defeat": 6,
+      "limit": 0,
+      "activeSeconds": 72.75,
+      "endingHp": 23.7,
+      "score": 10169,
+      "damageReceived": 252.7,
+      "houndHits": 0.5,
+      "coreMiniDamage": 149.8,
+      "coreCannonDamage": 0,
+      "flankDamage": 0,
+      "summonedKills": 2.1,
+      "summonBatchesCleared": 7,
+      "meanSummonClearSeconds": 1.27,
+      "flankOpportunities": 0.7,
+      "absorbed": 10,
+      "recovered": 14
+    },
+    "furthestWave": 5,
+    "rows": [
+      {
+        "seed": 1,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "양면 매복",
+        "result": "victory",
+        "endingCause": "boss",
+        "elapsed": 81.867,
+        "bossSeconds": 13.117,
+        "hp": 9,
+        "score": 11900,
+        "goldSpent": 120,
+        "kills": 79,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "pierce",
+          "cool",
+          "bullet",
+          "bullet",
+          "pierce",
+          "shield",
+          "spin",
+          "crit",
+          "dash",
+          "spin",
+          "spin",
+          "cool"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 27,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 263,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 264,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.5333333333332462
+        ],
+        "flankOpenings": 1,
+        "absorbed": 0,
+        "recovered": 0
+      },
+      {
+        "seed": 2,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "방패 호위",
+        "result": "victory",
+        "endingCause": "boss",
+        "elapsed": 65.75,
+        "bossSeconds": 11.517,
+        "hp": 90,
+        "score": 12057,
+        "goldSpent": 72,
+        "kills": 80,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "pierce",
+          "bullet",
+          "volt",
+          "spin",
+          "spin",
+          "shield",
+          "bullet",
+          "step",
+          "volt",
+          "dash",
+          "armor",
+          "pierce"
+        ],
+        "buys": {
+          "repair": 0,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 115,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 96,
+        "houndHits": 1,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.2833333333332604
+        ],
+        "flankOpenings": 1,
+        "absorbed": 0,
+        "recovered": 0
+      },
+      {
+        "seed": 3,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "군집 진입",
+        "result": "defeat",
+        "endingCause": "boss",
+        "elapsed": 75.767,
+        "bossSeconds": 12.683,
+        "hp": 0,
+        "score": 10006,
+        "goldSpent": 120,
+        "kills": 84,
+        "swaps": 0,
+        "upgrades": [
+          "spin",
+          "spin",
+          "spin",
+          "pierce",
+          "pierce",
+          "crit",
+          "volt",
+          "shield",
+          "crit",
+          "repair",
+          "armor",
+          "crit",
+          "volt"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 46,
+          "chain": 0,
+          "shield": 2,
+          "recovery": 4
+        },
+        "damageReceived": 314,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 98,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.2333333333332632
+        ],
+        "flankOpenings": 1,
+        "absorbed": 40,
+        "recovered": 60
+      },
+      {
+        "seed": 4,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "양면 매복",
+        "result": "victory",
+        "endingCause": "boss",
+        "elapsed": 78.633,
+        "bossSeconds": 12.317,
+        "hp": 100,
+        "score": 11910,
+        "goldSpent": 120,
+        "kills": 79,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "life",
+          "shell",
+          "bullet",
+          "cool",
+          "crit",
+          "bullet",
+          "spin",
+          "spin",
+          "pierce",
+          "spin",
+          "volt",
+          "pierce"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 23,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 188,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 122,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.4666666666665833
+        ],
+        "flankOpenings": 1,
+        "absorbed": 0,
+        "recovered": 0
+      },
+      {
+        "seed": 5,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 4,
+        "formation": "방패 호위",
+        "result": "defeat",
+        "endingCause": "guard",
+        "elapsed": 57.867,
+        "bossSeconds": null,
+        "hp": 0,
+        "score": 7822,
+        "goldSpent": 96,
+        "kills": 67,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "pierce",
+          "step",
+          "dash",
+          "cool",
+          "pierce",
+          "volt",
+          "volt",
+          "life"
+        ],
+        "buys": {
+          "repair": 1,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 124,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 270,
+        "houndHits": 4,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 326,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonClearSeconds": [],
+        "flankOpenings": 0,
+        "absorbed": 0,
+        "recovered": 0
+      },
+      {
+        "seed": 6,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "군집 진입",
+        "result": "defeat",
+        "endingCause": "boss",
+        "elapsed": 79.6,
+        "bossSeconds": 12.683,
+        "hp": 0,
+        "score": 10006,
+        "goldSpent": 120,
+        "kills": 84,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "bullet",
+          "life",
+          "shield",
+          "spin",
+          "spin",
+          "crit",
+          "pierce",
+          "spin",
+          "pierce",
+          "shell",
+          "volt",
+          "crit"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 22,
+          "chain": 0,
+          "shield": 2,
+          "recovery": 0
+        },
+        "damageReceived": 322,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 74,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.2333333333332632
+        ],
+        "flankOpenings": 1,
+        "absorbed": 40,
+        "recovered": 0
+      },
+      {
+        "seed": 7,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "양면 매복",
+        "result": "defeat",
+        "endingCause": "boss",
+        "elapsed": 80.6,
+        "bossSeconds": 12.683,
+        "hp": 0,
+        "score": 9466,
+        "goldSpent": 120,
+        "kills": 78,
+        "swaps": 0,
+        "upgrades": [
+          "spin",
+          "armor",
+          "chain",
+          "recycle",
+          "bullet",
+          "pierce",
+          "spin",
+          "dash",
+          "bullet",
+          "spin",
+          "chain",
+          "crit",
+          "bullet"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 17,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 10
+        },
+        "damageReceived": 357,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 210,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.0999999999999375
+        ],
+        "flankOpenings": 1,
+        "absorbed": 0,
+        "recovered": 80
+      },
+      {
+        "seed": 8,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 4,
+        "formation": "방패 호위",
+        "result": "defeat",
+        "endingCause": "guard",
+        "elapsed": 67.183,
+        "bossSeconds": null,
+        "hp": 0,
+        "score": 8470,
+        "goldSpent": 96,
+        "kills": 74,
+        "swaps": 0,
+        "upgrades": [
+          "bullet",
+          "cool",
+          "spin",
+          "bullet",
+          "crit",
+          "pierce",
+          "chain",
+          "shield",
+          "pierce"
+        ],
+        "buys": {
+          "repair": 1,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 0,
+          "chain": 0,
+          "shield": 1,
+          "recovery": 0
+        },
+        "damageReceived": 250,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 257,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonClearSeconds": [],
+        "flankOpenings": 0,
+        "absorbed": 20,
+        "recovered": 0
+      },
+      {
+        "seed": 9,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 5,
+        "formation": "군집 진입",
+        "result": "victory",
+        "endingCause": "boss",
+        "elapsed": 79.683,
+        "bossSeconds": 13,
+        "hp": 38,
+        "score": 12447,
+        "goldSpent": 120,
+        "kills": 85,
+        "swaps": 0,
+        "upgrades": [
+          "crit",
+          "pierce",
+          "pierce",
+          "bullet",
+          "spin",
+          "spin",
+          "crit",
+          "crit",
+          "spin",
+          "bullet",
+          "cool",
+          "bullet",
+          "shell"
+        ],
+        "buys": {
+          "repair": 2,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 42,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 230,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 65,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 3,
+          "cannon": 0
+        },
+        "summonClearSeconds": [
+          1.0499999999999403
+        ],
+        "flankOpenings": 1,
+        "absorbed": 0,
+        "recovered": 0
+      },
+      {
+        "seed": 10,
+        "build": "stationary",
+        "houndDamage": 10,
+        "lastWave": 4,
+        "formation": "양면 매복",
+        "result": "defeat",
+        "endingCause": "guard",
+        "elapsed": 60.583,
+        "bossSeconds": null,
+        "hp": 0,
+        "score": 7606,
+        "goldSpent": 96,
+        "kills": 65,
+        "swaps": 0,
+        "upgrades": [
+          "pierce",
+          "spin",
+          "crit",
+          "chain",
+          "spin",
+          "crit",
+          "pierce",
+          "volt",
+          "cool"
+        ],
+        "buys": {
+          "repair": 1,
+          "tune": 2
+        },
+        "procs": {
+          "pierce": 3,
+          "chain": 0,
+          "shield": 0,
+          "recovery": 0
+        },
+        "damageReceived": 237,
+        "houndHits": 0,
+        "dashRequests": 0,
+        "skillRequests": 0,
+        "coreDamage": {
+          "mini": 82,
+          "cannon": 0
+        },
+        "flankDamage": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonedKills": {
+          "mini": 0,
+          "cannon": 0
+        },
+        "summonClearSeconds": [],
+        "flankOpenings": 0,
+        "absorbed": 0,
+        "recovered": 0
+      }
+    ]
+  },
+  "totals": {
+    "mini": {
+      "runs": 10,
+      "win": 10,
+      "defeat": 0,
+      "limit": 0,
+      "activeSeconds": 83.12,
+      "endingHp": 173.4,
+      "score": 12128.9,
+      "damageReceived": 20.1,
+      "houndHits": 0.3,
+      "coreMiniDamage": 928.8,
+      "coreCannonDamage": 0,
+      "flankDamage": 22.7,
+      "summonedKills": 3.4,
+      "summonBatchesCleared": 11,
+      "meanSummonClearSeconds": 1.78,
+      "flankOpportunities": 1.2,
+      "absorbed": 0,
+      "recovered": 0.8
+    },
+    "cannon": {
+      "runs": 10,
+      "win": 10,
+      "defeat": 0,
+      "limit": 0,
+      "activeSeconds": 98.5,
+      "endingHp": 150.4,
+      "score": 12656.9,
+      "damageReceived": 51.2,
+      "houndHits": 0,
+      "coreMiniDamage": 0,
+      "coreCannonDamage": 656.1,
+      "flankDamage": 186.8,
+      "summonedKills": 9.1,
+      "summonBatchesCleared": 27,
+      "meanSummonClearSeconds": 2.03,
+      "flankOpportunities": 2.7,
+      "absorbed": 0,
+      "recovered": 4.4
+    },
+    "survival": {
+      "runs": 10,
+      "win": 10,
+      "defeat": 0,
+      "limit": 0,
+      "activeSeconds": 110.15,
+      "endingHp": 166.2,
+      "score": 12629.8,
+      "damageReceived": 137.3,
+      "houndHits": 2.3,
+      "coreMiniDamage": 954.8,
+      "coreCannonDamage": 0,
+      "flankDamage": 496.6,
+      "summonedKills": 9.5,
+      "summonBatchesCleared": 28,
+      "meanSummonClearSeconds": 3.57,
+      "flankOpportunities": 4.3,
+      "absorbed": 0,
+      "recovered": 75.8
+    }
+  },
+  "rows": [
+    {
+      "seed": 1,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 84.333,
+      "bossSeconds": 12.817,
+      "hp": 176,
+      "score": 11893,
+      "goldSpent": 72,
+      "kills": 79,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "pierce",
+        "cool",
+        "bullet",
+        "bullet",
+        "pierce",
+        "shield",
+        "spin",
+        "crit",
+        "spin",
+        "volt",
+        "recycle",
+        "crit"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 41,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 10,
+      "houndHits": 1,
+      "dashRequests": 10,
+      "skillRequests": 7,
+      "coreDamage": {
+        "mini": 796,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        0.7999999999999545
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 2,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 78.133,
+      "bossSeconds": 12.883,
+      "hp": 176,
+      "score": 12020,
+      "goldSpent": 72,
+      "kills": 80,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "pierce",
+        "bullet",
+        "volt",
+        "spin",
+        "spin",
+        "shield",
+        "bullet",
+        "step",
+        "volt",
+        "dash",
+        "armor",
+        "pierce"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 50,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 5,
+      "skillRequests": 8,
+      "coreDamage": {
+        "mini": 628,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.5666666666665776
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 3,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 68.433,
+      "bossSeconds": 12.5,
+      "hp": 176,
+      "score": 12481,
+      "goldSpent": 72,
+      "kills": 85,
+      "swaps": 0,
+      "upgrades": [
+        "spin",
+        "spin",
+        "spin",
+        "pierce",
+        "pierce",
+        "crit",
+        "volt",
+        "shield",
+        "crit",
+        "bullet",
+        "bullet",
+        "bullet",
+        "shell"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 76,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 6,
+      "skillRequests": 1,
+      "coreDamage": {
+        "mini": 752,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.3833333333332547
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 4,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 86.933,
+      "bossSeconds": 13.517,
+      "hp": 196,
+      "score": 11885,
+      "goldSpent": 96,
+      "kills": 79,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "life",
+        "shell",
+        "bullet",
+        "cool",
+        "crit",
+        "bullet",
+        "spin",
+        "shell",
+        "pierce",
+        "pierce",
+        "volt",
+        "volt"
+      ],
+      "buys": {
+        "repair": 1,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 3,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 20,
+      "houndHits": 2,
+      "dashRequests": 10,
+      "skillRequests": 17,
+      "coreDamage": {
+        "mini": 827,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.366666666666589
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 5,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 93.6,
+      "bossSeconds": 13.517,
+      "hp": 154,
+      "score": 11973,
+      "goldSpent": 120,
+      "kills": 80,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "pierce",
+        "step",
+        "dash",
+        "cool",
+        "pierce",
+        "volt",
+        "volt",
+        "life",
+        "bullet",
+        "chain",
+        "crit",
+        "spin"
+      ],
+      "buys": {
+        "repair": 2,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 50,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 95,
+      "houndHits": 0,
+      "dashRequests": 12,
+      "skillRequests": 22,
+      "coreDamage": {
+        "mini": 1297,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.6999999999999034
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 6,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 80.7,
+      "bossSeconds": 12.567,
+      "hp": 196,
+      "score": 12444,
+      "goldSpent": 72,
+      "kills": 85,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "bullet",
+        "life",
+        "shield",
+        "spin",
+        "spin",
+        "crit",
+        "pierce",
+        "spin",
+        "crit",
+        "pierce",
+        "crit",
+        "bullet"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 32,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 7,
+      "skillRequests": 7,
+      "coreDamage": {
+        "mini": 834,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.6999999999999034
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 7,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 84.95,
+      "bossSeconds": 13.583,
+      "hp": 138,
+      "score": 11891,
+      "goldSpent": 72,
+      "kills": 79,
+      "swaps": 0,
+      "upgrades": [
+        "spin",
+        "armor",
+        "chain",
+        "recycle",
+        "bullet",
+        "pierce",
+        "spin",
+        "dash",
+        "bullet",
+        "spin",
+        "chain",
+        "crit",
+        "bullet"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 25,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 38,
+      "houndHits": 0,
+      "dashRequests": 7,
+      "skillRequests": 17,
+      "coreDamage": {
+        "mini": 1050,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.4166666666665861
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 8,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 85.967,
+      "bossSeconds": 13.7,
+      "hp": 176,
+      "score": 11996,
+      "goldSpent": 72,
+      "kills": 80,
+      "swaps": 0,
+      "upgrades": [
+        "bullet",
+        "cool",
+        "spin",
+        "bullet",
+        "crit",
+        "pierce",
+        "chain",
+        "shield",
+        "spin",
+        "spin",
+        "shell",
+        "recycle",
+        "cool"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 35,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 7,
+      "skillRequests": 14,
+      "coreDamage": {
+        "mini": 1181,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.899999999999892
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 9,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 91.1,
+      "bossSeconds": 20.617,
+      "hp": 170,
+      "score": 12791,
+      "goldSpent": 72,
+      "kills": 89,
+      "swaps": 0,
+      "upgrades": [
+        "crit",
+        "pierce",
+        "pierce",
+        "cool",
+        "armor",
+        "life",
+        "volt",
+        "spin",
+        "recycle",
+        "crit",
+        "crit",
+        "step",
+        "step"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 119,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 1
+      },
+      "damageReceived": 38,
+      "houndHits": 0,
+      "dashRequests": 10,
+      "skillRequests": 25,
+      "coreDamage": {
+        "mini": 1078,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 227,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 7,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.5666666666665776,
+        4.666666666666401
+      ],
+      "flankOpenings": 3,
+      "absorbed": 0,
+      "recovered": 8
+    },
+    {
+      "seed": 10,
+      "build": "mini",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 77.033,
+      "bossSeconds": 12.65,
+      "hp": 176,
+      "score": 11915,
+      "goldSpent": 72,
+      "kills": 79,
+      "swaps": 0,
+      "upgrades": [
+        "pierce",
+        "spin",
+        "crit",
+        "pierce",
+        "volt",
+        "spin",
+        "shield",
+        "bullet",
+        "volt",
+        "crit",
+        "spin",
+        "crit",
+        "bullet"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 30,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 6,
+      "skillRequests": 5,
+      "coreDamage": {
+        "mini": 845,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 0
+      },
+      "summonClearSeconds": [
+        1.5333333333332462
+      ],
+      "flankOpenings": 1,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 1,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 106.267,
+      "bossSeconds": 22.733,
+      "hp": 196,
+      "score": 12205,
+      "goldSpent": 72,
+      "kills": 83,
+      "swaps": 1,
+      "upgrades": [
+        "shell",
+        "shell",
+        "cool",
+        "bullet",
+        "bullet",
+        "volt",
+        "repair",
+        "bullet",
+        "cool",
+        "volt",
+        "shield",
+        "chain",
+        "life"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 12,
+      "skillRequests": 10,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 711
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 436
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 7
+      },
+      "summonClearSeconds": [
+        1.599999999999909,
+        3.6999999999997897
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 2,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 92.383,
+      "bossSeconds": 21.583,
+      "hp": 180,
+      "score": 12355,
+      "goldSpent": 72,
+      "kills": 84,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "pierce",
+        "bullet",
+        "armor",
+        "bullet",
+        "crit",
+        "recycle",
+        "cool",
+        "chain",
+        "crit",
+        "pierce",
+        "crit",
+        "cool"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 21,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 12,
+      "skillRequests": 9,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 723
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 218
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 7
+      },
+      "summonClearSeconds": [
+        2.2333333333332064,
+        3.1166666666664895
+      ],
+      "flankOpenings": 3,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 3,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 96.983,
+      "bossSeconds": 20.933,
+      "hp": 206,
+      "score": 13193,
+      "goldSpent": 72,
+      "kills": 92,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "crit",
+        "cool",
+        "life",
+        "bullet",
+        "recycle",
+        "bullet",
+        "dash",
+        "cool",
+        "crit",
+        "pierce",
+        "life",
+        "repair",
+        "shell"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 3
+      },
+      "damageReceived": 42,
+      "houndHits": 0,
+      "dashRequests": 13,
+      "skillRequests": 7,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 676
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.09999999999999432,
+        1.5833333333332433,
+        3.099999999999824
+      ],
+      "flankOpenings": 2,
+      "absorbed": 0,
+      "recovered": 28
+    },
+    {
+      "seed": 4,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 107.8,
+      "bossSeconds": 23.267,
+      "hp": 236,
+      "score": 12201,
+      "goldSpent": 72,
+      "kills": 83,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "life",
+        "shell",
+        "bullet",
+        "cool",
+        "shell",
+        "bullet",
+        "life",
+        "life",
+        "chain",
+        "repair",
+        "crit",
+        "cool"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 0,
+      "houndHits": 0,
+      "dashRequests": 12,
+      "skillRequests": 8,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 542
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 327
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 7
+      },
+      "summonClearSeconds": [
+        1.599999999999909,
+        3.0499999999998266
+      ],
+      "flankOpenings": 3,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 5,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 93.65,
+      "bossSeconds": 21.083,
+      "hp": 154,
+      "score": 12621,
+      "goldSpent": 72,
+      "kills": 87,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "bullet",
+        "step",
+        "chain",
+        "cool",
+        "crit",
+        "shell",
+        "volt",
+        "chain",
+        "bullet",
+        "recycle",
+        "pierce",
+        "shell"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 16,
+        "shield": 0,
+        "recovery": 2
+      },
+      "damageReceived": 42,
+      "houndHits": 0,
+      "dashRequests": 10,
+      "skillRequests": 9,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 567
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 298
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.3333333333333144,
+        1.5666666666665776,
+        3.016666666666495
+      ],
+      "flankOpenings": 3,
+      "absorbed": 0,
+      "recovered": 16
+    },
+    {
+      "seed": 6,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 100.617,
+      "bossSeconds": 22.9,
+      "hp": 108,
+      "score": 13182,
+      "goldSpent": 72,
+      "kills": 92,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "bullet",
+        "cool",
+        "shield",
+        "chain",
+        "armor",
+        "shell",
+        "pierce",
+        "spin",
+        "dash",
+        "shell",
+        "chain",
+        "crit",
+        "armor"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 13,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 72,
+      "houndHits": 0,
+      "dashRequests": 14,
+      "skillRequests": 10,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 838
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.48333333333330586,
+        1.6499999999999062,
+        3.799999999999784
+      ],
+      "flankOpenings": 2,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 7,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 102.267,
+      "bossSeconds": 23.433,
+      "hp": 162,
+      "score": 12487,
+      "goldSpent": 72,
+      "kills": 86,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "armor",
+        "chain",
+        "shell",
+        "shell",
+        "chain",
+        "bullet",
+        "step",
+        "bullet",
+        "cool",
+        "step",
+        "life",
+        "pierce"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 15,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 38,
+      "houndHits": 0,
+      "dashRequests": 12,
+      "skillRequests": 6,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 736
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.48333333333330586,
+        1.5666666666665776,
+        3.3999999999998067
+      ],
+      "flankOpenings": 2,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 8,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 97.633,
+      "bossSeconds": 20.683,
+      "hp": 42,
+      "score": 12609,
+      "goldSpent": 72,
+      "kills": 87,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "cool",
+        "spin",
+        "bullet",
+        "crit",
+        "bullet",
+        "chain",
+        "chain",
+        "crit",
+        "spin",
+        "cool",
+        "shell",
+        "shield"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 16,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 138,
+      "houndHits": 0,
+      "dashRequests": 11,
+      "skillRequests": 7,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 594
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 109
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.4999999999999716,
+        1.6999999999999034,
+        4.51666666666641
+      ],
+      "flankOpenings": 2,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 9,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 90.133,
+      "bossSeconds": 20.15,
+      "hp": 90,
+      "score": 13214,
+      "goldSpent": 72,
+      "kills": 92,
+      "swaps": 1,
+      "upgrades": [
+        "bullet",
+        "shell",
+        "shell",
+        "spin",
+        "crit",
+        "bullet",
+        "spin",
+        "cool",
+        "bullet",
+        "crit",
+        "chain",
+        "crit",
+        "dash",
+        "cool"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 90,
+      "houndHits": 0,
+      "dashRequests": 9,
+      "skillRequests": 8,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 594
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.48333333333330586,
+        0.949999999999946,
+        3.849999999999781
+      ],
+      "flankOpenings": 2,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 10,
+      "build": "cannon",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 97.283,
+      "bossSeconds": 20.017,
+      "hp": 130,
+      "score": 12502,
+      "goldSpent": 72,
+      "kills": 86,
+      "swaps": 1,
+      "upgrades": [
+        "shell",
+        "cool",
+        "chain",
+        "bullet",
+        "shell",
+        "chain",
+        "bullet",
+        "life",
+        "crit",
+        "crit",
+        "life",
+        "crit",
+        "pierce"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 19,
+        "shield": 0,
+        "recovery": 0
+      },
+      "damageReceived": 90,
+      "houndHits": 0,
+      "dashRequests": 11,
+      "skillRequests": 12,
+      "coreDamage": {
+        "mini": 0,
+        "cannon": 580
+      },
+      "flankDamage": {
+        "mini": 0,
+        "cannon": 480
+      },
+      "summonedKills": {
+        "mini": 0,
+        "cannon": 10
+      },
+      "summonClearSeconds": [
+        0.14999999999999147,
+        1.599999999999909,
+        4.566666666666407
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 0
+    },
+    {
+      "seed": 1,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 119.967,
+      "bossSeconds": 24.533,
+      "hp": 219,
+      "score": 12434,
+      "goldSpent": 72,
+      "kills": 86,
+      "swaps": 32,
+      "upgrades": [
+        "step",
+        "life",
+        "armor",
+        "shield",
+        "dash",
+        "repair",
+        "life",
+        "repair",
+        "cool",
+        "repair",
+        "dash",
+        "life",
+        "recycle"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 5
+      },
+      "damageReceived": 124,
+      "houndHits": 3,
+      "dashRequests": 35,
+      "skillRequests": 106,
+      "coreDamage": {
+        "mini": 1092,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 380,
+        "cannon": 39
+      },
+      "summonedKills": {
+        "mini": 4,
+        "cannon": 6
+      },
+      "summonClearSeconds": [
+        1.4999999999999147,
+        3.616666666666461,
+        6.933333333332939
+      ],
+      "flankOpenings": 5,
+      "absorbed": 0,
+      "recovered": 100
+    },
+    {
+      "seed": 2,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 124.45,
+      "bossSeconds": 22.017,
+      "hp": 152,
+      "score": 12529,
+      "goldSpent": 108,
+      "kills": 87,
+      "swaps": 32,
+      "upgrades": [
+        "shield",
+        "life",
+        "step",
+        "armor",
+        "spin",
+        "repair",
+        "recycle",
+        "cool",
+        "dash",
+        "recycle",
+        "armor",
+        "step",
+        "pierce"
+      ],
+      "buys": {
+        "repair": 3,
+        "tune": 1
+      },
+      "procs": {
+        "pierce": 18,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 8
+      },
+      "damageReceived": 180,
+      "houndHits": 5,
+      "dashRequests": 37,
+      "skillRequests": 116,
+      "coreDamage": {
+        "mini": 947,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 361,
+        "cannon": 39
+      },
+      "summonedKills": {
+        "mini": 4,
+        "cannon": 6
+      },
+      "summonClearSeconds": [
+        1.6499999999999133,
+        3.266666666666481,
+        4.5999999999997385
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 85
+    },
+    {
+      "seed": 3,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 109.55,
+      "bossSeconds": 23.383,
+      "hp": 164,
+      "score": 13155,
+      "goldSpent": 120,
+      "kills": 92,
+      "swaps": 30,
+      "upgrades": [
+        "armor",
+        "step",
+        "life",
+        "recycle",
+        "shield",
+        "recycle",
+        "armor",
+        "dash",
+        "step",
+        "cool",
+        "repair",
+        "dash",
+        "life",
+        "step"
+      ],
+      "buys": {
+        "repair": 2,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 7
+      },
+      "damageReceived": 128,
+      "houndHits": 3,
+      "dashRequests": 34,
+      "skillRequests": 82,
+      "coreDamage": {
+        "mini": 1041,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 541,
+        "cannon": 39
+      },
+      "summonedKills": {
+        "mini": 5,
+        "cannon": 5
+      },
+      "summonClearSeconds": [
+        1.6166666666665748,
+        3.383333333333141,
+        5.983333333332993
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 54
+    },
+    {
+      "seed": 4,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 118.433,
+      "bossSeconds": 26.417,
+      "hp": 189,
+      "score": 12817,
+      "goldSpent": 96,
+      "kills": 90,
+      "swaps": 34,
+      "upgrades": [
+        "shield",
+        "armor",
+        "repair",
+        "dash",
+        "armor",
+        "shell",
+        "dash",
+        "dash",
+        "life",
+        "crit",
+        "repair",
+        "armor",
+        "cool"
+      ],
+      "buys": {
+        "repair": 1,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 4
+      },
+      "damageReceived": 107,
+      "houndHits": 3,
+      "dashRequests": 41,
+      "skillRequests": 113,
+      "coreDamage": {
+        "mini": 1053,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 200,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 5,
+        "cannon": 9
+      },
+      "summonClearSeconds": [
+        0.649999999999963,
+        3.4166666666664725,
+        3.683333333333124,
+        2.2333333333332064
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 74
+    },
+    {
+      "seed": 5,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 114.267,
+      "bossSeconds": 22.4,
+      "hp": 150,
+      "score": 12559,
+      "goldSpent": 72,
+      "kills": 87,
+      "swaps": 32,
+      "upgrades": [
+        "recycle",
+        "step",
+        "armor",
+        "shield",
+        "life",
+        "repair",
+        "dash",
+        "repair",
+        "step",
+        "repair",
+        "dash",
+        "spin",
+        "chain"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 2,
+        "shield": 0,
+        "recovery": 10
+      },
+      "damageReceived": 164,
+      "houndHits": 4,
+      "dashRequests": 33,
+      "skillRequests": 120,
+      "coreDamage": {
+        "mini": 940,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 380,
+        "cannon": 0
+      },
+      "summonedKills": {
+        "mini": 4,
+        "cannon": 6
+      },
+      "summonClearSeconds": [
+        0.8666666666666174,
+        3.1833333333331524,
+        5.533333333333019
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 114
+    },
+    {
+      "seed": 6,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 100.667,
+      "bossSeconds": 20.083,
+      "hp": 154,
+      "score": 12762,
+      "goldSpent": 96,
+      "kills": 89,
+      "swaps": 28,
+      "upgrades": [
+        "armor",
+        "armor",
+        "life",
+        "shield",
+        "bullet",
+        "dash",
+        "chain",
+        "repair",
+        "recycle",
+        "spin",
+        "step",
+        "life",
+        "life"
+      ],
+      "buys": {
+        "repair": 1,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 16,
+        "shield": 0,
+        "recovery": 4
+      },
+      "damageReceived": 133,
+      "houndHits": 1,
+      "dashRequests": 30,
+      "skillRequests": 102,
+      "coreDamage": {
+        "mini": 904,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 606,
+        "cannon": 45
+      },
+      "summonedKills": {
+        "mini": 2,
+        "cannon": 5
+      },
+      "summonClearSeconds": [
+        3.1333333333331552,
+        5.599999999999682
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 38
+    },
+    {
+      "seed": 7,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 102.867,
+      "bossSeconds": 19,
+      "hp": 135,
+      "score": 12215,
+      "goldSpent": 72,
+      "kills": 83,
+      "swaps": 30,
+      "upgrades": [
+        "life",
+        "dash",
+        "shield",
+        "step",
+        "bullet",
+        "chain",
+        "spin",
+        "dash",
+        "recycle",
+        "repair",
+        "life",
+        "repair",
+        "dash"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 13,
+        "shield": 0,
+        "recovery": 8
+      },
+      "damageReceived": 147,
+      "houndHits": 0,
+      "dashRequests": 28,
+      "skillRequests": 91,
+      "coreDamage": {
+        "mini": 924,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 493,
+        "cannon": 45
+      },
+      "summonedKills": {
+        "mini": 2,
+        "cannon": 5
+      },
+      "summonClearSeconds": [
+        3.199999999999818,
+        4.799999999999727
+      ],
+      "flankOpenings": 5,
+      "absorbed": 0,
+      "recovered": 66
+    },
+    {
+      "seed": 8,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "방패 호위",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 111.017,
+      "bossSeconds": 21.9,
+      "hp": 118,
+      "score": 12569,
+      "goldSpent": 72,
+      "kills": 87,
+      "swaps": 30,
+      "upgrades": [
+        "shield",
+        "armor",
+        "repair",
+        "dash",
+        "dash",
+        "dash",
+        "armor",
+        "repair",
+        "cool",
+        "bullet",
+        "crit",
+        "step",
+        "armor"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 3
+      },
+      "damageReceived": 148,
+      "houndHits": 1,
+      "dashRequests": 34,
+      "skillRequests": 101,
+      "coreDamage": {
+        "mini": 852,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 573,
+        "cannon": 84
+      },
+      "summonedKills": {
+        "mini": 2,
+        "cannon": 8
+      },
+      "summonClearSeconds": [
+        0.833333333333286,
+        3.1833333333331524,
+        8.433333333332854
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 82
+    },
+    {
+      "seed": 9,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "군집 진입",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 88.133,
+      "bossSeconds": 18.55,
+      "hp": 198,
+      "score": 12800,
+      "goldSpent": 72,
+      "kills": 89,
+      "swaps": 26,
+      "upgrades": [
+        "shield",
+        "bullet",
+        "repair",
+        "repair",
+        "crit",
+        "armor",
+        "spin",
+        "step",
+        "repair",
+        "life",
+        "cool",
+        "dash",
+        "armor"
+      ],
+      "buys": {
+        "repair": 0,
+        "tune": 2
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 3
+      },
+      "damageReceived": 83,
+      "houndHits": 1,
+      "dashRequests": 25,
+      "skillRequests": 62,
+      "coreDamage": {
+        "mini": 956,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 483,
+        "cannon": 43
+      },
+      "summonedKills": {
+        "mini": 3,
+        "cannon": 4
+      },
+      "summonClearSeconds": [
+        3.0666666666664923,
+        4.683333333333067
+      ],
+      "flankOpenings": 4,
+      "absorbed": 0,
+      "recovered": 81
+    },
+    {
+      "seed": 10,
+      "build": "survival",
+      "houndDamage": 10,
+      "lastWave": 5,
+      "formation": "양면 매복",
+      "result": "victory",
+      "endingCause": "boss",
+      "elapsed": 112.117,
+      "bossSeconds": 21.783,
+      "hp": 183,
+      "score": 12458,
+      "goldSpent": 108,
+      "kills": 86,
+      "swaps": 32,
+      "upgrades": [
+        "bullet",
+        "volt",
+        "step",
+        "life",
+        "life",
+        "dash",
+        "recycle",
+        "dash",
+        "life",
+        "armor",
+        "shield",
+        "cool",
+        "recycle"
+      ],
+      "buys": {
+        "repair": 3,
+        "tune": 1
+      },
+      "procs": {
+        "pierce": 0,
+        "chain": 0,
+        "shield": 0,
+        "recovery": 8
+      },
+      "damageReceived": 159,
+      "houndHits": 2,
+      "dashRequests": 32,
+      "skillRequests": 109,
+      "coreDamage": {
+        "mini": 839,
+        "cannon": 0
+      },
+      "flankDamage": {
+        "mini": 570,
+        "cannon": 45
+      },
+      "summonedKills": {
+        "mini": 4,
+        "cannon": 6
+      },
+      "summonClearSeconds": [
+        1.4333333333332519,
+        3.4166666666664725,
+        6.133333333332985
+      ],
+      "flankOpenings": 5,
+      "absorbed": 0,
+      "recovered": 64
+    }
+  ]
+}
