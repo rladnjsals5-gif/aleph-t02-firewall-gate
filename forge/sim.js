@@ -93,6 +93,9 @@ export class ForgeGame {
     this.upgrades = [];
     this.ranks = Object.create(null);
     this.buildRng = this.seed ^ 0x486b230a;
+    this.autoReadyAt = 0;
+    this.autoEndsAt = 0;
+    this.trainingPulseHit = false;
     this.skillCd = 0;
     this.shieldCd = 0;
     this.miniFired = 0;
@@ -144,9 +147,11 @@ export class ForgeGame {
     } else if (this.training === "shoot" && !live) {
       next(this.p.weapon === "cannon" ? "blast" : "swap",[-.9,0,.9]);
     } else if (this.training === "swap" && this.p.weapon === "cannon") {
-      if (!live) next("dodge",[0]);
+      if (!live) next("pulse",[0]);
       else this.training = "blast";
     } else if (this.training === "blast" && !live) {
+      next("pulse",[0]);
+    } else if (this.training === "pulse" && this.trainingPulseHit) {
       next("dodge",[0]);
     } else if (this.training === "dodge") {
       const enemy = this.enemies[0];
@@ -417,6 +422,16 @@ export class ForgeGame {
   }
 
   updatePlayer(dt, input) {
+    if (input.auto && !input.fire) {
+      const target = this.enemies.reduce((nearest, enemy) => enemy.hp > 0 &&
+        (!nearest || distance(enemy,this.p) < distance(nearest,this.p)) ? enemy : nearest, null);
+      if (target && this.elapsed >= this.autoReadyAt) {
+        this.autoEndsAt = this.elapsed + 5;
+        this.autoReadyAt = this.elapsed + 10;
+      }
+      if (target && this.elapsed < this.autoEndsAt)
+        input = {...input, fire:true, aimX:target.x, aimZ:target.z};
+    }
     const p = this.p;
     const agile = this.rank("dash");
     this.skillCd = Math.max(0, this.skillCd - dt);
@@ -426,7 +441,8 @@ export class ForgeGame {
       this.event("blast", {weapon:"cannon", x:p.x, z:p.z, radius:3.1});
       for (const enemy of this.enemies) {
         if (enemy.hp > 0 && distance(enemy,p) <= 3.1) {
-          const damage = this.damageEnemy(enemy,30*(1+.15*this.rank("bullet")),"cannon",p.x,p.z);
+          const damage = this.damageEnemy(enemy,30*(1+.15*this.rank("bullet")),"cannon",p.x,p.z,false,true);
+          if (damage > 0 && this.training === "pulse") this.trainingPulseHit = true;
           if (damage > 0 && enemy.kind !== "boss") enemy.shockT = 1.4;
         }
       }
@@ -569,7 +585,7 @@ export class ForgeGame {
     }
   }
 
-  damageEnemy(enemy, base, weapon, fromX, fromZ, critical = false) {
+  damageEnemy(enemy, base, weapon, fromX, fromZ, critical = false, pulse = false) {
     if (enemy.hp <= 0) return 0;
     const guardFacing = Math.abs(wrap(direction(enemy, { x: fromX, z: fromZ }) - enemy.angle));
     const blocked = ((enemy.kind === "guard" && enemy.phase !== "recover") ||
@@ -577,6 +593,7 @@ export class ForgeGame {
     const exposure = enemy.kind === "boss" && enemy.phase === "recover" ? enemy.exposure : null;
     const weak = exposure === "core" || (exposure === "flank" && guardFacing >= 1.36);
     const weakMultiplier = exposure === "core" ? 1.55 : 1.3;
+    if (this.training === "pulse" && !pulse) return 0;
     if (this.training === "dodge" || (this.training === "swap" || this.training === "blast") && weapon !== "cannon") return 0;
     const sealed = this.hell && enemy.throne && (!weak || exposure !== "flank");
     const factor = sealed ? 0 : blocked ? (weapon === "cannon" ? .58 : .26) : weak ? weakMultiplier : enemy.kind === "boss" ? (enemy.throne && guardFacing >= 1.36 ? .88 : .56) : 1;
@@ -659,7 +676,7 @@ export class ForgeGame {
 
   updateEnemy(enemy, dt) {
     enemy.shockT = Math.max(0,(enemy.shockT ?? 0)-dt);
-    if (["shoot","swap","blast"].includes(this.training) && enemy.hp > 0) return;
+    if (["shoot","swap","blast","pulse"].includes(this.training) && enemy.hp > 0) return;
     if (enemy.phase === "dead") {
       enemy.deathT += dt;
       return;

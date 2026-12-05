@@ -223,19 +223,7 @@ function input(){
     pointer=aimAt(activeView,mousePoint.x,mousePoint.y,game.enemies);
     reticle.sync(Boolean(pointer.locked), storage.settings.flash && game.elapsed-lastMark<.13);
   }
-  const auto=held.has("KeyJ")||touchFire;
-  const fire=firePointer!==null||auto;
-  let aimPoint=pointer;
-  if(auto && firePointer===null){
-    let best=null,dist=Infinity;
-    for(const enemy of game.enemies) {
-      if(enemy.hp<=0)continue;
-      const d=Math.hypot(game.p.x-enemy.x,game.p.z-enemy.z);
-      if(d<dist){best=enemy;dist=d;}
-    }
-    aimPoint=best??pointer;
-  }
-  const controls={dx,dz,aimX:aimPoint?.x,aimZ:aimPoint?.z,fire,swap:swapRequest,dash:dashRequest,skill:skillRequest};
+  const controls={dx,dz,aimX:pointer?.x,aimZ:pointer?.z,fire:firePointer!==null,auto:held.has("KeyJ")||touchFire,swap:swapRequest,dash:dashRequest,skill:skillRequest};
   swapRequest=false;dashRequest=false;skillRequest=false;return controls;
 }
 window.addEventListener("blur",()=>{pause();forgetInputs();audio.suspend();});

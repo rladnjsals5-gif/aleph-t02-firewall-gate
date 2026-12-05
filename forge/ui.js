@@ -1,8 +1,9 @@
 const tutorialLines = {
-  move: ["아버지", "리벳, 들리니? 놈들이 날 왕좌 아래 수리실에 가뒀다. 무전기는 아직 살아 있어.", "WASD 또는 방향키로 이동하세요."],
-  shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "J를 길게 누르거나 표적을 좌클릭해 사격하세요."],
+  move: ["아버지", "리벳, 들리니? 왕좌 아래 작업대 뒤에 숨어 있다. 순찰이 돌아오기 전에 잘 들어.", "WASD 또는 방향키로 이동하세요."],
+  shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "미니건은 한 적에게 연사를 집중해요. J를 누르고 있으면 가까운 적을 5초간 자동조준해 쏩니다. 이후 5초 동안은 표적을 직접 좌클릭하세요."],
   swap: ["아버지", "네 대포 소리는 내가 알지. 공장에서 몰래 시험하던 날도 온 동네가 들었단다.", "Q를 눌러 대포로 바꾸세요."],
-  blast: ["리벳", "그날 모른 척해 준 거였어? 돌아가면 따질 거야. 조금만 기다려.", "대포로 모여 있는 표적을 정리하세요."],
+  blast: ["리벳", "그날 모른 척해 준 거였어? 돌아가면 따질 거야. 조금만 기다려.", "대포는 탄이 터진 자리에 모인 적을 함께 맞혀요. 가운데 표적을 겨냥해 쏘세요."],
+  pulse: ["아버지", "네 등 뒤까지 붙으면 총을 돌릴 시간이 없어. 손목에 달아 준 방출기, 기억하지?", "표적 바로 옆까지 다가가 E를 누르세요. 주변 적에게 피해를 주고 일반 적을 잠시 느리게 합니다."],
   dodge: ["아버지", "잠깐, 발밑을 봐! 붉은 선이야. 저 파수꾼도 내가 고쳐 봐서 알아.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
 };
 
@@ -366,6 +367,8 @@ export function createUI(actions) {
     if (xp !== undefined && xpGoal > 0) updateMeter("experience", xp, xpGoal);
 
     nodeText(byId("xp-label"), level >= MAX_LEVEL ? "최고 레벨" : `경험치 ${xp ?? 0} / ${xpGoal}`);
+    const active = game.autoEndsAt - game.elapsed, wait = game.autoReadyAt - game.elapsed;
+    nodeText(byId("auto-label"), active > 0 ? `자동조준 · ${Math.ceil(active)}초` : wait > 0 ? `충전 · ${Math.ceil(wait)}초` : "자동조준 준비");
     nodeText(byId("skill-label"), game.skillCd > 0 ? `전격 ${game.skillCd.toFixed(1)}초` : "전격 방출");
     const elapsed = game.elapsed ?? game.time ?? 0;
     const kills = game.kills ?? 0;
@@ -454,7 +457,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"무전기 너머로 빗장 잠기는 소리가 났다. 리벳은 주파수 다이얼을 테이프로 고정하고 성문 안으로 들어섰다.");
+        nodeText(fields["state-copy"],"“리벳, 성문을 지나면…” 아버지의 목소리 뒤로 발소리가 멎었다. “여기다! 저 무전기 뺏고 수리실에 가둬.” 무전기가 바닥에 부딪혔다. 리벳은 한참 송신 버튼을 누르고 있었다. “아빠, 내가 갈게.”");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');

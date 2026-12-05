@@ -24,7 +24,7 @@
       <div class="title-content">
         <p class="title-rule">용광로 투기장</p>
         <h1 id="game-title">잔불의<br><em>성채</em></h1>
-        <p class="title-summary">기계왕의 용광로가 멎은 밤, 철갑병들이 수리공인 아버지를 끌고 갔다. 리벳은 작업대에 남은 낡은 무전기를 챙겨 성채로 향한다.</p>
+        <p class="title-summary">기계왕의 용광로가 멎은 밤, 수리를 맡으러 간 아버지가 돌아오지 않았다. 작업대에 남은 무전기에서 아버지의 목소리가 들리자 리벳은 성채로 향한다.</p>
         <label class="difficulty-picker">난이도
           <select id="difficulty" aria-label="난이도"><option value="normal">보통</option><option value="hard">어려움</option><option value="hell">지옥</option></select>
         </label>
@@ -115,6 +115,7 @@
           </div>
         </div>
         <div class="dock-keys">
+          <span class="dock-action"><kbd>J</kbd> <span id="auto-label">자동조준 준비</span></span>
           <button class="dock-action" data-action="skill"><kbd>E</kbd> <span id="skill-label">전격 방출</span></button>
           <button class="dock-action" data-action="touch-swap"><kbd>Q</kbd> <span id="swap-label">교체</span></button>
           <button class="dock-action" data-action="touch-dash"><kbd>Space</kbd> <span id="dash-label">회피</span></button>
@@ -139,7 +140,8 @@
         <header><h2 id="help-title">조작 안내</h2><button class="icon-button close-button" data-action="close-panel" aria-label="닫기">×</button></header>
         <dl class="help-list">
           <div><dt><kbd>WASD</kbd> <kbd>↑↓←→</kbd> <kbd>우클릭</kbd></dt><dd>이동 · 이동 지점 지정</dd></div>
-          <div><dt><kbd>마우스</kbd> <kbd>좌클릭</kbd> <kbd>J</kbd></dt><dd>조준 · 사격</dd></div>
+          <div><dt><kbd>마우스</kbd> <kbd>좌클릭</kbd></dt><dd>직접 조준 · 사격</dd></div>
+          <div><dt><kbd>J</kbd></dt><dd>길게 눌러 가까운 적 자동조준 · 5초 사용 후 5초 충전</dd></div>
           <div><dt><kbd>Q</kbd> <kbd>K</kbd></dt><dd>미니건과 대포 교체</dd></div>
           <div><dt><kbd>E</kbd> <kbd>R</kbd></dt><dd>전격 방출 · 범위 피해와 일반 적 이동 둔화</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>회피</dd></div>
