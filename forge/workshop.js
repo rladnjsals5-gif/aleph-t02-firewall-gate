@@ -2,7 +2,7 @@ import {createHero} from "./hero.js";
 import {createMonster} from "./monsters.js";
 
 const actors=[
-  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"미니건이 가볍게 몸을 흔들고, 대포를 꺼내면 무게가 앞손으로 옮겨갑니다. 옆에서 두 손을 보면 차이가 잘 보입니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
+  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 미니건을 허리 아래에 들고 연사합니다. 대포로 바꿀 때는 왼손을 앞으로 옮겨 묵직한 총몸을 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
   {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
   {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
   {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144}
@@ -12,8 +12,9 @@ const viewport=ids("viewport"),pref=matchMedia("(prefers-reduced-motion: reduce)
 const tabs=[...document.querySelectorAll("[data-i]")];
 const attackNames={slam:"내려찍기",charge:"돌진",summon:"소환",leap:"도약",sweep:"휘두르기"};
 const bossAttacks=["slam","charge","summon"];
-let current=0,angle=-.67,pitch=.22,time=0,lastTime=0,actionType="",actionAge=0,weapon="mini",nextWeapon="cannon",attackIndex=0;
+let current=0,angle=.48,pitch=.16,time=0,lastTime=0,actionType="",actionAge=0,weapon="mini",nextWeapon="cannon",attackIndex=0;
 let renderer,drawSprite,drag=null,stale=true,portrait=false,zoom=false,lastStatus="";
+let fullAngle=angle,fullPitch=pitch;
 const setStatus=s=>{if(s!==lastStatus){ids("status").textContent=s;lastStatus=s;}};
 
 function selectActor(i) {
@@ -23,16 +24,17 @@ function selectActor(i) {
   ["label1","value1","label2","value2"].forEach((id,j)=>{ids(id).textContent=a.notes[j]});
   ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
   tabs.forEach((t,j)=>t.setAttribute("aria-pressed",j===current?"true":"false"));
-  angle=current===0?-.67:current===1?-.98:.64;pitch=.22;
+  angle=current===0?.48:current===1?-.98:.64;pitch=current===0?.16:.22;
   portrait=false;zoom=false;updateZoom();
   actionType="";actionAge=0;attackIndex=0;stale=true;
   setStatus(current===0?"현재 무기 · "+(weapon==="mini"?"미니건":"대포"):"대기 자세");
   renderer?.select(a);
 }
 function updateZoom() {
-  ids("zoom").textContent=zoom?"전체 보기":current===0?"손잡이 확대":"자세 확대";
+  ids("zoom").textContent=zoom?"전체 보기":current===0&&!drawSprite?"손잡이 확대":"자세 확대";
   ids("zoom").setAttribute("aria-pressed",String(zoom));
   ids("portrait").hidden=current!==0 || Boolean(drawSprite);
+  ids("portrait").textContent=portrait?"전체 보기":"얼굴 확대";
   ids("portrait").setAttribute("aria-pressed",String(portrait));
   stale=true;
 }
@@ -79,9 +81,21 @@ function stage3D(T) {
   const r=new T.WebGLRenderer({canvas:ids("model"),antialias:true,alpha:true,powerPreference:"low-power"});
   r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.04,60),cache=new Map();
-  scene.add(new T.HemisphereLight(0xd4ddf3,0x574a67,1.2));
-  function light(color,power,x,y,z){const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);}
-  light(0xffd9ad,2.8,-3,4,4);light(0x858eff,2.65,3,3,-2.3);light(0xf2ccb8,.47,1,-.5,3);
+  function lighting(sky,ground,ambient,directions){
+    const rig=new T.Group();
+    rig.add(new T.HemisphereLight(sky,ground,ambient));
+    for(const [color,power,x,y,z] of directions){
+      const lamp=new T.DirectionalLight(color,power);
+      lamp.position.set(x,y,z);rig.add(lamp);
+    }
+    scene.add(rig);return rig;
+  }
+  const portraitLights=lighting(0xecf6ff,0x686873,1.36,[
+    [0xfff8f3,2.78,-2,3.7,4.7],[0x9bdde6,1.95,3,3,-2.3],[0xd5e5ff,.86,2.3,.9,3.2]
+  ]);
+  const forgeLights=lighting(0xd4ddf3,0x574a67,1.2,[
+    [0xffd9ad,2.8,-3,4,4],[0x858eff,2.65,3,3,-2.3],[0xf2ccb8,.47,1,-.5,3]
+  ]);
   const stage=new T.Group();scene.add(stage);
   function disc(rad,height,y,color,metal=.35) {
     const m=new T.Mesh(new T.CylinderGeometry(rad,rad,height,64),new T.MeshStandardMaterial({color,metalness:metal,roughness:.7}));
@@ -103,19 +117,42 @@ function stage3D(T) {
   cg.fillStyle=gradient;cg.fillRect(0,0,128,128);
   const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;scene.add(shadow);
   let model,aw=0,ah=0;
+  const target=new T.Vector3(),gripCenters={};
   function select(a){
     if(model)model.group.visible=false;
-    if(!cache.has(a.kind)){const instance=a.kind==="hero"?createHero(T):createMonster(T,a.kind);cache.set(a.kind,instance);scene.add(instance.group);}
+    if(!cache.has(a.kind)){
+      const instance=a.kind==="hero"?createHero(T):createMonster(T,a.kind);
+      cache.set(a.kind,instance);scene.add(instance.group);
+      if(a.kind==="hero"){
+        // Frame the two resting grips so recoil and the reaching hand move inside a steady shot.
+        for(const [key,name] of [["mini","Minigun"],["cannon","Cannon"]]){
+          const gun=instance.group.getObjectByName(name);
+          const rear=gun.getObjectByName("RearGrip").getWorldPosition(new T.Vector3());
+          const front=gun.getObjectByName("FrontGrip").getWorldPosition(new T.Vector3());
+          gripCenters[key]=rear.lerp(front,.5);
+        }
+      }
+    }
     model=cache.get(a.kind);model.group.visible=true;
+    portraitLights.visible=a.kind==="hero";forgeLights.visible=!portraitLights.visible;
     const ratio=a.radius;stage.scale.setScalar(ratio);shadow.scale.set(ratio*1.4,ratio*1.8,1);
   }
   function render(a,e,dt){
     const w=viewport.clientWidth,h=viewport.clientHeight;
     if(aw!==w||ah!==h){aw=w;ah=h;r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));r.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
-    const aimY=portrait?1.65:a.height*(zoom?(current===0?.66:.58):.43),aimZ=portrait?.08:zoom&&current===0?.34:.04;
-    const dist=Math.max(a.height*2.64,a.radius*3.18,a.radius*3.6/camera.aspect)*(portrait?.25:zoom?.55:1);
-    camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,aimY+Math.sin(pitch)*dist,aimZ+Math.cos(angle)*Math.cos(pitch)*dist);
-    camera.lookAt(0,aimY,aimZ);model.update(e,dt,time);r.render(scene,camera);
+    const fit=Math.max(a.height*2.64,a.radius*3.18,a.radius*3.6/camera.aspect);
+    let dist=fit;
+    if(portrait){
+      target.set(0,1.75,.07);dist=fit*.205;
+    }else if(zoom&&current===0){
+      target.copy(gripCenters[weapon]);target.y-=.07;target.z+=.07;
+      dist=Math.max(1.75,1.86/camera.aspect);
+    }else{
+      target.set(0,a.height*(zoom?.58:current===0?.5:.43),current===0?.10:.04);
+      dist=fit*(zoom?.55:current===0?.91:1);
+    }
+    camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(angle)*Math.cos(pitch)*dist).add(target);
+    camera.lookAt(target);model.update(e,dt,time);r.render(scene,camera);
   }
   return {select,render};
 }
@@ -126,7 +163,10 @@ function flatView(){
   return (a,e)=>{
     const w=viewport.clientWidth,h=viewport.clientHeight;const px=Math.min(1.5,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px);}
-    g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,w,h);const span=Math.min(w*.87,h*1.1)*(zoom?1.55:1),floorY=h*(zoom?1.01:.78);
+    g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,w,h);
+    const hipView=zoom&&current===0;
+    const span=Math.min(w*.87,h*1.1)*(hipView?2.15:zoom?1.55:1);
+    const floorY=hipView?h*.45+span*.22:h*(zoom?1.01:.78);
     g.beginPath();g.ellipse(w/2,floorY,span*.37,span*.10,0,0,Math.PI*2);g.fillStyle="#27393c";g.fill();g.strokeStyle="#789088";g.stroke();
     let row=0;
     if(current===0) row=(weapon==="cannon"?8:0)+(e.swapT>0?7:e.recoil>.12?5:0);
@@ -143,12 +183,18 @@ tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(i));t.addEventLi
   if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const j=(i+(e.key==="ArrowRight"?1:-1)+actors.length)%actors.length;
   selectActor(j);tabs[j].focus();
 });});
-ids("zoom").onclick=()=>{portrait=false;zoom=!zoom;updateZoom();};
-ids("portrait").onclick=()=>{
-  portrait=!portrait;zoom=false;
-  if(portrait){angle=.36;pitch=.10;}
+function toggleView(face){
+  if(current!==0){zoom=!zoom;updateZoom();return;}
+  if(!zoom&&!portrait){fullAngle=angle;fullPitch=pitch;}
+  const closing=face?portrait:zoom;
+  portrait=face&&!closing;zoom=!face&&!closing;
+  if(closing){angle=fullAngle;pitch=fullPitch;}
+  else if(portrait){angle=.31;pitch=.06;}
+  else if(current===0){angle=.90;pitch=.15;}
   updateZoom();
-};
+}
+ids("zoom").onclick=()=>toggleView(false);
+ids("portrait").onclick=()=>toggleView(true);
 ids("counter").onclick=()=>rotate(-.45);ids("clockwise").onclick=()=>rotate(.45);ids("action").onclick=()=>startAction();ids("secondary").onclick=()=>startAction(true);
 viewport.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotate(e.key==="ArrowLeft"?-.20:.20);}});
 viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;viewport.focus();viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
@@ -158,7 +204,11 @@ new ResizeObserver(()=>{stale=true;}).observe(viewport);
 pref.addEventListener("change",()=>{stale=true;});
 selectActor(0);
 try{renderer=stage3D(await import("./vendor/three.module.min.js"));renderer.select(actors[current]);
-  ids("model").addEventListener("webglcontextlost",e=>{e.preventDefault();renderer=null;drawSprite=flatView();stale=true;},{once:true});
+  ids("model").addEventListener("webglcontextlost",e=>{
+    e.preventDefault();renderer=null;drawSprite=flatView();
+    if(portrait){portrait=false;angle=fullAngle;pitch=fullPitch;}
+    updateZoom();
+  },{once:true});
 }catch{drawSprite=flatView();updateZoom();}
 function frame(t){
   requestAnimationFrame(frame);

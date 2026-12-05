@@ -3,7 +3,7 @@ SKT ALEPH T02 Browser Game
 
 ## 용광로 투기장
 
-[리벳으로 플레이](https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev/forge/) · [무기고에서 캐릭터 보기](https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev/forge/workshop.html) · [게임 안내와 소스](./forge/) · [T02 카드별 검증](./forge/qa/)
+[리벳으로 플레이](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/) · [무기고에서 캐릭터 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html) · [게임 안내와 소스](./forge/) · [T02 카드별 검증](./forge/qa/)
 
 리벳이 미니건과 대포를 바꿔 가며 몬스터를 사냥하는 3D 액션 RPG입니다. 이 브랜치에서는 `/forge/`에서 열립니다.
 

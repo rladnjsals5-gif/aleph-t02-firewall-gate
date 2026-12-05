@@ -1,8 +1,12 @@
 // Painted orthographic arena for devices without WebGL. Sprite sheets are baked
 // from the same rigs as the real-time scene; all combat still uses ForgeGame.
+import { lightMuzzles } from "./assets/light-muzzles.js";
+import { recordMuzzle, tracerSegment } from "./tracers.js";
+
 const TAU = Math.PI * 2;
 const DEPTH = .60;
 const ELEVATION = .80;
+const HERO_SCALE = 1.30;
 const sheets = {
   hero: { file: 'hero', cell: 112, span: 2.85, anchor: .68 },
   hound: { file: 'hound', cell: 96, span: 3.0, anchor: .55 },
@@ -185,11 +189,22 @@ function phaseRow(e,time) {
   return e.phase === 'chase' && e.moving ? 1 + walkFrame : 0;
 }
 
+function spriteDirection(angle) {
+  return ((Math.round(angle/TAU*8)%8)+8)%8;
+}
+
+function spriteMuzzle(hero,time) {
+  const [x,y,z]=lightMuzzles[phaseRow(hero,time)];
+  const angle=spriteDirection(hero.angle)*TAU/8, c=Math.cos(angle), s=Math.sin(angle);
+  return {x:hero.x+HERO_SCALE*(c*x+s*z), y:HERO_SCALE*y, z:hero.z+HERO_SCALE*(-s*x+c*z)};
+}
+
 export function createLight(canvas) {
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx) throw new Error('2D 화면을 열 수 없습니다.');
   const back=document.createElement('canvas'), bg=back.getContext('2d');
   const sprites={};
+  const tracerPaths=new WeakMap();
   for(const [key,sheet] of Object.entries(sheets)){
     const image=new Image();
     image.src=new URL('./assets/light-'+sheet.file+'.webp',import.meta.url).href;
@@ -266,8 +281,8 @@ export function createLight(canvas) {
       oval(ctx,xx,yy+.01*s,.55*s,.55*s*DEPTH,null,'#83e0d7ac',Math.max(.9,s*.035));
     }
     const sheet=sheets[kind], image=sprites[kind], cell=sheet.cell;
-    let row=phaseRow(e,time);
-    const col=((Math.round(e.angle/TAU*8)%8)+8)%8, size=sheet.span*s;
+    const row=phaseRow(e,time);
+    const col=spriteDirection(e.angle), size=sheet.span*s*(hero?HERO_SCALE:1);
     ctx.save();ctx.globalAlpha=dd;
     if(e.phase==='dead'){ctx.translate(0,yy*(1-dd));ctx.scale(1,dd);}
     if(image?.complete && image.naturalWidth>0){
@@ -277,7 +292,8 @@ export function createLight(canvas) {
       const h=(hero?1.87:kind==='boss'?3.55:kind==='guard'?2.2:1.1)*s*.8,w=(hero?.4:rad*1.48)*s;
       const body=hero?'#dfcba8':kind==='boss'?'#996553':kind==='guard'?'#8ea4aa':'#a16c80';
       poly(ctx,[[xx-w*.3,yy],[xx-w*.7,yy-h*.48],[xx-w*.9,yy-h*.72],[xx,yy-h],[xx+w*.72,yy-h*.65],[xx+w*.40,yy]],body,'#18232a',.9);
-      const tip=project(e.x+Math.sin(e.angle)*(hero?1:.5),e.z+Math.cos(e.angle)*(hero?1:.5),hero?1.15:.65);
+      const end=hero?spriteMuzzle(e,time):{x:e.x+Math.sin(e.angle)*.5,z:e.z+Math.cos(e.angle)*.5,y:.65};
+      const tip=project(end.x,end.z,end.y);
       stroke(ctx,[xx,yy-h*.56],[tip.x,tip.y],hero?'#94d4c8':'#f8a87a',s*.09);
       if(hero)oval(ctx,xx,yy-h*.93,w*.39,w*.42,'#3178c9');
     }
@@ -305,14 +321,16 @@ export function createLight(canvas) {
       glow(ctx,p.x,p.y,s*(hero?.32:.29),'#ffeac344','#ffbd7c00');
     }
   }
-  function addFx(events){
+  function addFx(events,game,time){
     for(const ev of events){
       if(!Number.isFinite(ev.x)||!Number.isFinite(ev.z))continue;
       if(ev.type==='playerHit')shake=Math.max(shake,.18);
       if(ev.type==='explode')shake=Math.max(shake,.095);
       if(ev.type==='explode'||ev.type==='playerHit'||ev.type==='dash'||ev.type==='spawn'||ev.type==='kill'||ev.type==='hit'||ev.type==='shot'||ev.type==='proc'||ev.type==='exposure'){
         const max=ev.type==='proc'||ev.type==='exposure'?.50:ev.type==='hit'||ev.type==='playerHit'?.46:ev.type==='shot'?.085:ev.type==='spawn'?.37:.4;
-        fx.push({ev,t:0,max});
+        const muzzle=ev.type==='shot'?spriteMuzzle(game.p,time):null;
+        if(muzzle)recordMuzzle(tracerPaths,game.shots||[],ev,muzzle);
+        fx.push({ev,t:0,max,muzzle});
       }
     }
     if(fx.length>72)fx.splice(0,fx.length-72);
@@ -362,7 +380,7 @@ export function createLight(canvas) {
       ctx.fillStyle=hpLoss?'#ff9b85':ev.weak?'#ffd680':ev.blocked?'#a4bac5':'#fff1cb';ctx.fillText(label,up.x,up.y);
     }else if(ev.type==='shot'){
       if(settings.flash===false){ctx.restore();return;}
-      const p=project(ev.x+Math.sin(ev.angle)*.56,ev.z+Math.cos(ev.angle)*.56,.91);
+      const p=project(item.muzzle.x,item.muzzle.z,item.muzzle.y);
       glow(ctx,p.x,p.y,s*(ev.weapon==='cannon'?.5:.28),'#ffecbddd','#ffa44b00');
     }else if(ev.type==='explode'||ev.type==='spawn'||ev.type==='dash'){
       const color=ev.type==='explode'?'#ffbb75':ev.type==='dash'?'#83eee2':'#fca985';
@@ -379,6 +397,15 @@ export function createLight(canvas) {
     }
     ctx.restore();
   }
+  function drawShot(shot,path) {
+    const cannon=shot.weapon==='cannon',s=view.s;
+    const head=project(path.head.x,path.head.z,path.head.y);
+    const rear=project(path.tail.x,path.tail.z,path.tail.y);
+    ctx.lineCap='round';
+    stroke(ctx,[rear.x,rear.y],[head.x,head.y],cannon?'#df7e45':'#4cbcb4',Math.max(1.8,s*(cannon?.15:.076)));
+    stroke(ctx,[rear.x,rear.y],[head.x,head.y],cannon?'#fff1c5':'#cafbf2',Math.max(1,s*(cannon?.055:.029)));
+    if(cannon)oval(ctx,head.x,head.y,s*.11,s*.094,'#ffcd80');
+  }
   function render(game,dt=0,settings={},events=[]) {
     resize();
     if(!view.w || !game?.p)return;
@@ -386,7 +413,7 @@ export function createLight(canvas) {
     previousTime=game.elapsed;
     const active=game.state==='playing', delta=active?Math.min(.2,Math.max(0,dt)):0;
     const time=game.elapsed||0;clock+=delta;
-    addFx(events||[]);
+    addFx(events||[],game,time);
     ctx.clearRect(0,0,view.w,view.h);ctx.save();
     if(active && settings.shake!==false && settings.motion!==false && shake>0){
       ctx.translate(Math.sin(clock*86)*shake*view.s*.22,Math.cos(clock*102)*shake*view.s*.15);
@@ -408,18 +435,24 @@ export function createLight(canvas) {
     for(const e of game.enemies)if(e.phase==='windup'||e.phase==='attack'){
       drawForecast(e,clamp(1-e.t/(e.phaseTime||1),0,1),e.phase==='attack');
     }
-    const sorted=[...game.enemies,game.p].sort((a,b)=>a.z-b.z);
-    for(const e of sorted)drawActor(e,time,settings);
+    // Nearer bodies cover muzzle flashes and projectiles fired away from the camera.
+    const layers=[...game.enemies,game.p].map(actor=>({z:actor.z,actor}));
     for(const shot of (game.shots||[])){
-      const head=project(shot.x,shot.z,.79), length=shot.weapon==='cannon'?.46:.75;
-      const rear=project(shot.x-shot.dx*length,shot.z-shot.dz*length,.79);
-      const cannon=shot.weapon==='cannon',s=view.s;
-      ctx.lineCap='round';
-      stroke(ctx,[rear.x,rear.y],[head.x,head.y],cannon?'#df7e45':'#4cbcb4',Math.max(1.8,s*(cannon?.15:.076)));
-      stroke(ctx,[rear.x,rear.y],[head.x,head.y],cannon?'#fff1c5':'#cafbf2',Math.max(1,s*(cannon?.055:.029)));
-      if(cannon)oval(ctx,head.x,head.y,s*.11,s*.094,'#ffcd80');
+      const cannon=shot.weapon==='cannon';
+      const path=tracerSegment(shot,tracerPaths.get(shot),cannon?.46:.75,cannon?.91:.88);
+      layers.push({z:(path.head.z+path.tail.z)*.5,shot,path});
     }
-    for(const item of fx){drawFx(item,settings);item.t+=delta;}
+    for(const item of fx)if(item.muzzle)layers.push({z:item.muzzle.z,flash:item});
+    layers.sort((a,b)=>a.z-b.z);
+    for(const layer of layers){
+      if(layer.actor)drawActor(layer.actor,time,settings);
+      else if(layer.shot)drawShot(layer.shot,layer.path);
+      else drawFx(layer.flash,settings);
+    }
+    for(const item of fx){
+      if(!item.muzzle)drawFx(item,settings);
+      item.t+=delta;
+    }
     fx=fx.filter(item=>item.t<item.max);ctx.restore();
   }
   return {render,pick,project,dispose(){fx=[];back.width=back.height=1;}};

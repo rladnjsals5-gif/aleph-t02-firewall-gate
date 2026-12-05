@@ -1,6 +1,7 @@
 // The furnace is built in world space. Gameplay always uses X/Z, including cursor picking.
 import { createHero } from "./hero.js";
 import { createMonster } from "./monsters.js";
+import { recordMuzzle, tracerSegment } from "./tracers.js";
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -476,12 +477,13 @@ function rigLayer(THREE, scene) {
   };
   const drawGroups=new Map();
   const color=new THREE.Color();
+  const white=new THREE.Color(0xffffff);
   const list=[];
-  function getBank(part,style) {
+  function getBank(part,style,material) {
     const geo=part.geometry,key=geo.id+"-"+style;
     if(!drawGroups.has(key)) {
       const cap=["BoxGeometry","SphereGeometry","ConeGeometry","DodecahedronGeometry","CylinderGeometry"].includes(geo.type)?256:16;
-      drawGroups.set(key,pool(THREE,scene,geo,families[style],cap));
+      drawGroups.set(key,pool(THREE,scene,geo,material,cap));
     }
     return drawGroups.get(key);
   }
@@ -490,13 +492,15 @@ function rigLayer(THREE, scene) {
     if(node.isMesh){
       const m=node.material;
       const lit=m.emissive && m.emissive.getHex()!==0 && m.emissiveIntensity>.14;
-      const style=lit?"lit":m.metalness>.28?"metal":"cloth";
+      const painted=m.vertexColors && node.geometry.hasAttribute("color");
+      const style=painted?"paint-"+m.id:lit?"lit":m.metalness>.28?"metal":"cloth";
       color.copy(m.color);
       if(lit){
         const glow=Math.min(1.7,m.emissiveIntensity*.7);
         color.r+=m.emissive.r*glow;color.g+=m.emissive.g*glow;color.b+=m.emissive.b*glow;
       }
-      const b=getBank(node,style);b.add(node.matrixWorld,color);
+      const b=getBank(node,style,painted?m:families[style]);
+      b.add(node.matrixWorld,painted?white:color);
     }
     for(const child of node.children) submit(child);
   }
@@ -592,6 +596,7 @@ export function createScene(canvas, THREE) {
   const cursorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const raycaster=new THREE.Raycaster(),mousen=new THREE.Vector2(),target=new THREE.Vector3();
   const muzzleVector=new THREE.Vector3();
+  const tracerPaths=new WeakMap(),traceDirection=new THREE.Vector3(),forwardAxis=new THREE.Vector3(0,0,1);
   let width=0,height=0,dpr=0,clock=0,lastState=null,sinceReset=0,shake=0,frameCost=.016,slowFrames=0,trackX=0,trackZ=0;
   const viewport=()=> [Math.max(1,canvas.clientWidth||canvas.width),Math.max(1,canvas.clientHeight||canvas.height)];
   function resize(){
@@ -662,7 +667,7 @@ export function createScene(canvas, THREE) {
     const dx=toX-x,dz=toZ-z;
     add(trails,color,(x+toX)*.5,y,(z+toZ)*.5,width,width,Math.hypot(dx,dz),0,Math.atan2(dx,dz),0);
   }
-  function process(events,reduced,flash) {
+  function process(events,reduced,flash,shots) {
     for(const ev of events||[]) {
       const x=ev.x??0,z=ev.z??0;
       switch(ev.type){
@@ -672,9 +677,12 @@ export function createScene(canvas, THREE) {
           break;
         case "shot": {
           hero.muzzle.getWorldPosition(muzzleVector);
+          recordMuzzle(tracerPaths,shots,ev,muzzleVector);
           const heavy=ev.weapon==="cannon", dx=Math.sin(ev.angle),dz=Math.cos(ev.angle);
-          effects.push({kind:"muzzle",c:heavy?0xffb24d:0xb3fff4,x:muzzleVector.x,y:muzzleVector.y,z:muzzleVector.z,dx,dz,t:0,life:heavy?.095:.064,size:heavy?.27:.14});
-          if(!reduced && heavy) burst(muzzleVector.x,muzzleVector.y,muzzleVector.z,[0xffecad,0xffa445],5,.52);
+          if(flash){
+            effects.push({kind:"muzzle",c:heavy?0xffb24d:0xb3fff4,x:muzzleVector.x,y:muzzleVector.y,z:muzzleVector.z,dx,dz,t:0,fresh:true,life:heavy?.095:.064,size:heavy?.27:.14});
+            if(!reduced && heavy) burst(muzzleVector.x,muzzleVector.y,muzzleVector.z,[0xffecad,0xffa445],5,.52);
+          }
           break;
         }
         case "blast":
@@ -717,9 +725,11 @@ export function createScene(canvas, THREE) {
     }
     if(effects.length>310)effects.splice(0,effects.length-310);
   }
-  function drawEffects(dt) {
+  function drawEffects(dt,flashes) {
     for(let i=effects.length-1;i>=0;i--){
-      const e=effects[i];e.t+=dt;if(e.t>=e.life){effects.splice(i,1);continue;}
+      const e=effects[i];
+      if(e.fresh)e.fresh=false;else e.t+=dt;
+      if(e.t>=e.life){effects.splice(i,1);continue;}
       if(e.t<0)continue;
       const u=e.t/e.life,f=1-u;
       if(e.kind==="spark"){
@@ -751,6 +761,7 @@ export function createScene(canvas, THREE) {
         add(motes,e.c,e.x,y,e.z,.25*f,.055,.055);
         add(motes,e.c,e.x,y,e.z,.055,.25*f,.055);
       } else if(e.kind==="muzzle") {
+        if(!flashes)continue;
         const s=e.size*f,a=Math.atan2(e.dx,e.dz);
         add(motes,e.c,e.x+e.dx*s*.65,e.y,e.z+e.dz*s*.65,s,s*.82,s*2.1,0,a,0);
       } else if(e.kind==="dash") {
@@ -863,13 +874,21 @@ export function createScene(canvas, THREE) {
       }
     }
     for(const [id,m] of mobs)if(!keep.has(id)){m.model.dispose?.();mobs.delete(id);}
+    process(events,reduced,flashes,game.shots||[]);
     for(const shot of game.shots||[]){
       const heavy=shot.weapon==="cannon",a=shot.angle;
-      const dx=Math.sin(a),dz=Math.cos(a),len=heavy?.65:1.23, y=heavy?.91:.88;
-      add(trails,heavy?0xf48a45:0x73d9ef,shot.x-dx*len*.32,y,shot.z-dz*len*.32,heavy?.16:.064,heavy?.16:.064,len,0,a,0);
-      add(motes,heavy?0xffdc90:0xe1feff,shot.x,y,shot.z,heavy?.18:.063,heavy?.18:.063,heavy?.24:.21,0,a,0);
+      const {head,tail}=tracerSegment(shot,tracerPaths.get(shot),heavy?.65:1.23,heavy?.91:.88);
+      traceDirection.set(head.x-tail.x,head.y-tail.y,head.z-tail.z);
+      const len=traceDirection.length(),width=heavy?.16:.064;
+      if(len>.001){
+        work.position.set((head.x+tail.x)*.5,(head.y+tail.y)*.5,(head.z+tail.z)*.5);
+        work.quaternion.setFromUnitVectors(forwardAxis,traceDirection.multiplyScalar(1/len));
+        work.scale.set(width,width,len);work.updateMatrix();
+        trails.add(work.matrix,color.set(heavy?0xf48a45:0x73d9ef));
+      }
+      add(motes,heavy?0xffdc90:0xe1feff,head.x,head.y,head.z,heavy?.18:.063,heavy?.18:.063,heavy?.24:.21,0,a,0);
     }
-    process(events,reduced,flashes);drawEffects(dt);
+    drawEffects(dt,flashes);
     if(!reduced)for(const s of ashSeeds){
       const u=(clock*s.rate+s.t)%3.0;
       const f=Math.sin(Math.PI*u/3),r=(.021+s.rate*.016)*f;

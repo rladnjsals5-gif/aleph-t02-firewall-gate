@@ -1,3 +1,5 @@
+import { createRivetHair } from "./rivet-hair.js";
+
 /* Rivet's original procedural rig. Model space uses +Y up and +Z forward. */
 export function createHero(THREE) {
   const { Group, Mesh, MeshStandardMaterial, SphereGeometry, BoxGeometry,
@@ -38,11 +40,7 @@ export function createHero(THREE) {
   const teal = mat(0x37a5a8, .14, .4, 0x117b89);
   const energy = mat(0x67d8c7, .26, .38, 0x2f9f94);
   const amber = mat(0xffad47, .24, .38, 0xb35c15);
-  const hair = [mat(0x111b43, .08, .53), mat(0x1d315e, .08, .46),
-    mat(0x30518a, .07, .42), mat(0x557ab1, .05, .40)];
-  const hairFacet = new MeshStandardMaterial({ vertexColors: true, roughness: .43, metalness: .065 });
-  const lockDark = new Color(0x101837);
-  const lockLight = new Color(0x415f9e);
+  const browInk = mat(0x171c34, .03, .65);
   let textureSeed = 317;
   function materialGrain(oil, threads) {
     const size = 64;
@@ -117,37 +115,6 @@ export function createHero(THREE) {
     for (const point of outline.slice(1)) shape.lineTo(...point);
     shape.closePath();
     return model(parent, new ShapeGeometry(shape), material, 0, 0, depth);
-  }
-  function sweptLock(parent, guides, widths, thickness, shade) {
-    const path = new CatmullRomCurve3(guides.map(([x, y, z]) => v(x, y, z)));
-    const sides = 10, slices = 18;
-    const positions = [], shades = [], indices = [];
-    for(let i=0;i<=slices;i++) {
-      const u = i/slices, center = path.getPointAt(u), tangent = path.getTangentAt(u);
-      const across = v(-tangent.y, tangent.x, 0).normalize();
-      const raised = tangent.clone().cross(across);
-      const j = Math.min(widths.length-2, Math.floor(u*(widths.length-1)));
-      const width = mix(widths[j],widths[j+1],u*(widths.length-1)-j);
-      for(let s=0;s<sides;s++) {
-        const angle = s*2*Math.PI/sides;
-        const point = center.clone().addScaledVector(across, Math.cos(angle)*width)
-          .addScaledVector(raised, Math.sin(angle)*width*thickness);
-        positions.push(point.x, point.y, point.z);
-        const sheen = clamp(.18 + shade + u*.25 + Math.max(0,Math.sin(angle))*.36 + Math.sin(angle*5+u*2)*.075,0,1);
-        const color = lockDark.clone().lerp(lockLight,sheen);
-        shades.push(color.r,color.g,color.b);
-        if(i < slices) {
-          const a = i*sides+s, b = i*sides+((s+1)%sides);
-          indices.push(a,b,a+sides,b,b+sides,a+sides);
-        }
-      }
-    }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position",new Float32BufferAttribute(positions,3));
-    geometry.setAttribute("color",new Float32BufferAttribute(shades,3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    model(parent, geometry, hairFacet, 0, 0, 0);
   }
   function profile(parent, material, points, zScale) {
     return model(parent, new LatheGeometry(points.map(([r, y]) => new Vector2(r, y)), 24),
@@ -242,7 +209,7 @@ export function createHero(THREE) {
   ball(torso, teal, -.138,.392,.158,.021,.026,.01);
   ball(waist, navy, 0,0,-.015,.177,.130,.146);
   ball(waist, leather, 0,.05,-.009,.190,.044,.151);
-  box(waist, bronze, 0,.052,.145,.078,.057,.024);
+  box(waist, bronze, 0,.052,.145,.078,.057,.024).name = "BeltBuckle";
   box(waist, black, 0,.052,.160,.052,.028,.010);
   for (const side of [-1,1]) {
     const beltPouch = node(waist, side*.165,0,-.034);
@@ -250,7 +217,6 @@ export function createHero(THREE) {
     box(beltPouch, seam, 0,.045,.002,.084,.035,.106);
     box(beltPouch, bronze, 0,.022,.059,.031,.034,.009);
   }
-  const pigtails = [];
   const head = node(torso, 0, .690, .012);
   head.scale.set(.94,1.04,.97);
   const faceProfile = [
@@ -263,62 +229,129 @@ export function createHero(THREE) {
     const [nextRadius,nextY] = faceProfile[i+1];
     return [0,1,2,3].map(step => new Vector2(mix(radius,nextRadius,step/4),mix(y,nextY,step/4)));
   });
-  const face = new LatheGeometry(rows, 96);
+  function facialRelief(x,y) {
+    const jaw = Math.exp(-(((y+.117)/.037)**2)-((x/.099)**2))*.025;
+    const cheek = Math.exp(-(((y+.002)/.044)**2)-(((Math.abs(x)-.089)/.035)**2))*.016;
+    const bridge = Math.exp(-((x/.020)**2)-(((y-.012)/.046)**2))*.022;
+    const tip = Math.exp(-((x/.022)**2)-(((y+.023)/.017)**2))*.030;
+    const wing = Math.exp(-(((Math.abs(x)-.018)/.010)**2)-(((y+.029)/.011)**2))*.012;
+    const lips = Math.exp(-((x/.055)**2)-(((y+.066)/.024)**2))*.013;
+    const socket = Math.exp(-(((Math.abs(x)-.057)/.031)**2)-(((y-.032)/.023)**2))*.009;
+    return {depth:jaw+cheek+bridge+tip+wing+lips-socket,cheek,bridge,tip,socket};
+  }
+  // Cosmetics share the sculpted face surface, including its depth at the outer corners.
+  function skinDepth(x,y) {
+    let i=1;
+    while(i<faceProfile.length-1 && faceProfile[i][1]<y) i++;
+    const [r0,y0]=faceProfile[i-1], [r1,y1]=faceProfile[i];
+    const radius=mix(r0,r1,clamp((y-y0)/(y1-y0),0,1));
+    const z=Math.sqrt(Math.max(0,radius*radius-x*x));
+    return .86*z+(z/.13)*facialRelief(x,y).depth;
+  }
+  const faceSegments=96;
+  const face = new LatheGeometry(rows, faceSegments);
   const vertices = face.getAttribute("position");
   const tones = [];
   for (let i=0; i<vertices.count; i++) {
     const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
     const front = Math.max(0,z/.13);
-    const jaw = Math.exp(-(((y+.119)/.034)**2))*.032;
-    const cheekbone = Math.exp(-(((y+.003)/.043)**2)-(((Math.abs(x)-.093)/.034)**2))*.017;
-    const bridge = Math.exp(-( (x/.016)**2 )-(((y-.013)/.039)**2))*.026;
-    const tip = Math.exp(-( (x/.020)**2 )-(((y+.025)/.014)**2))*.043;
-    const alae = Math.exp(-(((Math.abs(x)-.017)/.009)**2)-(((y+.029)/.010)**2))*.014;
-    const lips = Math.exp(-( (x/.057)**2 )-(((y+.062)/.024)**2))*.013;
-    const socket = Math.exp(-(((Math.abs(x)-.058)/.027)**2)-(((y-.029)/.020)**2))*.009;
-    vertices.setZ(i,z*.86+front*(jaw+cheekbone+bridge+tip+alae+lips-socket));
+    const relief=facialRelief(x,y);
+    vertices.setZ(i,z*.86+front*relief.depth);
     const pigment = skinMid.clone().lerp(skinShadow,clamp((.30-front)*.62+Math.max(0,-y-.086)*1.8,0,.45));
-    pigment.lerp(skinRose,Math.min(.54,front*(cheekbone*20+socket*13)));
-    pigment.lerp(skinGlow,Math.min(.32,front*(bridge+tip)*5));
+    pigment.lerp(skinRose,Math.min(.47,front*(relief.cheek*16+relief.socket*10)));
+    pigment.lerp(skinGlow,Math.min(.28,front*(relief.bridge+relief.tip)*5));
     tones.push(pigment.r,pigment.g,pigment.b);
   }
   face.setAttribute("color",new Float32BufferAttribute(tones,3));
   face.computeVertexNormals();
-  model(head,face,faceMaterial,0,0,0);
+  // The duplicated ends of the lathe meet down the centre of the face.
+  const normals=face.getAttribute("normal");
+  for(let row=0;row<rows.length;row++){
+    const last=faceSegments*rows.length+row;
+    const smooth=v().fromBufferAttribute(normals,row).add(v().fromBufferAttribute(normals,last)).normalize();
+    normals.setXYZ(row,smooth.x,smooth.y,smooth.z);
+    normals.setXYZ(last,smooth.x,smooth.y,smooth.z);
+  }
+  model(head,face,faceMaterial,0,0,0).name="RivetFace";
+  function featureStrip(parent, material, facing, point, columns=24) {
+    const positions=[], indices=[], across=4;
+    for(let i=0;i<=columns;i++) {
+      for(let j=0;j<=across;j++) {
+        positions.push(...point(i/columns,j/across));
+        if(!i || !j) continue;
+        const d=i*(across+1)+j,c=d-1,b=d-(across+1),a=b-1;
+        if(facing>0) indices.push(a,c,b,c,d,b);
+        else indices.push(a,b,c,c,b,d);
+      }
+    }
+    const geometry=new BufferGeometry();
+    geometry.setAttribute("position",new Float32BufferAttribute(positions,3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const mesh=model(parent,geometry,material,0,0,0);
+    mesh.castShadow=false;
+    return mesh;
+  }
   for (const side of [-1,1]) {
-    const nostril=ball(head,soot,side*.012,-.034,.133,.005,.0025,.0017);
+    const x=side*.014,y=-.034;
+    const nostril=ball(head,blush,x,y,skinDepth(x,y)+.0005,.0043,.0016,.0011);
     nostril.rotation.z=side*.34;
   }
   const eyes = [];
+  const lowerLid=mat(0x945f54);
+  const eyeFold=mat(0xb67d65);
   for (const side of [-1,1]) {
     const ear = ball(head, skin, side*.134,-.003,-.002,.030,.044,.024);
     ear.rotation.z = -side*.24;
     ball(head, blush, side*.147,-.006,.011,.011,.025,.012);
-    const eye = node(head, side*.055,.031,.116);
-    eye.rotation.y = side*.44;
-    eye.rotation.z = side*.035;
+    const cx=side*.055, cy=.032, half=.032;
+    const eye = node(head,cx,cy,skinDepth(cx,cy));
     eye.scale.set(1,.83,1);
     eyes.push(eye);
-    const inner = -side*.029;
-    const outer = side*.033;
-    decal(eye, liner,[[inner,-.004],[inner*.69,.010],[inner*.24,.017],[outer*.29,.018],
-      [outer*.71,.012],[outer,.005],[outer*1.10,.008],[outer*.76,-.008],
-      [outer*.21,-.013],[inner*.41,-.012]],.006);
-    decal(eye, ivory,[[inner*.89,-.004],[inner*.60,.006],[inner*.23,.013],[outer*.28,.013],
-      [outer*.64,.009],[outer*.87,.003],[outer*.66,-.005],[outer*.18,-.009],
-      [inner*.36,-.009]],.0067);
-    ball(eye, iris, .001,.001,.0076,.0105,.0108,.0020);
-    ball(eye, black, .002,.001,.0093,.0055,.0077,.0015);
-    ball(eye, ivory, .005,.006,.0107,.0026,.0023,.001);
-    ball(eye, ivory, -.003,-.003,.0107,.0011,.0011,.001);
-    const brow = node(head, side*.060,.063+(side>0?.006:0),.113);
-    brow.rotation.y = side*.38;
-    brow.rotation.z = side*.12-.015;
-    decal(brow,hair[0],[[inner,-.009],[inner*.75,.007],[outer*.57,.011],
-      [outer,.003],[outer*.56,.002],[inner*.1,-.001]],.005);
-    for (const [x,y,z,r] of [[.072,-.011,.108,.0023],[.082,-.015,.105,.0028],
-      [.091,-.013,.100,.0020],[.078,-.021,.104,.0018]]) {
-      ball(head,soot,side*x,y,z,r,r,.002);
+    const arch=u=>Math.pow(Math.max(0,1-u*u),.77);
+    const top=u=>.0017*u+.0145*arch(u);
+    const bottom=u=>.0017*u-.0112*arch(u);
+    function eyePoint(u,y,lift) {
+      const x=cx+side*half*u, lo=bottom(u), hi=top(u);
+      const v=clamp((y-lo)/Math.max(.0001,hi-lo),0,1);
+      const bulge=.0062*Math.max(0,1-u*u)*4*v*(1-v);
+      return [x-cx,y/.83,skinDepth(x,cy+y)-eye.position.z+.0015+bulge+lift];
+    }
+    function eyeBand(material,from,to,low,high,lift) {
+      return featureStrip(eye,material,side,(t,s)=>{
+        const u=mix(from,to,t);
+        return eyePoint(u,mix(low(u),high(u),s),lift);
+      });
+    }
+    eyeBand(ivory,-1,1,bottom,top,0);
+    const gaze=-.045*side;
+    function irisBand(material,halfWidth,halfHeight,lift) {
+      const radius=u=>halfHeight*Math.sqrt(Math.max(0,1-((u-gaze)/halfWidth)**2));
+      const clipped=(u,y)=>clamp(y,bottom(u)+.0004,top(u)-.0004);
+      eyeBand(material,gaze-halfWidth,gaze+halfWidth,u=>clipped(u,.0037-radius(u)),
+        u=>clipped(u,.0037+radius(u)),lift);
+    }
+    irisBand(liner,.474,.0158,.0004);
+    irisBand(iris,.429,.0146,.0008);
+    irisBand(liner,.226,.0068,.0013);
+    const catchlight=eyePoint(gaze-.101*side,.0076,.0019);
+    ball(eye,ivory,...catchlight,.00255,.0027,.0008).castShadow=false;
+    eyeBand(lowerLid,-.85,.99,u=>bottom(u)-.0017*arch(u),bottom,.0009);
+    eyeBand(liner,-1,1,u=>top(u)-.0019*arch(u),
+      u=>top(u)+(.0025+.0019*(u+1)/2)*arch(u),.0014);
+    eyeBand(eyeFold,-.74,.84,u=>top(u)+.0050,
+      u=>top(u)+.0050+.0015*Math.sin(Math.PI*(u+.74)/1.58),.0005);
+    featureStrip(head,browInk,side,(t,s)=>{
+      const x=side*(.024+.072*t);
+      const arc=Math.sin(t*Math.PI);
+      const low=.050+.0076*arc+.0055*t+(side>0?.0032:0);
+      const thickness=(.0061+.0033*arc)*(1-t**2);
+      const y=low+s*thickness;
+      return [x,y,skinDepth(x,y)+.0015+.0012*Math.sin(s*Math.PI)*arc];
+    });
+    for (const [x,y,r] of [[.072,-.011,.0021],[.082,-.015,.0025],
+      [.091,-.013,.0018],[.078,-.021,.0015]]) {
+      ball(head,soot,side*x,y,skinDepth(x,y)+.0004,r,r,.0010);
     }
   }
   for (let i=0; i<12; i++) {
@@ -327,11 +360,13 @@ export function createHero(THREE) {
     rod(head,bronze,v(.151+Math.cos(angle)*.009,-.046+Math.sin(angle)*.015,.012),
       v(.151+Math.cos(next)*.009,-.046+Math.sin(next)*.015,.012),.0028);
   }
-  const lipShade = mat(0x59312d);
-  const cheek = node(head,.104,-.020,.082);
-  cheek.rotation.y = .65;
-  decal(cheek,soot,[[-.018,.008],[.005,.017],[.020,.012],[.013,.002],[.018,-.002],
-    [.002,-.009],[-.012,-.009],[-.005,-.003]],.004);
+  const grease=mat(0x87644f);
+  for(const [x0,y0,length,width] of [[.091,-.020,.021,.0054],[.098,-.026,.016,.0031]]){
+    featureStrip(head,grease,1,(t,s)=>{
+      const x=x0+length*t, y=y0+.011*t+(s-.5)*width*Math.sin(Math.PI*t);
+      return [x,y,skinDepth(x,y)+.0007];
+    },12);
+  }
   for(const [x,y] of [[-.050,.505],[.044,.487]]){
     band(torso,bronze,x,y,.146,.044,.025);
     band(torso,iron,x,y,.161,.034,.016);
@@ -340,70 +375,22 @@ export function createHero(THREE) {
     band(torso,mat(0x263541,.30,.18),x,y,.182,.031,.006);
     ball(torso,cream,x-.008,y+.010,.186,.010,.003,.0015).rotation.z=.55;
   }
-  const mouth = node(head,.004,-.065,.119);
-  mouth.rotation.z = .23;
-  decal(mouth,lip,[[-.040,.002],[-.018,.006],[-.004,.009],[.010,.006],[.025,.009],
-    [.044,.017],[.025,.002],[.009,-.009],[-.011,-.010],[-.028,-.004]],.004);
-  decal(mouth,lipShade,[[-.036,.001],[-.012,.003],[.009,.004],[.040,.013],[.026,.003],
-    [.008,-.005],[-.015,-.005]],.005);
-  decal(mouth,ivory,[[-.017,.002],[.010,.004],[.028,.009],[.021,.004],[.006,-.001],
-    [-.008,-.002]],.006);
-  decal(mouth,skin,[[.001,-.011],[.018,-.008],[.023,-.006],[.016,-.013]],.005);
-  ball(head, hair[0], 0,.117,-.032,.144,.094,.119);
-  sweptLock(head, [[.099,.130,-.064],[.081,.198,-.042],[.031,.224,-.003],[-.054,.207,.029],
-    [-.131,.167,.041]], [.015,.052,.052,.031,.0018],.85,.10);
-  sweptLock(head, [[.096,.139,-.032],[.070,.207,.011],[.013,.217,.069],[-.056,.187,.092],
-    [-.133,.127,.060]], [.011,.038,.047,.027,.0017],.79,.05);
-  sweptLock(head, [[.100,.137,.009],[.080,.176,.071],[.025,.183,.103],[-.043,.153,.112],
-    [-.117,.085,.071]], [.013,.035,.044,.027,.0015],.68,.04);
-  sweptLock(head, [[.106,.135,.035],[.086,.151,.089],[.033,.152,.117],[-.026,.131,.125],
-    [-.066,.101,.114]], [.009,.026,.027,.016,.0013],.62,.00);
-  sweptLock(head, [[-.087,.141,.009],[-.116,.124,.049],[-.137,.074,.056],
-    [-.124,.012,.050]], [.026,.029,.021,.0016],.72,.12);
-  sweptLock(head, [[.101,.152,-.008],[.138,.117,.037],[.141,.069,.029],
-    [.131,.038,.020]], [.014,.035,.024,.0012],.78,-.10);
-  sweptLock(head, [[.087,.183,.054],[.021,.184,.114],[-.047,.144,.137],
-    [-.093,.080,.127],[-.101,.031,.103],[-.136,-.024,.072]],
-    [.020,.045,.043,.033,.017,.0015],.64,.02);
-  sweptLock(head, [[.073,.186,.042],[.001,.174,.094],[-.076,.117,.123],
-    [-.123,.050,.108],[-.146,.002,.075]], [.023,.036,.039,.022,.0015],.65,-.08);
-  // Loose strands break the silhouette of the long side-swept fringe.
-  sweptLock(head,[[.063,.211,.048],[-.008,.242,.058],[-.110,.208,.075],[-.177,.147,.084],
-    [-.205,.112,.081],[-.220,.126,.075]],[.012,.018,.018,.012,.006,.001],.55,.23);
-  sweptLock(head,[[.05,.195,.091],[-.034,.182,.135],[-.099,.122,.139],[-.133,.059,.120],
-    [-.168,.022,.103],[-.187,.049,.077]],[.019,.028,.033,.024,.012,.0015],.61,.12);
-  sweptLock(head,[[.073,.162,.086],[.005,.161,.124],[-.058,.111,.145],[-.082,.044,.129],
-    [-.111,-.013,.100],[-.136,-.035,.083]],[.016,.029,.024,.018,.009,.001],.53,.08);
-  sweptLock(head,[[.097,.182,-.021],[.150,.147,.005],[.172,.097,.015],[.140,.043,.040]],
-    [.013,.025,.023,.001],.67,-.07);
-  // Fine accent locks catch the rim light without changing the single braid silhouette.
-  sweptLock(head,[[.069,.195,.093],[.025,.207,.119],[-.055,.171,.147],
-    [-.109,.106,.160],[-.144,.044,.127]], [.003,.008,.010,.006,.0007],.4,.31);
-  sweptLock(head,[[.095,.184,.069],[.014,.192,.129],[-.029,.168,.159],
-    [-.082,.095,.153],[-.109,.036,.133]], [.003,.008,.009,.006,.0006],.4,.29);
-  sweptLock(head,[[-.065,.202,.072],[-.117,.177,.108],[-.163,.115,.114],[-.176,.063,.101]],
-    [.004,.009,.006,.0007],.47,.24);
-  let braidRoot = node(head, .108,.08,-.076);
-  const braidChain = [];
-  for (let i=0; i<10; i++) {
-    const joint=node(braidRoot,i===0?0:.005,i===0?0:-.073,i<4?-.014:.006);
-    const width=.054-i*.0031;
-    for(let j=0;j<3;j++){
-      const side = j===1 ? -1 : 1;
-      const depth = (j-1)*width*.60;
-      sweptLock(joint,[[side*width*.51,.012,depth],[-side*width*.12,-.025,depth+.014],
-        [-side*width*.47,-.060,depth+.008],[side*width*.21,-.084,depth]],
-      [width*.34,width*.78,width*.71,width*.29],.84,j*.075-.11);
-    }
-    if(i===5||i===8){
-      rod(joint,copper,v(0,-.051,0),v(0,-.072,0),width*1.34);
-      rod(joint,bronze,v(0,-.055,0),v(0,-.061,0),width*1.36);
-    }
-    if(i===9)sweptLock(joint,[[.007,-.052,0],[-.02,-.104,.012],[-.073,-.150,.025]],[.026,.027,.001],.78,.15);
-    braidChain.push(joint);
-    braidRoot=joint;
+  const lipShade=mat(0x71443d), lowerLip=mat(0xbf7667), tooth=mat(0xe9c9b0);
+  const smile=u=>-.067+.0054*u+.0062*u*u;
+  const lipArch=u=>Math.max(0,1-u*u);
+  function lipBand(material,from,to,low,high,volume,lift=0) {
+    featureStrip(head,material,1,(t,s)=>{
+      const u=mix(from,to,t), x=.003+.040*u, y=mix(low(u),high(u),s);
+      return [x,y,skinDepth(x,y)+.00145+lift+volume*Math.sin(Math.PI*s)*lipArch(u)];
+    },32);
   }
-  pigtails.push(braidChain);
+  const opening=u=>.0033*lipArch(u)*(1+.30*u);
+  lipBand(lipShade,-1,1,u=>smile(u)-opening(u),smile,0);
+  lipBand(lip,-1,1,smile,u=>smile(u)+lipArch(u)*(.0045+.0023*Math.exp(-(((Math.abs(u)-.27)/.17)**2))),.0016);
+  lipBand(lowerLip,-1,1,u=>smile(u)-opening(u)-.0072*lipArch(u),
+    u=>smile(u)-opening(u),.0017);
+  lipBand(tooth,-.46,.63,u=>smile(u)-.0022*Math.sin(Math.PI*(u+.46)/1.09),smile,0,.00065);
+  const updateHair = createRivetHair(THREE,head,copper,bronze);
   const scarf = [];
   let hem = node(waist, .113,.045,-.118);
   for (let i=0; i<4; i++) {
@@ -439,7 +426,7 @@ export function createHero(THREE) {
     line(knee, seam, [[side*.061,-.135,.037],[side*.062,-.218,.038],[side*.048,-.311,.047]],.004);
     ball(shoe, black, 0,-.098,.028,.082,.068,.124);
     ball(shoe, leather, 0,-.077,.071,.078,.061,.093);
-    box(shoe, steel, 0,-.143,.039,.137,.025,.192);
+    box(shoe, steel, 0,-.143,.039,.137,.025,.192).name = side > 0 ? "RightSole" : "LeftSole";
     box(shoe, copper, 0,-.093,.145,.092,.026,.024);
     for (let i=0; i<4; i++) {
       const y=-.012-i*.021, z=.065+i*.018;
@@ -450,20 +437,34 @@ export function createHero(THREE) {
     return { hip, knee, shoe, side };
   });
 
-  const gun = node(torso, .016,.261,.331);
-  const rearHook = v(.1,-.071,-.141);
-  const frontHook = v(-.104,-.088,.179);
+  const gun = node(torso);
+  gun.name = "HipWeapon";
+  // The receiver hangs under a pair of bridge grips, leaving room above it for the wrists.
+  const rearHook = v(.106,.147,-.111);
+  const miniFrontHook = v(-.128,.195,.028);
+  const cannonFrontHook = v(-.152,.204,.059);
   const muzzle = node(gun, 0,0,.640);
   const mini = stageMinigun();
   const cannon = stageCannon();
-  function grip(parent, hook, material) {
-    rod(parent, material, hook.clone().add(v(0,.074,0)), hook.clone().add(v(0,-.058,0)), .027);
-    for (let i=0; i<4; i++) rod(parent, black, hook.clone().add(v(0,-.039+i*.022,0)),
-      hook.clone().add(v(0,-.035+i*.022,0)), .0298);
+  function grip(parent, hook, name) {
+    const top = hook.clone().add(v(0,.058,0));
+    const bottom = hook.clone().add(v(0,-.058,0));
+    rod(parent, leather, bottom, top, .021).name = name;
+    for (let i=0; i<5; i++) {
+      const ridge = hook.clone().add(v(0,-.040+i*.020,0));
+      rod(parent, black, ridge, ridge.clone().add(v(0,.004,0)), .023);
+    }
+    const foot = v(hook.x*.72,.065,hook.z);
+    const brace = v(hook.x,.117,hook.z+.044);
+    rod(parent, steel, foot, bottom, .018);
+    rod(parent, bronze, top, brace, .015);
+    rod(parent, steel, brace, foot.clone().add(v(0,0,.046)), .016);
+    ball(parent, bronze, bottom.x,bottom.y,bottom.z,.025,.010,.025);
   }
   function stageMinigun() {
     const root = node(gun);
-    box(root, navy, 0,.019,-.134,.175,.156,.250);
+    root.name = "Minigun";
+    box(root, navy, 0,.019,-.088,.175,.156,.192);
     band(root, steel, 0,0,-.025,.112,.098);
     band(root, teal, 0,0,.030,.114,.026);
     band(root, iron, 0,0,.087,.119,.079);
@@ -477,8 +478,8 @@ export function createHero(THREE) {
       box(root, iron, side*.096,.019,-.030,.016,.074,.104);
       for (let i=0; i<3; i++) box(root, energy, side*.105,.020,-.060+i*.023,.008,.023,.008);
     }
-    grip(root, rearHook, leather);
-    grip(root, frontHook, leather);
+    grip(root, rearHook, "RearGrip");
+    grip(root, miniFrontHook, "FrontGrip");
     const rotor = node(root, 0, 0, .17);
     band(rotor, steel, 0,0,.365,.100,.041);
     band(rotor, copper, 0,0,.407,.100,.035);
@@ -494,7 +495,8 @@ export function createHero(THREE) {
   }
   function stageCannon() {
     const root = node(gun);
-    box(root, navy, 0,.023,-.125,.184,.168,.238);
+    root.name = "Cannon";
+    box(root, navy, 0,.023,-.088,.184,.168,.192);
     band(root, copper, 0,0,.035,.115,.118,8);
     band(root, iron, 0,0,.165,.157,.171,8);
     band(root, copper, 0,0,.300,.150,.143,8);
@@ -519,14 +521,16 @@ export function createHero(THREE) {
       box(fin, bronze, 0,.150,.382,.087,.035,.042);
     }
     line(root,bronze,[[.104,.079,-.03],[.17,.079,.038],[.184,.023,.133],[.174,-.026,.207]],.019);
-    grip(root, rearHook, leather);
-    grip(root, frontHook.clone().add(v(-.020,.010,.044)), leather);
+    grip(root, rearHook, "RearGrip");
+    grip(root, cannonFrontHook, "FrontGrip");
     return { root };
   }
 
   const arms = [-1, 1].map((side) => {
+    const limb = side > 0 ? "Right" : "Left";
     const shoulder = v(side*.208,.434,.012);
     const pad = node(torso, shoulder.x,shoulder.y,shoulder.z);
+    pad.name = limb+"Shoulder";
     pad.rotation.z = -side*.24;
     ball(pad, side > 0 ? copper : cloth, 0,0,0,side > 0 ? .111 : .090,.090,.102);
     if (side > 0) {
@@ -552,24 +556,32 @@ export function createHero(THREE) {
     }
     const upper = rod(torso, side>0 ? cloth : skin, v(), v(0,.1,0), .051);
     const lower = rod(torso, skin, v(), v(0,.1,0), .051);
+    upper.name = limb+"UpperArm";
+    lower.name = limb+"Forearm";
     const cuff = rod(torso, leather, v(), v(0,.1,0), .054);
     const elbowCap = ball(torso, cream, 0,0,0,.062,.060,.055);
     const hand = node(gun);
-    ball(hand, leather, side*.017,-.005,0,.036,.046,.043);
-    ball(hand, black, side*.023,.005,-.016,.028,.030,.039);
+    hand.name = limb+"Hand";
+    ball(hand, leather, side*.027,-.001,0,.022,.043,.031);
+    ball(hand, black, side*.029,.015,-.017,.027,.031,.030);
     const fingers = [];
     for (let i=0; i<4; i++) {
-      const finger = node(hand, side*.023, -.025 + i*.014,.021);
-      ball(finger, leather, -side*.009,0,.009,.018,.008,.013);
-      ball(finger, navy, -side*.020,0,-.002,.010,.008,.013);
+      const finger = node(hand, side*.024,-.027+i*.016,.014);
+      ball(finger, leather, -side*.009,0,.010,.017,.008,.009);
+      ball(finger, leather, -side*.026,0,.011,.014,.007,.008);
+      ball(finger, darkLeather, -side*.040,0,.003,.008,.007,.010);
       fingers.push(finger);
     }
-    const thumb = node(hand, -side*.004,.020,-.020);
-    ball(thumb, leather, -side*.011,-.007,0,.014,.013,.020);
-    return { side, shoulder, upper, lower, cuff, elbowCap, hand, fingers, thumb };
+    const thumb = node(hand, side*.012,.024,-.018);
+    ball(thumb, leather, -side*.008,-.002,-.005,.019,.012,.011);
+    ball(thumb, darkLeather, -side*.026,-.008,.001,.012,.009,.013);
+    const wristSocket = v(side*.029,.035,-.024);
+    return { side, shoulder, pad, upper, lower, cuff, elbowCap, hand, fingers, thumb, wristSocket };
   });
   const stored = { moving: 0, gait: 0, time: 0, recoil: 0, swapClock: 0,
-    weapon: "mini", shown: "mini", barrelSpin: 0 };
+    weapon: "mini", shown: "mini", barrelSpin: 0, ready: 0 };
+  const upperLength = .318, foreLength = .291;
+  const wrist = v(), axis = v(), pole = v(), elbow = v(), cuffStart = v();
   const duration = .44;
   function ease(t) {
     return t*t*(3 - 2*t);
@@ -619,58 +631,66 @@ export function createHero(THREE) {
     for (const eye of eyes) eye.scale.y = .83*Math.max(.08,1-blink*.92);
     for (const leg of legs) {
       const step = gait * leg.side;
-      leg.hip.rotation.z = leg.side*(.080+switching*.042);
-      leg.hip.rotation.x = -step*.55 - pose.moving*.055 - dash*.25;
+      leg.hip.rotation.z = leg.side*(.080+switching*(leg.side > 0 ? -.14 : .042));
+      // Carry-side foot stays slightly back; the free leg takes the longer stride.
+      leg.hip.rotation.x = leg.side > 0
+        ? .20-.38*Math.min(0,step)-.18*Math.max(0,step)+dash*.13+switching*.23
+        : -step*.55-pose.moving*.055-dash*.25;
       leg.knee.rotation.x = Math.max(0, step)*.88 + .042;
       leg.shoe.rotation.x = -leg.hip.rotation.x*.8-leg.knee.rotation.x*.86;
     }
-    for (const [j, chain] of pigtails.entries()) {
-      const side = j === 0 ? -1 : 1;
-      for (const [i, joint] of chain.entries()) {
-        joint.rotation.x = -.20 - pose.moving*(.14+i*.048) +
-          Math.sin(t*5.4-i*.86+j*.4)*(.052+pose.moving*.082) + kick*.061 - dash*.19;
-        joint.rotation.z = side*(i===0 ? .10 : -.006) +
-          Math.sin(t*5.2-i*.72+j*.45)*(.048+pose.moving*.061) + switching*.11;
-      }
-    }
+    updateHair(t,pose.moving,dash,kick,switching);
     for (const [i, segment] of scarf.entries()) {
       segment.rotation.x = -.32 - pose.moving*.24 - dash*.24 +
         Math.sin(t*8-i*.9)*(.052+pose.moving*.16);
       segment.rotation.z = Math.sin(t*6.7-i*.8)*.12 + switching*.20;
     }
-    gun.position.set(.015 + switching*.060,.262-switching*.070 + inhale*.50,
-      .331-kick*.078-switching*.050);
-    gun.rotation.set(-.047-kick*.23+switching*.35, -.037+switching*.24,-gait*.055);
     mini.root.visible = pose.shown !== "cannon";
     cannon.root.visible = !mini.root.visible;
+    const heavy = cannon.root.visible ? 1 : 0;
+    const firing = recoilTarget > .04 || p.spin > .08 || p.fireT > .035;
+    pose.ready = mix(pose.ready, firing ? 1 : 0, Math.min(1,tick*(firing ? 18 : 5)));
+    const cradle = .18+.045*heavy;
+    gun.position.set(.135 + switching*.035 + gait*.007,
+      -.197-.009*heavy-switching*.021-kick*.068 + inhale*.28 + Math.abs(gait)*.006,
+      .338-kick*.050+switching*.050);
+    // Level the barrel from the hip when the torso leans or braces to fire.
+    gun.rotation.set(cradle*(1-pose.ready)-torso.rotation.x-rig.rotation.x+dash*.20+switching*.16-kick*.042,
+      -torso.rotation.y-.07*(1-pose.ready)+switching*.09,
+      -.045-gait*.029-switching*.13);
     muzzle.position.z = mini.root.visible ? .637 : .654;
     pose.barrelSpin = (pose.barrelSpin + tick*(recoilTarget*28+pose.recoil*14+(p.spin||0)*20)) % (2*Math.PI);
     mini.rotor.rotation.z = pose.barrelSpin;
     gun.updateMatrix();
     for (const arm of arms) {
-      const { side, shoulder, upper, lower, cuff, elbowCap, hand, fingers, thumb } = arm;
-      const palm = side > 0 ? rearHook.clone() : frontHook.clone();
+      const { side, shoulder, pad, upper, lower, cuff, elbowCap, hand, fingers, thumb, wristSocket } = arm;
+      shoulder.z = .012+(side > 0 ? switching*.038 : 0);
+      pad.position.copy(shoulder);
+      const hook = side > 0 ? rearHook : heavy ? cannonFrontHook : miniFrontHook;
+      hand.position.copy(hook);
       if (side < 0) {
-        if (cannon.root.visible) palm.add(v(-.020,.010,.044));
-        palm.add(v(-offhand*.092,offhand*.085,-offhand*.04));
+        hand.position.x -= offhand*.099;
+        hand.position.y += offhand*.091;
+        hand.position.z -= offhand*.040;
       }
-      hand.position.copy(palm);
-      hand.rotation.z = side < 0 ? -.20*offhand : .07*switching;
+      hand.rotation.z = side < 0 ? -.14-.20*offhand : .09+.05*switching;
       fingers.forEach((finger, i) => {
         finger.rotation.y = side*(side < 0 ? offhand : switching*.09)*(.75-i*.12);
       });
       thumb.rotation.x = side < 0 ? -offhand*.59 : 0;
-      const target = palm.applyMatrix4(gun.matrix);
-      const reach = target.clone().sub(shoulder);
-      const segment = reach.clone().normalize();
-      const pole = v(side*.725,-.75,-.1);
-      pole.addScaledVector(segment,-pole.dot(segment)).normalize();
-      const elbow = shoulder.clone().addScaledVector(segment,reach.length()*.49)
-        .addScaledVector(pole,Math.sqrt(Math.max(.002,.267**2-(reach.length()*.49)**2)));
-      const wrist = target.clone().lerp(elbow,.12);
+      hand.updateMatrix();
+      wrist.copy(wristSocket).applyMatrix4(hand.matrix).applyMatrix4(gun.matrix);
+      axis.subVectors(wrist,shoulder);
+      const span = axis.length();
+      axis.divideScalar(span);
+      pole.set(side*.84,-.52,-.51);
+      pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+      const along = (upperLength**2-foreLength**2+span**2)/(2*span);
+      const height = Math.sqrt(Math.max(0,upperLength**2-along**2));
+      elbow.copy(shoulder).addScaledVector(axis,along).addScaledVector(pole,height);
       placeRod(upper,shoulder,elbow,side>0?.056:.048);
       placeRod(lower,elbow,wrist,.045);
-      placeRod(cuff,wrist.clone().lerp(elbow,.34),wrist,.057);
+      placeRod(cuff,cuffStart.copy(wrist).lerp(elbow,.34),wrist,.057);
       elbowCap.position.copy(elbow);
     }
   }

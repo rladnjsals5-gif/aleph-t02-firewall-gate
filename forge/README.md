@@ -2,7 +2,7 @@
 
 무기공 리벳이 재갈퀴 사냥개와 철갑 파수꾼을 사냥하고, 용광로 짐승의 가슴 장갑이 열리는 순간을 노리는 싱글 플레이 액션 RPG입니다.
 
-[게임 열기](https://t02-forge-throne.firewall-gate-game.pages.dev/forge/) · [무기고에서 모델 보기](https://t02-forge-throne.firewall-gate-game.pages.dev/forge/workshop.html)
+[게임 열기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/) · [무기고에서 모델 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html)
 
 ## 한 판 플레이
 
@@ -20,10 +20,11 @@ P 또는 Esc로 정지·재개합니다. 다른 창으로 이동하면 전투와
 - 내보낸 CSV에는 회차, 날짜, 버전, 난이도, 시간, 레벨, 처치 수, 점수, 승패, 종료 이유, 강화, 획득 고철과 교체 횟수가 담깁니다.
 - 저장 키는 `aleph.t02.forge.rpg.runs.v1`과 `aleph.t02.forge.rpg.settings.v1`입니다. 체력·위치·웨이브·업그레이드는 매회 초기화됩니다. 일시정지 중 처음으로 나가면 진행 중인 판이 종료됩니다.
 - 동일 시드의 10회씩 난이도 비교, 브라우저 검사, 캡처와 카드별 증빙은 [기계 왕좌 검증 기록](./qa/throne/)을 참고하세요. 테스트에서 준비한 장면과 처음부터 조작한 구간은 검증 설명에 표시합니다.
+- 현재 웨이브 진행과 최종 보스 승리는 `node forge/qa/throne/progression.mjs`로 확인합니다. 리벳의 두 무기는 `node forge/qa/hip-carry.mjs`로 대기·이동·회피·반동·교체 중 총구 높이와 양손의 접점을 검사합니다.
 
 ## 그래픽과 소리
 
-- 리벳과 몬스터는 이 게임용으로 작성한 관절식 모델입니다. 묶은 푸른 머리, 정비복, 황동과 청록 조명을 공통으로 사용했습니다. 리벳의 오른손은 뒤 손잡이에 남고 왼손은 교체하는 무기의 앞 손잡이를 다시 잡습니다.
+- 리벳과 몬스터는 이 게임용으로 만든 관절식 모델입니다. 작업장에서 **얼굴 확대**를 누르고 옆으로 돌리면 리벳의 옆가르마와 뒤로 땋은 푸른 머리를 볼 수 있습니다. **손잡이 확대** 상태에서 무기를 바꾸면 허리 아래에서 오른손이 뒤 손잡이를 쥐고 왼손이 새 무기를 받치는 동작을 확인할 수 있습니다.
 - 용광로, 바닥 재질, 경고 표식, 발사와 피격 효과는 게임 안에서 그립니다. `assets/light-*.webp`는 같은 모델을 여러 자세와 각도로 렌더링한 경량판 그래픽입니다.
 - 타이틀 일러스트 `assets/keyart.webp`는 이 작품용으로 생성했으며 HUD 초상화는 같은 그림의 얼굴 부분을 사용합니다. 효과음과 음악은 `audio.js`에서 Web Audio로 합성합니다.
 - 배포에 동봉한 렌더링 라이브러리는 Three.js 0.168.0입니다. 저작권 및 MIT 라이선스는 [Three.js 라이선스](./vendor/THREE-LICENSE.txt)에 있습니다.
