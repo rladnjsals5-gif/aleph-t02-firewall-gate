@@ -13,6 +13,9 @@ export function createHero(THREE) {
   const cream = mat(0xdabf97);
   const leather = mat(0x453735);
   const navy = mat(0x242239);
+  const mulberry = mat(0x543252);
+  const silk = mat(0x38354d,0,.52);
+  const darkLeather = mat(0x27212b);
   const slate = mat(0x38344f);
   const seam = mat(0xab8b62);
   const copper = mat(0xcd744a, .43, .32);
@@ -71,7 +74,7 @@ export function createHero(THREE) {
   const rig = node(group);
   const torso = node(rig, 0, .94, 0);
   const waist = node(rig, 0, .89, 0);
-  rig.scale.set(.86,1.03,.91);
+  rig.scale.set(.84,1.065,.92);
   function node(parent, x = 0, y = 0, z = 0) {
     const n = new Group();
     n.position.set(x, y, z);
@@ -157,24 +160,36 @@ export function createHero(THREE) {
     return barrel;
   }
 
-  profile(torso, skin, [[0,0],[.126,0],[.139,.068],[.137,.171],[.151,.235],[0,.252]], .72);
-  profile(torso, black, [[0,.156],[.155,.156],[.176,.28],[.192,.418],[.133,.514],[0,.537]], .74);
-  // Two open, curved jacket panels wrap from the shoulder around the ribs.
+  profile(torso, skin, [[0,0],[.132,0],[.116,.076],[.117,.149],[.147,.243],
+    [.159,.380],[.155,.447],[.090,.529],[0,.545]], .77);
+  profile(torso, silk, [[0,.229],[.154,.229],[.154,.255],[.166,.293],[.166,.348],
+    [.151,.393],[.119,.429],[0,.464]], .88);
+  for (const side of [-1,1]) {
+    const bodice = ball(torso,silk,side*.071,.323,.093,.093,.089,.076);
+    bodice.rotation.z=side*.16;
+    line(torso,slate,[[side*.144,.370,.111],[side*.093,.399,.152],
+      [side*.036,.381,.158],[side*.009,.341,.157]],.005);
+    line(torso,darkLeather,[[side*.107,.397,.14],[side*.126,.483,.09],[side*.132,.505,.020],
+      [side*.112,.453,-.094],[side*.054,.302,-.129]],.015);
+    line(torso,bronze,[[side*.050,.253,.139],[side*.100,.267,.132],[side*.140,.292,.096]],.0039);
+  }
+  // The short right-side jacket panel wraps from the pauldron around the ribs.
   const jacketRows = [[.245,.162,.143],[.292,.180,.153],[.355,.201,.170],
     [.425,.221,.164],[.484,.193,.136],[.523,.139,.103]];
-  for (const side of [-1,1]) {
+  {
+    const side = 1;
     const positions = [], uv = [], indices = [];
     const columns = 14;
     for (const [row,[y,width,depth]] of jacketRows.entries()) {
       for(let i=0;i<=columns;i++){
         const t = i/columns;
-        const angle = .24 + t*2.90;
+        const angle = .62 + t*2.00;
         const fold = (Math.sin(t*23+row*.8)+Math.cos(t*15-row*.7))*.006;
         positions.push(side*Math.sin(angle)*(width+fold),y+(t-.5)*.026,Math.cos(angle)*(depth+fold));
         uv.push(t,row/(jacketRows.length-1));
         if (row && i) {
           const d=row*(columns+1)+i, c=d-1, b=d-columns-1, a=b-1;
-          indices.push(...(side===1?[a,c,b,b,c,d]:[a,b,c,b,d,c]));
+          indices.push(a,c,b,b,c,d);
         }
       }
     }
@@ -189,9 +204,20 @@ export function createHero(THREE) {
     decal(collar,cream,[[-side*.050,-.056],[-side*.056,.042],[side*.047,.086],
       [side*.058,.038],[side*.041,-.054]],.012);
     line(collar,seam,[[-side*.043,-.039,.013],[-side*.052,.034,.013],[side*.045,.077,.013]],.004);
-    line(torso,cream,jacketRows.map(([y,width,depth])=>[side*Math.sin(.24)*width,y-.013,Math.cos(.24)*depth]),.006);
+    line(torso,cream,jacketRows.map(([y,width,depth])=>[side*Math.sin(.62)*width,y-.013,Math.cos(.62)*depth]),.006);
   }
-  ball(torso, black, 0,.347,-.079,.186,.203,.073);
+  line(torso,leather,[[-.13,.486,-.065],[-.071,.395,-.133],[.003,.341,-.145],
+    [.086,.281,-.118],[.112,.245,-.084]],.024);
+  line(torso,leather,[[.136,.490,-.070],[.087,.396,-.129],[.002,.341,-.151],
+    [-.085,.285,-.124],[-.125,.243,-.085]],.018);
+  const backClasp = box(torso,bronze,0,.342,-.155,.057,.052,.018);
+  backClasp.rotation.z=.76;
+  box(torso,darkLeather,0,.342,-.170,.039,.034,.014).rotation.z=.76;
+  for (const x of [-.067,-.033,0,.033,.067]) {
+    const cartridge = rod(waist,bronze,v(x,.016,-.148),v(x,.085,-.150),.012);
+    cartridge.rotation.z=-.15;
+    band(waist,iron,x,.060,-.161,.008,.014);
+  }
   rod(torso, leather, v(0, .51, 0), v(0, .58, 0), .093);
   rod(torso, copper, v(0, .535, 0), v(0, .565, 0), .103);
   rod(torso, skin, v(0, .55, 0), v(0, .66, 0), .065);
@@ -206,12 +232,12 @@ export function createHero(THREE) {
     welt.rotation.z = side*.22;
     line(torso, cream, [[side*.058,.507,.112], [side*.105,.472,.147], [side*.078,.419,.155]], .006);
   }
-  const strap = box(torso, leather, .035, .355, .168, .046, .344, .022);
+  const strap = box(torso, leather, .062, .372, .176, .031, .256, .024);
   strap.rotation.z = -.41;
   const clasp = box(torso, bronze, .021, .279, .194, .083, .055, .017);
   clasp.rotation.z = -.41;
   box(torso, black, .021, .279, .205, .061, .035, .014).rotation.z = -.41;
-  for (let i=0; i<3; i++) ball(torso, bronze, -.040, .137 + i*.053, .166, .012,.012,.012);
+  ball(torso,bronze,.003,.100,.103,.005,.005,.004);
   ball(torso, navy, -.138,.392,.148,.033,.039,.01);
   ball(torso, teal, -.138,.392,.158,.021,.026,.01);
   ball(waist, navy, 0,0,0,.167,.13,.13);
@@ -390,13 +416,19 @@ export function createHero(THREE) {
     const hip = node(rig, side*.102,.872,.005);
     const knee = node(hip, 0,-.365,0);
     const shoe = node(knee, 0,-.335,0);
-    ball(hip, navy, 0,-.151,0,.095,.233,.091);
+    const trouser = side>0 ? mulberry : navy;
+    ball(hip, trouser, 0,-.149,0,.090,.226,.087);
+    for(let i=0;i<3;i++){
+      const y=-.125-i*.052;
+      line(hip,side>0 ? slate : seam,[[side*.024,y,.086],[side*.053,y-.019,.079],
+        [side*.072,y-.038,.063]],.0026);
+    }
     rod(hip,leather,v(0,-.143,0),v(0,-.195,0),.096,.094);
     box(hip,bronze,side*.039,-.167,.090,.035,.043,.014);
     box(hip,leather,side*.039,-.167,.100,.020,.026,.012);
     ball(hip, slate, side*.047,-.195,.077,.052,.137,.024);
     line(hip, seam, [[side*.071,-.040,.055], [side*.084,-.155,.043], [side*.070,-.252,.052]], .004);
-    ball(knee, slate, 0,-.145,0,.073,.197,.073);
+    ball(knee, side>0 ? mulberry : slate, 0,-.145,0,.069,.197,.069);
     ball(knee, leather, 0,-.010,.053,.073,.079,.050);
     ball(knee, copper, 0,-.016,.088,.056,.056,.019);
     box(knee, bronze, 0,-.018,.106,.046,.012,.008);
@@ -510,7 +542,13 @@ export function createHero(THREE) {
       ball(pad, cream, -.027,.006,.034,.049,.065,.043);
       box(pad, seam, -.054,.003,.073,.036,.024,.01);
     }
-    const upper = rod(torso, cloth, v(), v(0,.1,0), .058);
+    if(side<0){
+      const insignia=node(pad,-.047,-.039,.070);
+      insignia.rotation.y=-.6;
+      decal(insignia,teal,[[-.025,-.010],[.007,.018],[.000,.002],[.021,.006],
+        [-.008,-.022],[-.003,-.007]],.008);
+    }
+    const upper = rod(torso, side>0 ? cloth : skin, v(), v(0,.1,0), .051);
     const lower = rod(torso, skin, v(), v(0,.1,0), .051);
     const cuff = rod(torso, leather, v(), v(0,.1,0), .054);
     const elbowCap = ball(torso, cream, 0,0,0,.062,.060,.055);
@@ -628,8 +666,8 @@ export function createHero(THREE) {
       const elbow = shoulder.clone().addScaledVector(segment,reach.length()*.49)
         .addScaledVector(pole,Math.sqrt(Math.max(.002,.267**2-(reach.length()*.49)**2)));
       const wrist = target.clone().lerp(elbow,.12);
-      placeRod(upper,shoulder,elbow,.058);
-      placeRod(lower,elbow,wrist,.050);
+      placeRod(upper,shoulder,elbow,side>0?.056:.048);
+      placeRod(lower,elbow,wrist,.045);
       placeRod(cuff,wrist.clone().lerp(elbow,.34),wrist,.057);
       elbowCap.position.copy(elbow);
     }

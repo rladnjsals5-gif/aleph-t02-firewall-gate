@@ -421,7 +421,8 @@ export class ForgeGame {
       this.event("blast", {weapon:"cannon", x:p.x, z:p.z, radius:3.1});
       for (const enemy of this.enemies) {
         if (enemy.hp > 0 && distance(enemy,p) <= 3.1) {
-          this.damageEnemy(enemy, 30 * (1 + .15 * this.rank("bullet")), "cannon", p.x, p.z);
+          const damage = this.damageEnemy(enemy,30*(1+.15*this.rank("bullet")),"cannon",p.x,p.z);
+          if (damage > 0 && enemy.kind !== "boss") enemy.shockT = 1.4;
         }
       }
     }
@@ -652,6 +653,7 @@ export class ForgeGame {
   }
 
   updateEnemy(enemy, dt) {
+    enemy.shockT = Math.max(0,(enemy.shockT ?? 0)-dt);
     if (["shoot","swap","blast"].includes(this.training) && enemy.hp > 0) return;
     if (enemy.phase === "dead") {
       enemy.deathT += dt;
@@ -709,7 +711,7 @@ export class ForgeGame {
       bossAttack === "charge" ? 6.5 : bossAttack === "summon" ? 8.6 : bossAttack === "sweep" ? 4.35 : 4.05;
     if (range > trigger) {
       const flank = enemy.kind === "hound" && range > 5 ? enemy.flank * .24 : 0;
-      move(enemy, towards + flank, SPECS[enemy.kind].speed * dt);
+      move(enemy, towards + flank, SPECS[enemy.kind].speed * dt * (enemy.shockT > 0 ? .53 : 1));
       bound(enemy, enemy.radius);
       enemy.moving = true;
       return;
