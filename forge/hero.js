@@ -9,22 +9,22 @@ export function createHero(THREE) {
   const mat = (color, metalness = 0, roughness = .65, emissive = 0) =>
     new MeshStandardMaterial({ color, metalness, roughness, emissive,
       emissiveIntensity: emissive ? .52 : 0 });
-  const cloth = mat(0xe3d0a5);
-  const cream = mat(0xf5e3bc);
+  const cloth = mat(0xbba982);
+  const cream = mat(0xebe1c4);
   const leather = mat(0x453735);
-  const navy = mat(0x182845);
-  const slate = mat(0x26354d);
+  const navy = mat(0x242239);
+  const slate = mat(0x38344f);
   const seam = mat(0xab8b62);
   const copper = mat(0xc2683d, .62, .42);
   const bronze = mat(0xdbaa54, .64, .36);
   const iron = mat(0x383c42, .58, .48);
   const steel = mat(0x657781, .66, .35);
   const black = mat(0x171922, .21);
-  const skin = mat(0xc97452, 0, .72);
+  const skin = mat(0xd79972, 0, .68);
   const blush = mat(0xb24b43);
-  const lightSkin = mat(0xda8862);
+  const lightSkin = mat(0xe9ac84);
   const ivory = mat(0xf6dbb6);
-  const iris = mat(0x236e72);
+  const iris = mat(0x744828);
   const teal = mat(0x37a5a8, .14, .4, 0x117b89);
   const energy = mat(0x67d8c7, .26, .38, 0x2f9f94);
   const amber = mat(0xffad47, .24, .38, 0xb35c15);
@@ -127,8 +127,17 @@ export function createHero(THREE) {
     return barrel;
   }
 
-  profile(torso, cloth, [[0, 0],[.14, 0],[.18, .07],[.201,.32],[.235,.43],[.204,.51],[.12,.55],[0,.56]], .74);
-  ball(torso, cream, 0, .302, .092, .173, .225, .08);
+  profile(torso, skin, [[0,0],[.126,0],[.139,.068],[.137,.171],[.151,.235],[0,.252]], .72);
+  profile(torso, black, [[0,.156],[.155,.156],[.176,.28],[.192,.418],[.133,.514],[0,.537]], .74);
+  for(const side of [-1,1]){
+    const jacket=ball(torso,cloth,side*.137,.352,.035,.098,.213,.126);
+    jacket.rotation.z=-side*.20;
+    const collar=box(torso,cream,side*.092,.536,.060,.12,.13,.13);
+    collar.rotation.z=side*.38;
+    collar.rotation.x=-.27;
+    line(torso,cream,[[side*.060,.516,.130],[side*.093,.390,.170],[side*.111,.254,.151]],.014);
+  }
+  ball(torso, black, 0,.347,-.079,.186,.203,.073);
   rod(torso, leather, v(0, .51, 0), v(0, .58, 0), .093);
   rod(torso, copper, v(0, .535, 0), v(0, .565, 0), .103);
   rod(torso, skin, v(0, .55, 0), v(0, .66, 0), .065);
@@ -143,7 +152,7 @@ export function createHero(THREE) {
     welt.rotation.z = side*.22;
     line(torso, cream, [[side*.058,.507,.112], [side*.105,.472,.147], [side*.078,.419,.155]], .006);
   }
-  const strap = box(torso, navy, .028, .265, .177, .069, .436, .022);
+  const strap = box(torso, leather, .035, .355, .168, .046, .344, .022);
   strap.rotation.z = -.41;
   const clasp = box(torso, bronze, .021, .279, .194, .083, .055, .017);
   clasp.rotation.z = -.41;
@@ -162,8 +171,9 @@ export function createHero(THREE) {
     box(beltPouch, bronze, 0,.022,.059,.031,.034,.009);
   }
   const pigtails = [];
-  const head = node(torso, 0, .675, .012);
-  profile(head, skin, [[0,-.126],[.050,-.116],[.091,-.094],[.115,-.065],[.134,-.005],
+  const head = node(torso, 0, .690, .012);
+  head.scale.set(.96,1.05,.96);
+  profile(head, skin, [[0,-.134],[.041,-.132],[.078,-.106],[.113,-.079],[.132,-.021],
     [.134,.063],[.120,.133],[.078,.164],[0,.175]], .85);
   ball(head, skin, 0,.004,.110,.015,.037,.021);
   const nose = ball(head, lightSkin, 0,-.018,.125,.018,.012,.017);
@@ -175,6 +185,7 @@ export function createHero(THREE) {
     const eye = node(head, side*.056,.035,.107);
     eye.rotation.y = side*.36;
     eye.rotation.z = side*.135;
+    eye.scale.set(1,.83,1);
     eyes.push(eye);
     decal(eye, leather,[[-.034,-.002],[-.021,.012],[.017,.015],[.037,.006],[.021,-.006],
       [-.008,-.008]],.006);
@@ -192,6 +203,13 @@ export function createHero(THREE) {
   }
   ball(head, bronze, -.150,-.054,.006,.017,.023,.016);
   box(head, copper, -.152,-.083,.010,.021,.022,.018).rotation.z = .18;
+  const cheek=box(head,black,.091,-.025,.091,.045,.014,.007);
+  cheek.rotation.set(0,.54,-.38);
+  for(const [x,y] of [[-.050,.505],[.044,.487]]){
+    band(torso,bronze,x,y,.146,.044,.025);
+    band(torso,iron,x,y,.161,.034,.016);
+    band(torso,teal,x,y,.173,.022,.008);
+  }
   const mouth = node(head, .010,-.060,.100);
   mouth.rotation.z = .105;
   decal(mouth, leather,[[-.027,.003],[-.008,.001],[.015,.003],[.038,.014],[.025,.001],
@@ -211,22 +229,24 @@ export function createHero(THREE) {
     [-.124,.012,.050]], [.026,.029,.021,.0016],.72,.12);
   sweptLock(head, [[.101,.152,-.008],[.138,.117,.037],[.141,.069,.029],
     [.131,.038,.020]], [.014,.035,.024,.0012],.78,-.10);
-  for (const side of [-1,1]) {
-    let parent = node(head, side*.109,.121,-.064);
-    const chain = [];
-    for (let i=0; i<5; i++) {
-      const joint = node(parent, i === 0 ? 0 : side*.012, i === 0 ? 0 : -.080, i === 0 ? 0 : -.012);
-      const width = .043-i*.004;
-      for (let j=0; j<3; j++) {
-        const braid = ball(joint, hair[1+j], (j-1)*width*.62,-.044, j%2*.019,width*.76,.053,width*.77);
-        braid.rotation.z = (i%2 ? -1 : 1) * (j-1)*.42;
-      }
-      if (i === 3) rod(joint, bronze, v(0,-.069,0), v(0,-.079,0), width*1.02);
-      chain.push(joint);
-      parent = joint;
+  let braidRoot = node(head, -.104,.106,-.073);
+  const braidChain = [];
+  for (let i=0; i<10; i++) {
+    const joint=node(braidRoot,i===0?0:-.012,i===0?0:-.073,i<4?-.014:.006);
+    const width=.054-i*.0031;
+    for(let j=0;j<3;j++){
+      const link=ball(joint,hair[j%2+1],(j-1)*width*.69,-.037,j%2*.019,width*.83,.050,width*.80);
+      link.rotation.z=(i%2?-1:1)*(j-1)*.49;
     }
-    pigtails.push(chain);
+    if(i===5||i===8){
+      rod(joint,copper,v(0,-.051,0),v(0,-.072,0),width*1.34);
+      rod(joint,bronze,v(0,-.055,0),v(0,-.061,0),width*1.36);
+    }
+    if(i===9)sweptLock(joint,[[.007,-.052,0],[-.02,-.104,.012],[-.073,-.150,.025]],[.026,.027,.001],.78,.15);
+    braidChain.push(joint);
+    braidRoot=joint;
   }
+  pigtails.push(braidChain);
   const scarf = [];
   let hem = node(waist, .113,.045,-.118);
   for (let i=0; i<4; i++) {
@@ -241,7 +261,10 @@ export function createHero(THREE) {
     const hip = node(rig, side*.102,.872,.005);
     const knee = node(hip, 0,-.365,0);
     const shoe = node(knee, 0,-.335,0);
-    ball(hip, navy, 0,-.151,0,.087,.233,.084);
+    ball(hip, navy, 0,-.151,0,.095,.233,.091);
+    rod(hip,leather,v(0,-.143,0),v(0,-.195,0),.096,.094);
+    box(hip,bronze,side*.039,-.167,.090,.035,.043,.014);
+    box(hip,leather,side*.039,-.167,.100,.020,.026,.012);
     ball(hip, slate, side*.047,-.195,.077,.052,.137,.024);
     line(hip, seam, [[side*.071,-.040,.055], [side*.084,-.155,.043], [side*.070,-.252,.052]], .004);
     ball(knee, slate, 0,-.145,0,.073,.197,.073);
@@ -309,16 +332,23 @@ export function createHero(THREE) {
     band(root, bronze, 0,0,.548,.170,.074,8);
     band(root, steel, 0,0,.589,.149,.038,8);
     band(root, black, 0,0,.610,.130,.012,10);
-    band(root, amber, 0,0,.621,.094,.014,10);
+    band(root, energy, 0,0,.621,.100,.014,12);
+    for(let tooth=0;tooth<8;tooth++){
+      const vane=node(root,0,0,.632);
+      vane.rotation.z=tooth*Math.PI/4;
+      box(vane,teal,0,.059,0,.018,.065,.014).rotation.z=.28;
+    }
+    band(root, energy,0,0,.643,.031,.012);
     band(root, black, 0,0,.628,.080,.004,10);
     for (let i=0; i<4; i++) {
       const a = Math.PI*.5*i;
       const fin = node(root);
       fin.rotation.z = a;
       box(fin, copper, 0,.142,.226,.078,.052,.208);
-      box(fin, amber, 0,.175,.226,.032,.019,.145);
+      box(fin, teal, 0,.175,.226,.032,.019,.145);
       box(fin, bronze, 0,.150,.382,.087,.035,.042);
     }
+    line(root,bronze,[[.104,.079,-.03],[.17,.079,.038],[.184,.023,.133],[.174,-.026,.207]],.019);
     grip(root, rearHook, leather);
     grip(root, frontHook.clone().add(v(-.020,.010,.044)), leather);
     return { root };
@@ -328,16 +358,17 @@ export function createHero(THREE) {
     const shoulder = v(side*.208,.434,.012);
     const pad = node(torso, shoulder.x,shoulder.y,shoulder.z);
     pad.rotation.z = -side*.24;
-    ball(pad, side > 0 ? copper : cloth, 0,0,0,.082,.084,.081);
+    ball(pad, side > 0 ? copper : cloth, 0,0,0,side > 0 ? .111 : .090,.090,.102);
     if (side > 0) {
       ball(pad, bronze, .031,.008,.048,.040,.066,.021);
       box(pad, iron, .043,.011,.067,.019,.061,.012);
+      for(const x of [-.049,.012,.061])ball(pad,bronze,x,.028,.088,.014,.014,.013);
     } else {
       ball(pad, cream, -.027,.006,.034,.049,.065,.043);
       box(pad, seam, -.054,.003,.073,.036,.024,.01);
     }
     const upper = rod(torso, cloth, v(), v(0,.1,0), .058);
-    const lower = rod(torso, cloth, v(), v(0,.1,0), .051);
+    const lower = rod(torso, skin, v(), v(0,.1,0), .051);
     const cuff = rod(torso, leather, v(), v(0,.1,0), .054);
     const elbowCap = ball(torso, cream, 0,0,0,.062,.060,.055);
     const hand = node(gun);
@@ -402,7 +433,7 @@ export function createHero(THREE) {
     head.rotation.y = -gait*.060 - switching*.115;
     head.rotation.z = gait*.034 - Math.sin(t*1.3)*.023;
     const blink = Math.pow(Math.max(0,Math.cos(t*1.35)), 160);
-    for (const eye of eyes) eye.scale.y = Math.max(.08,1-blink*.92);
+    for (const eye of eyes) eye.scale.y = .83*Math.max(.08,1-blink*.92);
     for (const leg of legs) {
       const step = gait * leg.side;
       leg.hip.rotation.z = leg.side*(.080+switching*.042);
