@@ -1,9 +1,9 @@
 const tutorialLines = {
-  move: ["똑, 똑. 한 박자 쉬고 한 번 더. 스승과 나만 아는 신호다.", "WASD 또는 방향키로 이동하세요."],
-  shoot: ["문틈에 귀를 대자 녹슨 파수 장치가 깨어났다.", "J를 길게 누르거나 표적을 좌클릭해 사격하세요."],
-  swap: ["한 놈이 쓰러지자 나머지가 문 앞에 바짝 모였다.", "Q를 눌러 대포로 바꾸세요."],
-  blast: ["저것들 너머에 내가 용접한 자국이 보인다.", "대포로 모여 있는 표적을 정리하세요."],
-  dodge: ["발밑에 붉은 선이 켜졌다. 스승의 망치가 다급하게 울렸다.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
+  move: ["아버지", "리벳, 들리니? 놈들이 날 왕좌 아래 수리실에 가뒀다. 무전기는 아직 살아 있어.", "WASD 또는 방향키로 이동하세요."],
+  shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "J를 길게 누르거나 표적을 좌클릭해 사격하세요."],
+  swap: ["아버지", "네 대포 소리는 내가 알지. 공장에서 몰래 시험하던 날도 온 동네가 들었단다.", "Q를 눌러 대포로 바꾸세요."],
+  blast: ["리벳", "그날 모른 척해 준 거였어? 돌아가면 따질 거야. 조금만 기다려.", "대포로 모여 있는 표적을 정리하세요."],
+  dodge: ["아버지", "잠깐, 발밑을 봐! 붉은 선이야. 저 파수꾼도 내가 고쳐 봐서 알아.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
 };
 
 import {growth, growthName, MAX_LEVEL} from "./growth.js";
@@ -19,7 +19,7 @@ const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
   upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 다음 웨이브가 시작됩니다. 정비가 필요하면 먼저 고철을 사용하세요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
-  victory: ["투기장 돌파", "열두 해 만의 대답", "기계왕이 무너지자 왕좌 안에서 작은 망치가 굴러 나왔다. 그 뒤로 기름 묻은 손이 내밀어졌다. 리벳은 그 손을 잡고 망치로 바닥을 두 번, 한 박자 쉬고 한 번 두드렸다. 이번에는 문 너머로 대답할 필요가 없었다."],
+  victory: ["투기장 돌파", "둘이서 돌아가는 길", "기계왕이 쓰러지자 수리실의 빗장이 풀렸다. 아버지는 리벳의 대포부터 들여다봤다. “이 손잡이, 아직도 흔들리네.” 리벳이 웃으며 아버지 손에 공구함을 쥐여 줬다. “그럼 집에 가서 같이 고쳐.”"],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
@@ -105,7 +105,7 @@ export function createUI(actions) {
   const panels = Object.fromEntries(["help", "settings", "records"].map(name => [name, byId(`${name}-dialog`)]));
   const fields = Object.fromEntries([
     "wave-label", "level-label", "health-label", "elapsed-label", "kill-label", "gold-label", "boss-name",
-    "boss-phase", "battle-message", "lesson-story", "lesson-action", "swap-label", "dash-label", "state-kicker", "state-copy",
+    "boss-phase", "battle-message", "lesson-story", "lesson-action", "story-panel", "story-speaker", "swap-label", "dash-label", "state-kicker", "state-copy",
     "result-time", "result-kills", "result-gold", "result-score", "result-best", "result-build",
     "records-best-score", "battle-zone", "sfx-label", "music-label",
   ].map(id => [id, byId(id)]));
@@ -412,11 +412,13 @@ export function createUI(actions) {
       nodeText(fields["battle-zone"],"튜토리얼");
       nodeText(fields["wave-label"],"출격 준비");
     }
-    visible(fields["battle-message"], Boolean(lesson));
+    visible(fields["story-panel"], Boolean(lesson) && name === "playing");
+    visible(fields["battle-message"], Boolean(lesson) && name === "playing");
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));
     if (lesson) {
-      nodeText(fields["lesson-story"], lesson[0]);
-      nodeText(fields["lesson-action"], lesson[1]);
+      nodeText(fields["story-speaker"], lesson[0]);
+      nodeText(fields["lesson-story"], lesson[1]);
+      nodeText(fields["lesson-action"], lesson[2]);
     }
 
     if (name === "shop") {
@@ -426,7 +428,7 @@ export function createUI(actions) {
     }
     if (name === "shop" && game.training) {
       nodeText(stateTitle,"튜토리얼 웨이브 클리어");
-      nodeText(fields["state-copy"],"잠깐 조용해졌다. 문 안쪽에서 다시 세 번의 노크가 들린다. G를 눌러 강화 카드를 여세요.");
+      nodeText(fields["state-copy"],"G를 눌러 강화 카드를 여세요.");
       if (!stateActions.querySelector('[data-action="training-growth"]')) {
         stateActions.replaceChildren(makeButton("training-growth","강화 카드 열기 · G","primary"));
       }
@@ -452,7 +454,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"리벳은 용접 자국에 손을 얹고 답을 두드렸다. “이번엔 같이 나가요.”");
+        nodeText(fields["state-copy"],"무전기 너머로 빗장 잠기는 소리가 났다. 리벳은 주파수 다이얼을 테이프로 고정하고 성문 안으로 들어섰다.");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');
