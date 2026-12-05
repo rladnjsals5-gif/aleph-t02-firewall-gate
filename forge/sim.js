@@ -83,7 +83,6 @@ export class ForgeGame {
     this.checkpoint = false;
     this.upgrades = [];
     this.ranks = Object.create(null);
-    this.pendingLevels = 0;
     this.buildRng = this.seed ^ 0x486b230a;
     this.skillCd = 0;
     this.shieldCd = 0;
@@ -211,7 +210,7 @@ export class ForgeGame {
   }
 
   buy(id) {
-    if (this.state !== "shop") return false;
+    if (this.state !== "upgrade") return false;
     this.events = [];
     const previousHp = this.p.hp;
     const previousGold = this.gold;
@@ -256,25 +255,7 @@ export class ForgeGame {
     return this.buildRng / 4294967296;
   }
 
-  openGrowth() {
-    if (this.state !== "shop" || !this.pendingLevels) return false;
-    this.events = [];
-    this.offerGrowth();
-    return true;
-  }
-
-  closeGrowth() {
-    if (this.state !== "upgrade") return false;
-    this.events = [];
-    this.state = "shop";
-    return true;
-  }
-
   offerGrowth() {
-    if (this.choices.length) {
-      this.state = "upgrade";
-      return;
-    }
     const pool = growth.filter(card => this.rank(card.id) < card.cap);
     this.choices = [];
     while (pool.length && this.choices.length < 3) {
@@ -298,10 +279,9 @@ export class ForgeGame {
     }
     if (card.id === "repair") this.healUpgrade(12,this.p);
     this.event("upgrade", { id: card.id });
-    this.pendingLevels -= 1;
     this.choices = [];
-    if (this.pendingLevels) this.offerGrowth();
-    else this.state = "shop";
+    this.state = "playing";
+    this.enterWave(this.wave + 1);
     return true;
   }
 
@@ -333,6 +313,7 @@ export class ForgeGame {
     }
     if (this.enemies.some(enemy => enemy.hp > 0)) return;
     if (this.wave === CAMPAIGN.length) {
+      this.event("waveClear", { wave:this.wave });
       this.state = "victory";
       this.event("victory", { x: this.p.x, z: this.p.z });
       return;
@@ -342,14 +323,18 @@ export class ForgeGame {
     if (this.waveClearT > 0) return;
     if (this.wave === 1 && this.group === 1) {
       this.checkpoint = true;
+      this.state = "shop";
+      this.shots = [];
+      this.event("shop", { wave:this.wave });
+      return;
     } else if (this.group + 1 < (CAMPAIGN[this.wave - 1].groups ?? 0)) {
       this.nextGroup();
       return;
     }
-    this.state = "shop";
     this.shopPurchase = null;
     this.shots = [];
-    this.event("shop", { wave:this.wave });
+    this.event("waveClear", { wave:this.wave });
+    this.offerGrowth();
   }
 
   nextGroup() {
@@ -563,7 +548,6 @@ export class ForgeGame {
       p.xp -= p.maxXp;
       p.level += 1;
       p.maxXp = xpFor(p.level);
-      this.pendingLevels += 1;
       p.maxHp += 4;
       p.hp = Math.min(p.maxHp, p.hp + 4);
       if (this.rank("repair")) this.healUpgrade(12 * this.rank("repair"),p);

@@ -54,16 +54,12 @@ function run(seed,build,houndDamage) {
       const prefs=builds[build]??builds.mini;
       const weight=card=>prefs.includes(card.id)?prefs.length-prefs.indexOf(card.id):0;
       const chosen=game.choices.reduce((best,card,index)=>weight(card)>weight(game.choices[best])?index:best,0);
-      game.choose(chosen);
-    }
-    if(game.state==="shop" && game.pendingLevels) game.openGrowth();
-    if(game.state==="upgrade") continue;
-    if(game.state==="shop"){
       const first=build==="survival"||game.p.hp<game.p.maxHp*.4?"repair":"tune";
       const second=first==="repair"?"tune":"repair";
       for(const item of [first,second]) if(game.buy(item)) buys[item]++;
-      assert(game.leaveShop(),"shop exit should be possible");
+      game.choose(chosen);
     }
+    if(game.state==="shop") assert(game.leaveShop(),"checkpoint exit should be possible");
     if(game.state!=="playing"){
       if(game.state==="upgrade") continue;
       break;

@@ -65,6 +65,7 @@ export class Soundstage {
 
   suspend() {
     this.paused = true;
+    globalThis.speechSynthesis?.cancel();
     this.audible = false;
     this.musicActive = false;
     this.applyVolume();
@@ -231,6 +232,20 @@ export class Soundstage {
         this.tone(62, 108, .51, .31, 'sawtooth');
         this.grit(430, .22, .21);
         break;
+      case 'waveClear': {
+        this.tone(440,440,.19,.21,'triangle');
+        this.tone(660,660,.27,.21,'triangle',this.effects,.11);
+        const speech = globalThis.speechSynthesis;
+        const voice = speech?.getVoices().find(voice => /^ko(?:$|[-_])/i.test(voice.lang));
+        if (voice && globalThis.SpeechSynthesisUtterance) {
+          const announcement = new SpeechSynthesisUtterance("웨이브 클리어");
+          announcement.lang = "ko-KR";
+          announcement.voice = voice;
+          announcement.volume = volume(this.settings.sfxVolume);
+          speech.speak(announcement);
+        }
+        break;
+      }
       case 'shop':
         this.tone(220,330,.20,.15,'triangle');
         break;

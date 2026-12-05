@@ -156,8 +156,6 @@ function refreshGraphics(){
 }
 ui=createUI({
   start,pause,resume,menu,choose,buy,leaveShop,
-  openGrowth(){if(game.openGrowth()) updateAfterChoice();},
-  closeGrowth(){if(game.closeGrowth()) updateAfterChoice();},
   swap(){if(game.state==="playing")swapRequest=true;},
   skill(){if(game.state==="playing")skillRequest=true;},
   dash(){if(game.state==="playing")dashRequest=true;},
@@ -179,19 +177,12 @@ window.addEventListener("keydown",e=>{
   const node=e.target;
   const button=node.closest?.("button, input, select, a");
   if(button && (e.code==="Space"||e.code==="Enter")) return;
-  if(game.state==="shop" && e.code==="KeyG"){
-    e.preventDefault();if(!e.repeat && game.openGrowth()) updateAfterChoice();return;
-  }
-  if(game.state==="upgrade" && e.code==="Escape"){
-    e.preventDefault();if(!e.repeat && game.closeGrowth()) updateAfterChoice();return;
-  }
   if((game.state==="upgrade" || game.state==="shop") && /^(Digit|Numpad)[1-3]$/.test(e.code)){
     e.preventDefault();
     if(e.repeat) return;
     const index=Number(e.code.at(-1))-1;
     if(game.state==="upgrade") choose(index);
     else if(index===2) leaveShop();
-    else buy(["repair","tune"][index]);
     return;
   }
   if(!combatKeys.has(e.code)) return;

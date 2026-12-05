@@ -34,7 +34,7 @@ export function quoteShop(game) {
 }
 
 export function purchaseShop(game, id) {
-  if (game.state !== "shop") return false;
+  if (game.state !== "upgrade") return false;
   const item = quoteShop(game).find(option => option.id === id);
   if (!item || item.unavailable) return false;
 
