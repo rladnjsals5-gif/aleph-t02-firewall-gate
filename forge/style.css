@@ -283,3 +283,6 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
   .boss-hud { top: 4.4rem; }
   .boss-hint { font-size: .59rem; }
 }
+
+.difficulty-picker{display:flex;align-items:center;gap:.65rem;margin:.8rem 0;color:#e7d7bf;font-weight:700}
+.difficulty-picker select{background:#17151b;color:#fff1d8;border:1px solid #a7814c;border-radius:4px;padding:.42rem .7rem;font:inherit}

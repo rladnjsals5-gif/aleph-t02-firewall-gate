@@ -252,7 +252,7 @@ export function createUI(actions) {
     if (signature === currentShopKey) return;
     currentShopKey = signature;
     nodeText(shopWallet, `보유 고철 ${game.gold}`);
-    nodeText(byId("shop-patch"), `다음 웨이브 출발 전 체력 최대 ${FIELD_PATCH} 기본 회복`);
+    nodeText(byId("shop-patch"), `다음 웨이브 출발 전 체력 최대 ${game.difficulty?.patch ?? FIELD_PATCH} 기본 회복`);
     const status = game.shopPurchase === "repair" ? "현장 수리를 완료했습니다."
       : game.shopPurchase === "tune" ? "이번 전투의 사격 피해가 강화됐습니다."
         : "고철을 아끼고 다음 웨이브로 넘어갈 수 있습니다.";
@@ -299,6 +299,7 @@ export function createUI(actions) {
       const columns = [
         dateLabel(entry.date ?? entry.timestamp ?? entry.at ?? entry.endedAt),
         resultLabel(entry.result ?? entry.state ?? entry.outcome ?? entry.win),
+        entry.difficulty ?? "기본",
         time(entry.elapsed ?? entry.seconds ?? entry.duration ?? entry.time),
         entry.kills ?? 0,
         formatScore(scoreNumber(entry.score)),
@@ -391,7 +392,7 @@ export function createUI(actions) {
     visible(byId("boss-hud"), Boolean(boss));
     if (boss) {
       nodeText(fields["boss-name"], boss.name ?? "용광로 짐승");
-      const guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]);
+      const guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]) || (game.hell && boss.throne && (game.enemies.some(enemy=>enemy.summoned && enemy.hp>0) ? "방패 연결 중 · 지원병을 먼저 처치" : "측면 봉쇄 · 공격을 피한 직후 공략"));
       const phase = bossPhases[boss.phase] ?? "";
       nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? ["과열", phase] : [phase]).filter(Boolean).join(" · "));
       const bossHint = byId("boss-hint");
@@ -399,7 +400,12 @@ export function createUI(actions) {
       if (guidance) nodeText(bossHint, guidance);
       updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
     }
-    const battleMessage = game.message ?? game.notice ?? "";
+    const lesson = {move:"WASD 또는 방향키로 이동하세요.",shoot:"표적을 조준하고 사격하세요.",swap:"Q로 대포를 꺼내세요.",blast:"대포로 모여 있는 표적을 정리하세요.",dodge:"붉은 돌진 예고선이 보이면 방향키와 Space로 옆으로 피하세요."};
+    const battleMessage = lesson[game.training] ?? game.message ?? game.notice ?? "";
+    if (game.training) {
+      nodeText(fields["battle-zone"],"무기공 훈련장");
+      nodeText(fields["wave-label"],"실전 조작 훈련");
+    }
     visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
     if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
 
@@ -408,10 +414,19 @@ export function createUI(actions) {
       nodeText(stateTitle, "안전 구간");
       nodeText(fields["state-copy"], "준비되면 다음 교전으로 넘어가세요.");
     }
+    if (name === "shop" && game.training) {
+      nodeText(stateTitle,"훈련 웨이브 클리어");
+      nodeText(fields["state-copy"],"G를 눌러 강화 카드를 열어보세요.");
+      if (!stateActions.querySelector('[data-action="training-growth"]')) {
+        stateActions.replaceChildren(makeButton("training-growth","강화 카드 열기 · G","primary"));
+      }
+    }
     if (name === "upgrade") {
       nodeText(fields["state-kicker"], `웨이브 ${wave}/${total} 완료`);
       setChoices(game.choices);
-      setShop(game);
+      visible(shopPanel,!game.training);
+      if (!game.training) setShop(game);
+      else nodeText(fields["state-copy"],"능력치 하나를 골라 훈련을 마치세요.");
     }
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -425,6 +440,15 @@ export function createUI(actions) {
         ? ` · 정비 고철 ${game.goldSpent}${tuning ? ` · 튜닝 +${tuning}%` : ""}` : "";
       nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
       nodeText(fields["state-copy"], (typeof game.reason === "string" && game.reason) || captions[name][2]);
+      if (game.training) {
+        nodeText(stateTitle,"훈련 완료");
+        nodeText(fields["state-copy"],"이동, 사격, 무기 전환, 회피, 강화 선택을 연습했습니다.");
+        visible(byId("result-stats"),false);
+        visible(fields["result-build"],false);
+        const retry = stateActions.querySelector('[data-action="start"]');
+        if (retry) nodeText(retry,"본편 시작");
+      } else nodeText(fields["state-kicker"],`난이도 · ${game.difficulty?.label ?? "보통"}`);
+
     }
   }
 
@@ -471,6 +495,8 @@ export function createUI(actions) {
     const action = button.dataset.action;
     switch (action) {
       case "start": actions.start?.(); break;
+      case "training": actions.training?.(); break;
+      case "training-growth": actions.trainingGrowth?.(); break;
       case "resume": actions.resume?.(); break;
       case "pause": actions.pause?.(); break;
       case "menu": actions.menu?.(); break;

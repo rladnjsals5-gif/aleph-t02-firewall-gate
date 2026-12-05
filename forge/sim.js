@@ -11,6 +11,11 @@ export const CAMPAIGN = [
 ];
 const THRONE_ATTACKS = ["summon", "sweep", "charge", "slam"];
 const FORGE_ATTACKS = ["slam", "charge", "summon"];
+export const DIFFICULTIES = {
+  normal: {label:"보통", warning:1.13, patch:10, repair:40, damage:1},
+  hard: {label:"어려움", warning:.90, patch:5, repair:25, damage:1.18},
+  hell: {label:"지옥", warning:.76, patch:2, repair:17, damage:1.40},
+};
 const OPTIONS = Object.freeze({ houndDamage: 10 });
 const SPECS = {
   hound: { hp: 42, speed: 4.1, radius: .43, damage: 10, gold: 5, xp: 3 },
@@ -60,11 +65,15 @@ export class ForgeGame {
   constructor(seed = 1, options = {}) {
     this.seed = seed >>> 0 || 1;
     this.options = { ...OPTIONS, ...options };
+    this.difficulty = DIFFICULTIES[options.difficulty] ?? DIFFICULTIES.normal;
+    this.hell = options.difficulty === "hell";
     this.reset();
   }
 
   reset() {
     this.state = "title";
+    this.training = null;
+    this.shieldReclosed = false;
     this.rng = this.seed;
     this.elapsed = 0;
     this.kills = 0;
@@ -110,6 +119,54 @@ export class ForgeGame {
     this.state = "playing";
     this.enterWave(1);
     return this;
+  }
+
+  startTraining() {
+    this.reset();
+    this.state = "playing";
+    this.wave = 1;
+    this.training = "move";
+    this.trainingDistance = 0;
+    return this;
+  }
+
+  train(dt) {
+    const live = this.enemies.some(enemy => enemy.hp > 0);
+    const next = (stage, targets) => {
+      this.training = stage;
+      this.shots = [];
+      this.enemies = [];
+      for (const x of targets) this.spawn("hound", x, 0, {delay:.8});
+    };
+    if (this.training === "move") {
+      this.trainingDistance += Math.hypot(this.p.vx,this.p.vz) * dt;
+      if (this.trainingDistance >= 4) next("shoot",[0]);
+    } else if (this.training === "shoot" && !live) {
+      next(this.p.weapon === "cannon" ? "blast" : "swap",[-.9,0,.9]);
+    } else if (this.training === "swap" && this.p.weapon === "cannon") {
+      if (!live) next("dodge",[0]);
+      else this.training = "blast";
+    } else if (this.training === "blast" && !live) {
+      next("dodge",[0]);
+    } else if (this.training === "dodge") {
+      const enemy = this.enemies[0];
+      if (enemy.phase === "windup" && this.p.dashT > 0) enemy.trainingDash = true;
+      if (enemy.phase === "recover" && enemy.trainingDash && !enemy.plan.hitPlayer) {
+        this.enemies = [];
+        this.shots = [];
+        this.training = "open";
+        this.state = "shop";
+        this.event("waveClear", {wave:1});
+      }
+    }
+  }
+
+  openTrainingGrowth() {
+    if (this.training !== "open" || this.state !== "shop") return false;
+    this.events = [];
+    this.training = "choose";
+    this.offerGrowth();
+    return true;
   }
 
   pause() {
@@ -160,7 +217,7 @@ export class ForgeGame {
     if (CAMPAIGN[wave - 1].boss) this.spawn("boss", 0, -4.1, {delay:1.1, throne:wave === CAMPAIGN.length});
     else this.spawnGroup();
     if (wave > 1) {
-      this.p.hp = Math.min(this.p.maxHp, this.p.hp + FIELD_PATCH);
+      this.p.hp = Math.min(this.p.maxHp, this.p.hp + (this.difficulty?.patch ?? FIELD_PATCH));
       this.p.x = 0;
       this.p.z = 5;
       this.p.angle = Math.PI;
@@ -179,6 +236,15 @@ export class ForgeGame {
     const mirror = this.group % 2 ? 1 : -1;
     const count = (this.wave === 1 ? [1,3,4,5,5] : [2,3,3,4,4])[this.group]
       + Number(formation === 0 && this.group > 1);
+    if (this.difficulty !== DIFFICULTIES.normal && this.wave >= 2) {
+      this.spawn("guard", -1.3,-2,{delay:.22});
+      if (this.hell || this.wave === 4) this.spawn("guard",2.6,-4,{delay:.66});
+      for (let i=0;i<count;i++) {
+        const side = i % 2 ? 1 : -1;
+        this.spawn("hound",side*(5.8+i*.48),1.9-i*.8,{delay:.32+i*.21});
+      }
+      return;
+    }
     if (this.wave === 4) {
       const lane = this.group % 2 ? 1 : -1;
       this.spawn("guard", -1.2, -2, {delay:.15});
@@ -223,7 +289,7 @@ export class ForgeGame {
   }
 
   leaveShop() {
-    if (this.state !== "shop") return false;
+    if (this.state !== "shop" || this.training) return false;
     this.events = [];
     this.state = "playing";
     if (this.checkpoint) {
@@ -281,7 +347,10 @@ export class ForgeGame {
     this.event("upgrade", { id: card.id });
     this.choices = [];
     this.state = "playing";
-    this.enterWave(this.wave + 1);
+    if (this.training) {
+      this.state = "victory";
+      this.event("victory", positionOf(this.p));
+    } else this.enterWave(this.wave + 1);
     return true;
   }
 
@@ -306,6 +375,10 @@ export class ForgeGame {
     this.separate();
     this.enemies = this.enemies.filter(enemy => enemy.phase !== "dead" || enemy.deathT < 1.1);
     this.updateShots(dt);
+    if (this.training) {
+      this.train(dt);
+      return;
+    }
     if (this.p.hp <= 0) {
       this.state = "defeat";
       this.event("defeat", { x: this.p.x, z: this.p.z });
@@ -504,7 +577,9 @@ export class ForgeGame {
     const exposure = enemy.kind === "boss" && enemy.phase === "recover" ? enemy.exposure : null;
     const weak = exposure === "core" || (exposure === "flank" && guardFacing >= 1.36);
     const weakMultiplier = exposure === "core" ? 1.55 : 1.3;
-    const factor = blocked ? (weapon === "cannon" ? .58 : .26) : weak ? weakMultiplier : enemy.kind === "boss" ? (enemy.throne && guardFacing >= 1.36 ? .88 : .56) : 1;
+    if (this.training === "dodge" || (this.training === "swap" || this.training === "blast") && weapon !== "cannon") return 0;
+    const sealed = this.hell && enemy.throne && (!weak || exposure !== "flank");
+    const factor = sealed ? 0 : blocked ? (weapon === "cannon" ? .58 : .26) : weak ? weakMultiplier : enemy.kind === "boss" ? (enemy.throne && guardFacing >= 1.36 ? .88 : .56) : 1;
     const damage = Math.min(enemy.hp, Math.round(base * factor));
     enemy.hp -= damage;
     if (weak) this.combatStats[exposure === "core" ? "coreDamage" : "flankDamage"][weapon] += damage;
@@ -557,6 +632,8 @@ export class ForgeGame {
   }
 
   damagePlayer(enemy, damage) {
+    if (this.training) return;
+    damage *= this.difficulty.damage;
     if (this.p.invulnerable > 0 || this.p.hp <= 0) return;
     damage = Math.round(damage * (1 - .1 * this.rank("armor")));
     if (this.rank("shield") && this.shieldCd === 0 && this.p.hp <= .3 * this.p.maxHp) {
@@ -581,6 +658,7 @@ export class ForgeGame {
   }
 
   updateEnemy(enemy, dt) {
+    if (["shoot","swap","blast"].includes(this.training) && enemy.hp > 0) return;
     if (enemy.phase === "dead") {
       enemy.deathT += dt;
       return;
@@ -647,7 +725,7 @@ export class ForgeGame {
 
   beginAttack(enemy) {
     const type = enemy.kind === "hound" ? "leap" : enemy.kind === "guard" ? "sweep" : (enemy.throne ? THRONE_ATTACKS[enemy.attackCount % THRONE_ATTACKS.length] : FORGE_ATTACKS[enemy.attackCount % FORGE_ATTACKS.length]);
-    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (enemy.enraged ? .83 : 1);
+    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (enemy.enraged ? .83 : 1) * this.difficulty.warning;
     const angle = direction(enemy, this.p);
     enemy.angle = angle;
     enemy.vx = 0;
@@ -680,6 +758,15 @@ export class ForgeGame {
       enemy.exposure = "flank";
       this.combatStats.flankOpenings += 1;
       duration = enemy.enraged ? 1.50 : 1.85;
+    }
+    if (enemy.throne && this.hell && enemy.exposure) {
+      if (enemy.exposure !== "flank" || this.enemies.some(ally => ally.summoned && ally.hp > 0)) {
+        if (enemy.exposure === "flank") {
+          this.shieldReclosed = true;
+          this.event("shieldRestore");
+        }
+        enemy.exposure = null;
+      } else duration = enemy.enraged ? 1.1 : 1.45;
     }
     this.phase(enemy,"recover",duration);
     if (enemy.exposure) {

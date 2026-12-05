@@ -24,7 +24,7 @@ export function createHero(THREE) {
   const blush = mat(0xa55a47);
   const lip = mat(0x8b4939);
   const soot = mat(0x715046);
-  const liner = mat(0x201923);
+  const liner = mat(0x261922);
   const lightSkin = mat(0xe9ac84);
   const ivory = mat(0xf6dbb6);
   const iris = mat(0x744828);
@@ -45,6 +45,7 @@ export function createHero(THREE) {
   const rig = node(group);
   const torso = node(rig, 0, .94, 0);
   const waist = node(rig, 0, .89, 0);
+  rig.scale.set(.86,1.03,.91);
   function node(parent, x = 0, y = 0, z = 0) {
     const n = new Group();
     n.position.set(x, y, z);
@@ -175,9 +176,9 @@ export function createHero(THREE) {
   }
   const pigtails = [];
   const head = node(torso, 0, .690, .012);
-  head.scale.set(.94,1.08,.96);
+  head.scale.set(.94,1.04,.97);
   const face = new LatheGeometry([
-    [0,-.142],[.030,-.139],[.060,-.127],[.088,-.100],[.110,-.075],
+    [0,-.142],[.030,-.139],[.055,-.127],[.081,-.100],[.104,-.075],
     [.128,-.043],[.138,-.005],[.131,.046],[.130,.079],[.125,.114],
     [.105,.147],[.072,.169],[0,.178],
   ].map(([radius, y]) => new Vector2(radius, y)), 40);
@@ -207,9 +208,9 @@ export function createHero(THREE) {
     const ear = ball(head, skin, side*.134,-.003,-.002,.030,.044,.024);
     ear.rotation.z = -side*.24;
     ball(head, blush, side*.147,-.006,.011,.011,.025,.012);
-    const eye = node(head, side*.058,.027,.109);
+    const eye = node(head, side*.057,.027,.109);
     eye.rotation.y = side*.44;
-    eye.rotation.z = side === 1 ? .19 : -.16;
+    eye.rotation.z = side === 1 ? .14 : -.15;
     eye.scale.set(1,.83,1);
     eyes.push(eye);
     const inner = -side*.029;

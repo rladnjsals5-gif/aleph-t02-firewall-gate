@@ -11,7 +11,7 @@ export const weaponTuningMultiplier = step => 1 + weaponTuningPercent(step) / 10
 
 export function quoteShop(game) {
   const { p, gold, shopPurchase, weaponTuning = 0 } = game;
-  const repairAmount = Math.min(REPAIR_AMOUNT, Math.max(0, p.maxHp - p.hp - FIELD_PATCH));
+  const repairAmount = Math.min(game.difficulty?.repair ?? REPAIR_AMOUNT, Math.max(0, p.maxHp - p.hp - (game.difficulty?.patch ?? FIELD_PATCH)));
   const options = [
     {
       id: "repair", name: "현장 수리", cost: REPAIR_COST, amount: repairAmount,

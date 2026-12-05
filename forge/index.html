@@ -25,8 +25,12 @@
         <p class="title-rule">용광로 투기장</p>
         <h1 id="game-title">잔불의<br><em>성채</em></h1>
         <p class="title-summary">무기공 리벳과 함께 성채 깊은 곳의 용광로를 돌파하세요.</p>
+        <label class="difficulty-picker">난이도
+          <select id="difficulty" aria-label="난이도"><option value="normal">보통</option><option value="hard">어려움</option><option value="hell">지옥</option></select>
+        </label>
         <div class="title-actions">
           <button class="primary" data-action="start">전투 시작 <span class="button-arrow" aria-hidden="true"></span></button>
+          <button class="secondary" data-action="training">훈련장 · 약 1분</button>
           <a class="secondary" href="./workshop.html">무기고 둘러보기</a>
         </div>
       </div>
@@ -166,7 +170,7 @@
         <p class="small-note" id="records-empty">기록된 전투가 없습니다.</p>
         <div class="records-table" id="records-table" hidden>
           <table>
-            <thead><tr><th scope="col">날짜</th><th scope="col">결과</th><th scope="col">시간</th><th scope="col">처치</th><th scope="col">점수</th></tr></thead>
+            <thead><tr><th scope="col">날짜</th><th scope="col">결과</th><th scope="col">난이도</th><th scope="col">시간</th><th scope="col">처치</th><th scope="col">점수</th></tr></thead>
             <tbody id="records-rows"></tbody>
           </table>
         </div>

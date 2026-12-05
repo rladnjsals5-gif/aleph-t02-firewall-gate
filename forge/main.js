@@ -48,6 +48,7 @@ function processEvents(events) {
       seenProcs.add(e.kind);
       firstProcs.push(procMessages[e.kind]);
     }
+    if(e.type==="shieldRestore") announce("지원병이 방패를 다시 올렸습니다. 지원병을 먼저 정리하세요.",3);
     if(e.type==="exposure") {
       announce(e.kind==="flank"?"측면 장갑 노출 · 옆이나 뒤를 노리세요":"가슴 핵 개방 · 조준을 유지하세요",2);
     }
@@ -55,18 +56,19 @@ function processEvents(events) {
     if(e.type==="playerHit") lastHit=(e.kind==="boss" ? game.campaign[game.wave-1]?.boss : enemiesKo[e.kind])??"성채의 열기";
     if(e.type==="wave") {
       const hints={1:"재갈퀴 사냥개가 접근합니다. 마우스로 겨누고 좌클릭을 길게 누르세요.",2:"철갑 파수꾼은 공격 직후 방패를 내립니다.",3:"중간 보스 · 용광로 짐승의 가슴 장갑이 열릴 때 공격하세요.",4:"기계 왕좌 진입 · 정면 파수꾼과 양옆에서 달려드는 사냥개를 조심하세요.",5:"기계왕 등장 · 정면 방패를 피해 측면을 노리고 지원병을 정리하세요."};
-      announce(hints[e.wave],e.wave===1?4.5:3.5);
+      announce(game.hell&&e.wave===5 ? "지원병이 기계왕의 방패를 유지합니다 · 지원병 제거 후 측면을 노리세요." : hints[e.wave],e.wave===1?4.5:3.5);
     } else if(e.type==="group" && e.wave===1 && e.group===2) {
       announce("무리가 몰려옵니다. Q로 대포를 꺼내 보세요.",3);
-    } else if(e.type==="enrage") announce("과열 · 용광로 짐승의 공격이 빨라집니다.",2.6);
-    else if(e.type==="level") announce("레벨 상승 · 안전 구간에서 강화할 수 있습니다.",1.6);
+    } else if(e.type==="enrage") announce("과열 · 보스의 공격이 빨라집니다.",2.6);
+    else if(e.type==="level") announce("레벨 상승 · 최대 체력 증가",1.6);
   }
   if(firstProcs.length) announce(firstProcs.join(" / "),firstProcs.length > 1 ? 3 : 2);
   if(!finished && (game.state==="victory"||game.state==="defeat")) {
     finished=true;
-    game.reason=game.state==="victory"?"기계왕 처치":(lastHit||"몬스터")+"의 공격으로 체력 소진";
+    if(game.training) {forgetInputs();return;}
+    game.reason=game.state==="victory"?"기계왕 처치":game.shieldReclosed?"지원병이 방패를 다시 올렸습니다.":(lastHit||"몬스터")+"의 공격으로 체력 소진";
     game.score=getScore();
-    storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:"기본",
+    storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:game.difficulty.label,
       result:game.state,reason:game.reason,elapsed:Math.round(game.elapsed*10)/10,level:game.p.level??game.upgrades.length+1,
       score:game.score,kills:game.kills,gold:game.gold,swaps:game.swaps,upgrade:Object.entries(game.ranks).map(([id, rank])=>growthName.get(id)+" "+rank).join(" / ")||"기본 장비"});
     forgetInputs();
@@ -106,7 +108,7 @@ async function selectView(forceLight=false) {
   arena.style.opacity=useLight?"0":"1";
   needsFrame=true; lastTime=0;
 }
-async function start(){
+async function start(training=false){
   if(loading) return;
   loading=true; audio.unlock();
   const label=startButton.innerHTML;
@@ -116,8 +118,9 @@ async function start(){
     forgetInputs();finished=false;lastHit="";pendingEvents=[];seenProcs.clear();
     const seedArr=new Uint32Array(1);crypto.getRandomValues(seedArr);
     runId=crypto.randomUUID?.() ?? (Date.now()+"-"+seedArr[0]);
-    game=new ForgeGame(seedArr[0]);
-    game.start();
+    game=new ForgeGame(seedArr[0],{difficulty:document.getElementById("difficulty").value});
+    if(training) game.startTraining();
+    else game.start();
     processEvents(game.events);pendingEvents.push(...game.events);
     lastTime=0;needsFrame=true;renderUI();
     if(document.hidden) pause();
@@ -156,6 +159,8 @@ function refreshGraphics(){
 }
 ui=createUI({
   start,pause,resume,menu,choose,buy,leaveShop,
+  training(){start(true);},
+  trainingGrowth(){if(game.openTrainingGrowth()) updateAfterChoice();},
   swap(){if(game.state==="playing")swapRequest=true;},
   skill(){if(game.state==="playing")skillRequest=true;},
   dash(){if(game.state==="playing")dashRequest=true;},
@@ -177,6 +182,11 @@ window.addEventListener("keydown",e=>{
   const node=e.target;
   const button=node.closest?.("button, input, select, a");
   if(button && (e.code==="Space"||e.code==="Enter")) return;
+  if(game.training==="open" && e.code==="KeyG"){
+    e.preventDefault();
+    if(!e.repeat && game.openTrainingGrowth()) updateAfterChoice();
+    return;
+  }
   if((game.state==="upgrade" || game.state==="shop") && /^(Digit|Numpad)[1-3]$/.test(e.code)){
     e.preventDefault();
     if(e.repeat) return;

@@ -29,3 +29,5 @@ P 또는 Esc로 정지·재개합니다. 다른 창으로 이동하면 전투와
 - 배포에 동봉한 렌더링 라이브러리는 Three.js 0.168.0입니다. 저작권 및 MIT 라이선스는 [Three.js 라이선스](./vendor/THREE-LICENSE.txt)에 있습니다.
 
 이 버전은 `t02-forge-throne` 브랜치의 전투·성장 개선판입니다. [기준 투기장](https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev/forge/) · [기존 SECURE MAZE](../) · [이전 격투가 시안](../ashen/)
+
+훈련장은 본편 기록과 별도로 이동, 사격, 대포 전환, 회피, G 강화 선택을 연습합니다. 본편 난이도는 시작 전 보통·어려움·지옥 중 선택합니다. 지옥의 기계왕은 지원병이 없을 때 공격 직후 열리는 측면으로 피해를 줄 수 있습니다. 난이도는 기록과 CSV에 표시됩니다.
