@@ -22,10 +22,14 @@ export function createHero(THREE) {
   const black = mat(0x171922, .21);
   const skin = mat(0xd79972, 0, .68);
   const blush = mat(0xa55a47);
-  const lip = mat(0x8b4939);
+  const lip = mat(0xa25749,0,.47);
+  const faceMaterial = new MeshStandardMaterial({vertexColors:true,roughness:.66});
+  const skinMid = new Color(0xd79773);
+  const skinRose = new Color(0xa95850);
+  const skinShadow = new Color(0x794439);
+  const skinGlow = new Color(0xe9af88);
   const soot = mat(0x715046);
   const liner = mat(0x261922);
-  const lightSkin = mat(0xe9ac84);
   const ivory = mat(0xf6dbb6);
   const iris = mat(0x744828);
   const teal = mat(0x37a5a8, .14, .4, 0x117b89);
@@ -223,38 +227,48 @@ export function createHero(THREE) {
   const pigtails = [];
   const head = node(torso, 0, .690, .012);
   head.scale.set(.94,1.04,.97);
-  const face = new LatheGeometry([
-    [0,-.142],[.030,-.139],[.055,-.127],[.081,-.100],[.104,-.075],
-    [.128,-.043],[.138,-.005],[.131,.046],[.130,.079],[.125,.114],
-    [.105,.147],[.072,.169],[0,.178],
-  ].map(([radius, y]) => new Vector2(radius, y)), 40);
+  const faceProfile = [
+    [0,-.142],[.028,-.139],[.055,-.127],[.082,-.104],[.103,-.081],
+    [.124,-.052],[.137,-.008],[.132,.035],[.130,.077],[.124,.115],
+    [.105,.147],[.071,.169],[0,.178],
+  ];
+  const rows = faceProfile.flatMap(([radius,y],i) => {
+    if (i===faceProfile.length-1) return [new Vector2(radius,y)];
+    const [nextRadius,nextY] = faceProfile[i+1];
+    return [0,1,2,3].map(step => new Vector2(mix(radius,nextRadius,step/4),mix(y,nextY,step/4)));
+  });
+  const face = new LatheGeometry(rows, 96);
   const vertices = face.getAttribute("position");
+  const tones = [];
   for (let i=0; i<vertices.count; i++) {
-    const x = vertices.getX(i);
-    const y = vertices.getY(i);
-    const z = vertices.getZ(i);
+    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
     const front = Math.max(0,z/.13);
-    const jaw = Math.max(0,1-Math.abs((y+.112)/.040))*.025;
-    const cheekbone = Math.max(0,1-Math.abs((y+.002)/.052))
-      * Math.exp(-((Math.abs(x)-.093)**2)/.0008)*.015;
-    vertices.setZ(i,z*.88+front*(jaw+cheekbone));
+    const jaw = Math.exp(-(((y+.119)/.034)**2))*.032;
+    const cheekbone = Math.exp(-(((y+.003)/.043)**2)-(((Math.abs(x)-.093)/.034)**2))*.017;
+    const bridge = Math.exp(-( (x/.016)**2 )-(((y-.013)/.039)**2))*.026;
+    const tip = Math.exp(-( (x/.020)**2 )-(((y+.025)/.014)**2))*.043;
+    const alae = Math.exp(-(((Math.abs(x)-.017)/.009)**2)-(((y+.029)/.010)**2))*.014;
+    const lips = Math.exp(-( (x/.057)**2 )-(((y+.062)/.024)**2))*.013;
+    const socket = Math.exp(-(((Math.abs(x)-.058)/.027)**2)-(((y-.029)/.020)**2))*.009;
+    vertices.setZ(i,z*.86+front*(jaw+cheekbone+bridge+tip+alae+lips-socket));
+    const pigment = skinMid.clone().lerp(skinShadow,clamp((.30-front)*.62+Math.max(0,-y-.086)*1.8,0,.45));
+    pigment.lerp(skinRose,Math.min(.54,front*(cheekbone*20+socket*13)));
+    pigment.lerp(skinGlow,Math.min(.32,front*(bridge+tip)*5));
+    tones.push(pigment.r,pigment.g,pigment.b);
   }
+  face.setAttribute("color",new Float32BufferAttribute(tones,3));
   face.computeVertexNormals();
-  model(head,face,skin,0,0,0);
-  const bridge = ball(head, skin, -.004,.005,.113,.014,.040,.029);
-  bridge.rotation.z = -.12;
-  const nose = ball(head, lightSkin, -.008,-.024,.137,.019,.012,.016);
-  nose.rotation.x = -.30;
+  model(head,face,faceMaterial,0,0,0);
   for (const side of [-1,1]) {
-    ball(head, skin, side*.014,-.029,.129,.010,.007,.011);
-    ball(head, soot, side*.012,-.034,.135,.0048,.003,.0035);
+    const nostril=ball(head,soot,side*.012,-.034,.133,.005,.0025,.0017);
+    nostril.rotation.z=side*.34;
   }
   const eyes = [];
   for (const side of [-1,1]) {
     const ear = ball(head, skin, side*.134,-.003,-.002,.030,.044,.024);
     ear.rotation.z = -side*.24;
     ball(head, blush, side*.147,-.006,.011,.011,.025,.012);
-    const eye = node(head, side*.057,.027,.109);
+    const eye = node(head, side*.055,.031,.116);
     eye.rotation.y = side*.44;
     eye.rotation.z = side === 1 ? .14 : -.15;
     eye.scale.set(1,.83,1);
@@ -265,10 +279,11 @@ export function createHero(THREE) {
       [outer*1.27,.024],[outer*.83,.003],[outer*.50,-.006],[inner*.3,-.009]],.006);
     decal(eye, ivory,[[inner*.88,-.004],[inner*.47,.003],[outer*.43,.009],[outer*.87,.008],
       [outer*.51,-.003],[inner*.3,-.006]],.0067);
-    ball(eye, iris, .002,.002,.007,.008,.007,.0018);
+    ball(eye, iris, .001,.002,.0075,.009,.008,.0020);
     ball(eye, black, .003,.002,.0085,.004,.006,.0015);
-    ball(eye, ivory, .006,.005,.0098,.0022,.0022,.001);
-    const brow = node(head, side*.060,.063+(side>0?.006:0),.111);
+    ball(eye, ivory, .005,.006,.010,.0026,.0023,.001);
+    ball(eye, ivory, -.003,.000,.010,.0011,.0011,.001);
+    const brow = node(head, side*.060,.063+(side>0?.006:0),.113);
     brow.rotation.y = side*.38;
     brow.rotation.z = side*.23-.03;
     decal(brow,hair[0],[[inner,-.009],[inner*.75,.007],[outer*.57,.011],
@@ -297,15 +312,16 @@ export function createHero(THREE) {
     band(torso,mat(0x263541,.30,.18),x,y,.182,.031,.006);
     ball(torso,cream,x-.008,y+.010,.186,.010,.003,.0015).rotation.z=.55;
   }
-  const mouth = node(head,.005,-.065,.115);
-  mouth.rotation.z = .18;
+  const mouth = node(head,.004,-.065,.119);
+  mouth.rotation.z = .23;
   decal(mouth,lip,[[-.040,.002],[-.018,.006],[-.004,.009],[.010,.006],[.025,.009],
     [.044,.017],[.025,.002],[.009,-.009],[-.011,-.010],[-.028,-.004]],.004);
   decal(mouth,lipShade,[[-.036,.001],[-.012,.003],[.009,.004],[.040,.013],[.026,.003],
     [.008,-.005],[-.015,-.005]],.005);
   decal(mouth,ivory,[[-.017,.002],[.010,.004],[.028,.009],[.021,.004],[.006,-.001],
     [-.008,-.002]],.006);
-  ball(head, hair[0], 0,.105,-.042,.143,.109,.111);
+  decal(mouth,skin,[[.001,-.011],[.018,-.008],[.023,-.006],[.016,-.013]],.005);
+  ball(head, hair[0], 0,.117,-.032,.144,.094,.119);
   sweptLock(head, [[.099,.130,-.064],[.081,.198,-.042],[.031,.224,-.003],[-.054,.207,.029],
     [-.131,.167,.041]], [.015,.052,.052,.031,.0018],.85,.10);
   sweptLock(head, [[.096,.139,-.032],[.070,.207,.011],[.013,.217,.069],[-.056,.187,.092],
@@ -332,6 +348,13 @@ export function createHero(THREE) {
     [-.111,-.013,.100],[-.136,-.035,.083]],[.016,.029,.024,.018,.009,.001],.53,.08);
   sweptLock(head,[[.097,.182,-.021],[.150,.147,.005],[.172,.097,.015],[.140,.043,.040]],
     [.013,.025,.023,.001],.67,-.07);
+  // Fine accent locks catch the rim light without changing the single braid silhouette.
+  sweptLock(head,[[.069,.195,.093],[.025,.207,.119],[-.055,.171,.147],
+    [-.109,.106,.160],[-.144,.044,.127]], [.003,.008,.010,.006,.0007],.4,.31);
+  sweptLock(head,[[.095,.184,.069],[.014,.192,.129],[-.029,.168,.159],
+    [-.082,.095,.153],[-.109,.036,.133]], [.003,.008,.009,.006,.0006],.4,.29);
+  sweptLock(head,[[-.065,.202,.072],[-.117,.177,.108],[-.163,.115,.114],[-.176,.063,.101]],
+    [.004,.009,.006,.0007],.47,.24);
   let braidRoot = node(head, .108,.08,-.076);
   const braidChain = [];
   for (let i=0; i<10; i++) {
@@ -384,7 +407,12 @@ export function createHero(THREE) {
     ball(shoe, leather, 0,-.077,.071,.078,.061,.093);
     box(shoe, steel, 0,-.143,.039,.137,.025,.192);
     box(shoe, copper, 0,-.093,.145,.092,.026,.024);
-    for (let i=0; i<3; i++) box(shoe, seam, 0,-.035-i*.008,.010+i*.028,.084,.010,.010);
+    for (let i=0; i<4; i++) {
+      const y=-.012-i*.021, z=.065+i*.018;
+      for (const edge of [-1,1]) ball(shoe,iron,edge*.041,y,z,.010,.010,.007);
+      line(shoe,slate,[[-.041,y,z+.005],[.004,y-.009,z+.010],[.041,y-.018,z+.009]],.004);
+      line(shoe,slate,[[.041,y,z+.005],[.004,y-.009,z+.010],[-.041,y-.018,z+.009]],.004);
+    }
     return { hip, knee, shoe, side };
   });
 
@@ -547,7 +575,7 @@ export function createHero(THREE) {
     waist.rotation.y = -gait*.104;
     head.rotation.y = -gait*.060 - switching*.115;
     head.rotation.z = gait*.034 - Math.sin(t*1.3)*.023;
-    const blink = Math.pow(Math.max(0,Math.cos(t*1.35)), 160);
+    const blink = Math.pow(Math.max(0,Math.cos(t*1.35+1.9)), 160);
     for (const eye of eyes) eye.scale.y = .83*Math.max(.08,1-blink*.92);
     for (const leg of legs) {
       const step = gait * leg.side;

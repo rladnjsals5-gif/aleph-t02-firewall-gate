@@ -144,7 +144,11 @@ tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(i));t.addEventLi
   selectActor(j);tabs[j].focus();
 });});
 ids("zoom").onclick=()=>{portrait=false;zoom=!zoom;updateZoom();};
-ids("portrait").onclick=()=>{portrait=!portrait;zoom=false;updateZoom();};
+ids("portrait").onclick=()=>{
+  portrait=!portrait;zoom=false;
+  if(portrait){angle=.36;pitch=.10;}
+  updateZoom();
+};
 ids("counter").onclick=()=>rotate(-.45);ids("clockwise").onclick=()=>rotate(.45);ids("action").onclick=()=>startAction();ids("secondary").onclick=()=>startAction(true);
 viewport.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotate(e.key==="ArrowLeft"?-.20:.20);}});
 viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;viewport.focus();viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
