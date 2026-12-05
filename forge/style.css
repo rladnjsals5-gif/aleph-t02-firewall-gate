@@ -300,3 +300,6 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
 .king-guide summary { cursor: pointer; color: #aaf2e4; font-weight: 700; }
 .king-guide ol { padding-inline-start: 1.4rem; line-height: 1.6; }
 .king-guide li + li { margin-top: .65rem; }
+
+.rivet-link { display:inline-flex; align-items:center; gap:.6rem; color:#ffe2ba; }
+.rivet-link img { border-radius:50%; object-fit:cover; border:1px solid #a77d54; }

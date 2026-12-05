@@ -5,10 +5,18 @@ const actors=[
   {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 미니건을 허리 아래에 들고 연사합니다. 대포로 바꿀 때는 왼손을 앞으로 옮겨 묵직한 총몸을 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
   {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
   {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
-  {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144}
+  {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144},
+  {kind:"boss",throne:true,name:"기계왕",category:"기계 왕좌 · 최종 보스",summary:"약점 보기를 누르면 휩쓸기가 끝난 순간에 멈춥니다. 모형을 돌려 열린 측면 장갑과 바닥의 청록색 사격 구역을 확인하세요.",notes:["지옥 방패","소환된 적을 모두 처치해야 열립니다.","사격 위치","휩쓸기 직후 옆이나 뒤에서 사격 · 평소 1.45초, 분노 후 1.10초"],commands:["약점 보기","휩쓸기 다시 보기"],height:3.8,radius:1.95,cell:144}
 ];
 const ids=id=>document.getElementById(id);
 const viewport=ids("viewport"),pref=matchMedia("(prefers-reduced-motion: reduce)");
+const heroView=new URLSearchParams(location.search).get("view")==="rivet";
+if(heroView){
+  document.querySelector("h1").textContent="리벳 살펴보기";
+  document.title="리벳 살펴보기 · 잔불의 성채";
+  document.querySelector(".catalogue").textContent="성채 무기공";
+  document.querySelector(".roster").style.display="none";
+}
 const tabs=[...document.querySelectorAll("[data-i]")];
 const attackNames={slam:"내려찍기",charge:"돌진",summon:"소환",leap:"도약",sweep:"휘두르기"};
 const bossAttacks=["slam","charge","summon"];
@@ -23,7 +31,7 @@ function selectActor(i) {
   ids("category").textContent=a.category;ids("name").textContent=a.name;ids("summary").textContent=a.summary;
   ["label1","value1","label2","value2"].forEach((id,j)=>{ids(id).textContent=a.notes[j]});
   ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
-  tabs.forEach((t,j)=>t.setAttribute("aria-pressed",j===current?"true":"false"));
+  tabs.forEach((t,j)=>t.setAttribute("aria-pressed",Number(t.dataset.i)===current?"true":"false"));
   angle=current===0?.48:current===1?-.98:.64;pitch=current===0?.16:.22;
   portrait=false;zoom=false;updateZoom();
   actionType="";actionAge=0;attackIndex=0;stale=true;
@@ -43,6 +51,8 @@ function startAction(secondary=false) {
     if(actionType==="swap") return;
     if(secondary) actionType="fire";
     else {actionType="swap";nextWeapon=weapon==="mini"?"cannon":"mini";}
+  } else if(current===4) {
+    actionType="sweep";
   } else if(current===3) {
     if(secondary) attackIndex=(attackIndex+1)%bossAttacks.length;
     actionType=bossAttacks[attackIndex];
@@ -70,7 +80,10 @@ function pose(dt) {
   } else if(actionType) {
     const windup={slam:1.18,charge:.88,summon:1.30,leap:.60,sweep:.92}[actionType],strike=actionType==="charge"?.45:.34,recover=1.32;
     e.plan={type:actionType};
-    if(actionAge<windup){e.phase="windup";e.phaseTime=windup;e.t=windup-actionAge;setStatus(attackNames[actionType]+" · 공격 준비");}
+    if(a.throne && actionAge>=windup+strike){
+      e.phase="recover";e.exposure="flank";e.phaseTime=1.45;e.t=1.4;
+      setStatus("측면 개방 · 정지 장면 | 청록색 구역에서 보스를 향해 사격");
+    } else if(actionAge<windup){e.phase="windup";e.phaseTime=windup;e.t=windup-actionAge;setStatus(attackNames[actionType]+" · 공격 준비");}
     else if(actionAge<windup+strike){e.phase="attack";e.phaseTime=strike;e.t=windup+strike-actionAge;setStatus(attackNames[actionType]+" · 공격");}
     else if(actionAge<windup+strike+recover){e.phase="recover";e.phaseTime=recover;e.t=windup+strike+recover-actionAge;setStatus(current===3&&actionType!=="charge"?"냉각 중 · 핵 노출":"회복 중");}
     else {actionType="";setStatus("대기 자세");}
@@ -116,13 +129,15 @@ function stage3D(T) {
   gradient.addColorStop(0,"rgba(5,11,15,.85)");gradient.addColorStop(.5,"rgba(5,11,15,.62)");gradient.addColorStop(1,"rgba(5,11,15,0)");
   cg.fillStyle=gradient;cg.fillRect(0,0,128,128);
   const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(contact),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;scene.add(shadow);
+  const arc=new T.Mesh(new T.RingGeometry(1.55,1.87,80,1,1.36-Math.PI/2,2*Math.PI-2*1.36),new T.MeshBasicMaterial({color:0x59f6df,side:T.DoubleSide}));
+  arc.rotation.x=-Math.PI/2;arc.position.y=.04;scene.add(arc);
   let model,aw=0,ah=0;
   const target=new T.Vector3(),gripCenters={};
   function select(a){
     if(model)model.group.visible=false;
-    if(!cache.has(a.kind)){
-      const instance=a.kind==="hero"?createHero(T):createMonster(T,a.kind);
-      cache.set(a.kind,instance);scene.add(instance.group);
+    if(!cache.has(a)){
+      const instance=a.kind==="hero"?createHero(T):createMonster(T,a.kind,a.throne);
+      cache.set(a,instance);scene.add(instance.group);
       if(a.kind==="hero"){
         // Frame the two resting grips so recoil and the reaching hand move inside a steady shot.
         for(const [key,name] of [["mini","Minigun"],["cannon","Cannon"]]){
@@ -133,7 +148,7 @@ function stage3D(T) {
         }
       }
     }
-    model=cache.get(a.kind);model.group.visible=true;
+    model=cache.get(a);model.group.visible=true;
     portraitLights.visible=a.kind==="hero";forgeLights.visible=!portraitLights.visible;
     const ratio=a.radius;stage.scale.setScalar(ratio);shadow.scale.set(ratio*1.4,ratio*1.8,1);
   }
@@ -152,7 +167,8 @@ function stage3D(T) {
       dist=fit*(zoom?.55:current===0?.91:1);
     }
     camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(angle)*Math.cos(pitch)*dist).add(target);
-    camera.lookAt(target);model.update(e,dt,time);r.render(scene,camera);
+    arc.visible=e.exposure==="flank";
+    camera.lookAt(target);model.update(e,arc.visible?0:dt,arc.visible?1.4:time);r.render(scene,camera);
   }
   return {select,render};
 }
@@ -173,15 +189,20 @@ function flatView(){
     else if(e.phase==="chase")row=1+Math.floor(time*8)%4;
     else if(e.phase==="windup")row=current===3?({slam:5,charge:6,summon:7}[actionType]??5):5;
     else if(e.phase==="attack")row=current===3?({slam:8,charge:9,summon:10}[actionType]??8):6;
-    else if(e.phase==="recover")row=current===3?11:7;
+    else if(e.phase==="recover")row=a.kind==="boss"?11:7;
+    if(a.throne && e.exposure==="flank"){
+      g.save();g.translate(w/2,floorY);g.scale(1,.27);g.beginPath();
+      g.arc(0,0,span*.36,1.36-angle+Math.PI/2,2*Math.PI-1.36-angle+Math.PI/2);
+      g.strokeStyle="#59f6df";g.lineWidth=6;g.stroke();g.restore();
+    }
     const img=sprites[a.kind];const col=((Math.round(-angle*4/Math.PI)%8)+8)%8;
     if(img?.complete&&img.naturalWidth>0)g.drawImage(img,col*a.cell,row*a.cell,a.cell,a.cell,(w-span)/2,floorY-span*(current===1?.55:.68),span,span);
   };
 }
 function rotate(value){angle+=value;stale=true;}
-tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(i));t.addEventListener("keydown",e=>{
-  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const j=(i+(e.key==="ArrowRight"?1:-1)+actors.length)%actors.length;
-  selectActor(j);tabs[j].focus();
+tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(Number(t.dataset.i)));t.addEventListener("keydown",e=>{
+  if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const j=(i+(e.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+  selectActor(Number(tabs[j].dataset.i));tabs[j].focus();
 });});
 function toggleView(face){
   if(current!==0){zoom=!zoom;updateZoom();return;}
@@ -202,7 +223,7 @@ viewport.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)retu
 viewport.addEventListener("lostpointercapture",()=>{drag=null;});viewport.addEventListener("pointerup",()=>{drag=null;});
 new ResizeObserver(()=>{stale=true;}).observe(viewport);
 pref.addEventListener("change",()=>{stale=true;});
-selectActor(0);
+selectActor(heroView?0:1);
 try{renderer=stage3D(await import("./vendor/three.module.min.js"));renderer.select(actors[current]);
   ids("model").addEventListener("webglcontextlost",e=>{
     e.preventDefault();renderer=null;drawSprite=flatView();
