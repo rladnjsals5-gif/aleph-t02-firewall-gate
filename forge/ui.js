@@ -1,3 +1,11 @@
+const tutorialLines = {
+  move: ["똑, 똑. 한 박자 쉬고 한 번 더. 스승과 나만 아는 신호다.", "WASD 또는 방향키로 이동하세요."],
+  shoot: ["문틈에 귀를 대자 녹슨 파수 장치가 깨어났다.", "J를 길게 누르거나 표적을 좌클릭해 사격하세요."],
+  swap: ["한 놈이 쓰러지자 나머지가 문 앞에 바짝 모였다.", "Q를 눌러 대포로 바꾸세요."],
+  blast: ["저것들 너머에 내가 용접한 자국이 보인다.", "대포로 모여 있는 표적을 정리하세요."],
+  dodge: ["발밑에 붉은 선이 켜졌다. 스승의 망치가 다급하게 울렸다.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
+};
+
 import {growth, growthName, MAX_LEVEL} from "./growth.js";
 import {FIELD_PATCH, quoteShop, weaponTuningPercent} from "./shop.js";
 const time = seconds => {
@@ -11,7 +19,7 @@ const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
   upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 다음 웨이브가 시작됩니다. 정비가 필요하면 먼저 고철을 사용하세요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
-  victory: ["투기장 돌파", "다시 켜진 창문", "기계왕이 쓰러지자 왕좌의 톱니가 멎었다. 리벳이 동력 레버를 마을 쪽으로 당겼다. 언덕 아래, 동생의 창문에서 불빛이 두 번 깜빡였다."],
+  victory: ["투기장 돌파", "열두 해 만의 대답", "기계왕이 무너지자 왕좌 안에서 작은 망치가 굴러 나왔다. 그 뒤로 기름 묻은 손이 내밀어졌다. 리벳은 그 손을 잡고 망치로 바닥을 두 번, 한 박자 쉬고 한 번 두드렸다. 이번에는 문 너머로 대답할 필요가 없었다."],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
@@ -97,7 +105,7 @@ export function createUI(actions) {
   const panels = Object.fromEntries(["help", "settings", "records"].map(name => [name, byId(`${name}-dialog`)]));
   const fields = Object.fromEntries([
     "wave-label", "level-label", "health-label", "elapsed-label", "kill-label", "gold-label", "boss-name",
-    "boss-phase", "battle-message", "swap-label", "dash-label", "state-kicker", "state-copy",
+    "boss-phase", "battle-message", "lesson-story", "lesson-action", "swap-label", "dash-label", "state-kicker", "state-copy",
     "result-time", "result-kills", "result-gold", "result-score", "result-best", "result-build",
     "records-best-score", "battle-zone", "sfx-label", "music-label",
   ].map(id => [id, byId(id)]));
@@ -399,14 +407,17 @@ export function createUI(actions) {
       if (guidance) nodeText(bossHint, guidance);
       updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
     }
-    const lesson = {move:"WASD 또는 방향키로 이동하세요.",shoot:"표적을 조준하고 사격하세요.",swap:"Q로 대포를 꺼내세요.",blast:"대포로 모여 있는 표적을 정리하세요.",dodge:"붉은 돌진 예고선이 보이면 방향키와 Space로 옆으로 피하세요."};
-    const battleMessage = lesson[game.training] ?? "";
+    const lesson = tutorialLines[game.training];
     if (game.training) {
       nodeText(fields["battle-zone"],"튜토리얼");
       nodeText(fields["wave-label"],"출격 준비");
     }
-    visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
-    if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
+    visible(fields["battle-message"], Boolean(lesson));
+    fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));
+    if (lesson) {
+      nodeText(fields["lesson-story"], lesson[0]);
+      nodeText(fields["lesson-action"], lesson[1]);
+    }
 
     if (name === "shop") {
       nodeText(fields["state-kicker"], "첫 교전 정리");
@@ -415,7 +426,7 @@ export function createUI(actions) {
     }
     if (name === "shop" && game.training) {
       nodeText(stateTitle,"튜토리얼 웨이브 클리어");
-      nodeText(fields["state-copy"],"G를 눌러 강화 카드를 열어보세요.");
+      nodeText(fields["state-copy"],"잠깐 조용해졌다. 문 안쪽에서 다시 세 번의 노크가 들린다. G를 눌러 강화 카드를 여세요.");
       if (!stateActions.querySelector('[data-action="training-growth"]')) {
         stateActions.replaceChildren(makeButton("training-growth","강화 카드 열기 · G","primary"));
       }
@@ -425,7 +436,7 @@ export function createUI(actions) {
       setChoices(game.choices);
       visible(shopPanel,!game.training);
       if (!game.training) setShop(game);
-      else nodeText(fields["state-copy"],"능력치 하나를 골라 튜토리얼을 마치세요.");
+      else nodeText(fields["state-copy"],"왕좌까지 버티려면 장비를 손봐야 한다. 강화 카드 한 장을 고르세요.");
     }
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -441,7 +452,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"리벳이 작업장의 불을 끄고 대포를 들었다. 이제 성문 너머 용광로로 갈 차례다.");
+        nodeText(fields["state-copy"],"리벳은 용접 자국에 손을 얹고 답을 두드렸다. “이번엔 같이 나가요.”");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');

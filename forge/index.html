@@ -24,7 +24,7 @@
       <div class="title-content">
         <p class="title-rule">용광로 투기장</p>
         <h1 id="game-title">잔불의<br><em>성채</em></h1>
-        <p class="title-summary">기계왕이 마을의 동력을 왕좌로 돌린 밤, 동생의 창문에 마지막 불이 꺼졌다. 무기공 리벳은 용광로의 불을 되찾으러 성문을 넘었다.</p>
+        <p class="title-summary">열두 해 전, 리벳은 용광로 사고를 막으려고 제 손으로 성문을 용접했다. 아무도 남지 않았다던 그 문 안쪽에서 오늘, 스승의 망치 신호가 들렸다.</p>
         <label class="difficulty-picker">난이도
           <select id="difficulty" aria-label="난이도"><option value="normal">보통</option><option value="hard">어려움</option><option value="hell">지옥</option></select>
         </label>
@@ -77,7 +77,7 @@
           <div id="boss-meter" class="meter boss-meter" role="progressbar" aria-label="보스 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="boss-fill"></i></div>
           <p class="boss-hint" id="boss-hint" hidden></p>
         </div>
-        <p id="battle-message" class="battle-message" aria-live="polite" hidden></p>
+        <p id="battle-message" class="battle-message" aria-live="polite" aria-atomic="true" hidden><span id="lesson-story"></span><strong id="lesson-action"></strong></p>
         <div id="overlay" class="overlay" hidden>
           <section id="state-panel" class="state-panel" role="dialog" aria-labelledby="state-title" aria-describedby="state-copy">
             <p id="state-kicker" class="title-rule"></p>
