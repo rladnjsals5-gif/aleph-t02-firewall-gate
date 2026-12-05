@@ -295,3 +295,8 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
 #story-speaker { display: block; margin: .4rem 0; color: #ffc795; }
 #lesson-story { margin: 0; line-height: 1.5; word-break: keep-all; }
 #story-next { display: block; margin: .75rem 0 0 auto; padding: .4rem .75rem; color: #fff1db; background: #36404a; border: 1px solid #ab947b; cursor: pointer; }
+
+.king-guide { border-top: 1px solid #516574; padding-top: .8rem; }
+.king-guide summary { cursor: pointer; color: #aaf2e4; font-weight: 700; }
+.king-guide ol { padding-inline-start: 1.4rem; line-height: 1.6; }
+.king-guide li + li { margin-top: .65rem; }

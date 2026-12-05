@@ -406,7 +406,15 @@ export function createUI(actions) {
     visible(byId("boss-hud"), Boolean(boss));
     if (boss) {
       nodeText(fields["boss-name"], boss.name ?? "용광로 짐승");
-      const guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]) || (game.hell && boss.throne && (game.enemies.some(enemy=>enemy.summoned && enemy.hp>0) ? "방패 연결 중 · 지원병을 먼저 처치" : "측면 봉쇄 · 공격을 피한 직후 공략"));
+      let guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]);
+      if (game.hell && boss.throne) {
+        const allies = game.enemies.filter(enemy => enemy.summoned && enemy.hp > 0).length;
+        if (boss.exposure === "flank") guidance = `측면 개방 · 옆이나 뒤에서 사격! ${boss.t.toFixed(1)}초`;
+        else if (allies) guidance = `방패 연결 · 소환된 적 ${allies}마리부터 처치`;
+        else if (boss.plan?.type === "charge") guidance = "돌진 경로 가까이에서 옆으로 회피";
+        else if (boss.plan?.type === "slam") guidance = "내려찍기 · 거리를 벌리고 다음 소환에 대비";
+        else guidance = "휩쓸기가 끝나면 측면 개방 · 미리 옆으로 이동";
+      }
       const phase = bossPhases[boss.phase] ?? "";
       nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? [`분노 ${boss.rage}단계`, phase] : [phase]).filter(Boolean).join(" · "));
       const bossHint = byId("boss-hint");
