@@ -2,20 +2,20 @@
 export function createHero(THREE) {
   const { Group, Mesh, MeshStandardMaterial, SphereGeometry, BoxGeometry,
     CylinderGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3,
-    BufferGeometry, Float32BufferAttribute, Color, Shape, ShapeGeometry, Vector2, Vector3 } = THREE;
+    BufferGeometry, Float32BufferAttribute, DataTexture, RepeatWrapping, SRGBColorSpace, LinearFilter, TorusGeometry, Color, Shape, ShapeGeometry, Vector2, Vector3 } = THREE;
   const v = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const mix = (a, b, t) => a + (b - a) * t;
   const mat = (color, metalness = 0, roughness = .65, emissive = 0) =>
     new MeshStandardMaterial({ color, metalness, roughness, emissive,
       emissiveIntensity: emissive ? .52 : 0 });
-  const cloth = mat(0xbba982);
-  const cream = mat(0xebe1c4);
+  const cloth = mat(0xc7a77c);
+  const cream = mat(0xdabf97);
   const leather = mat(0x453735);
   const navy = mat(0x242239);
   const slate = mat(0x38344f);
   const seam = mat(0xab8b62);
-  const copper = mat(0xc2683d, .62, .42);
+  const copper = mat(0xcd744a, .43, .32);
   const bronze = mat(0xdbaa54, .64, .36);
   const iron = mat(0x383c42, .58, .48);
   const steel = mat(0x657781, .66, .35);
@@ -31,11 +31,33 @@ export function createHero(THREE) {
   const teal = mat(0x37a5a8, .14, .4, 0x117b89);
   const energy = mat(0x67d8c7, .26, .38, 0x2f9f94);
   const amber = mat(0xffad47, .24, .38, 0xb35c15);
-  const hair = [mat(0x123a8f, .09, .42), mat(0x1b56bf, .07, .42),
-    mat(0x2d80ec, .07, .40), mat(0x54a8f6, .05, .40)];
-  const hairFacet = new MeshStandardMaterial({ vertexColors: true, roughness: .51, metalness: .065 });
-  const lockDark = new Color(0x102456);
-  const lockLight = new Color(0x478cec);
+  const hair = [mat(0x111b43, .08, .53), mat(0x1d315e, .08, .46),
+    mat(0x30518a, .07, .42), mat(0x557ab1, .05, .40)];
+  const hairFacet = new MeshStandardMaterial({ vertexColors: true, roughness: .43, metalness: .065 });
+  const lockDark = new Color(0x101837);
+  const lockLight = new Color(0x415f9e);
+  let textureSeed = 317;
+  function materialGrain(oil, threads) {
+    const size = 64;
+    const pixels = new Uint8Array(size*size*4);
+    for (let y=0;y<size;y++) for (let x=0;x<size;x++) {
+      textureSeed = (Math.imul(textureSeed,1664525)+1013904223)>>>0;
+      const speckle = (textureSeed>>>24)/255;
+      const stain = Math.max(0,Math.sin(x*.25+y*.16)*Math.cos(y*.34-x*.11)-.36);
+      const shade = 247 - speckle*17 - stain*oil - (x%2===y%2 ? threads : 0);
+      const p = 4*(x+y*size);
+      pixels.set([shade,shade*.98,shade*.95,255],p);
+    }
+    const texture = new DataTexture(pixels,size,size);
+    texture.colorSpace = SRGBColorSpace;
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.magFilter = texture.minFilter = LinearFilter;
+    texture.needsUpdate = true;
+    return texture;
+  }
+  cloth.map = cream.map = materialGrain(115,13);
+  navy.map = slate.map = materialGrain(60,16);
+  copper.map = materialGrain(75,2);
   const sphere = new SphereGeometry(1, 16, 12);
   const cube = new BoxGeometry(1, 1, 1);
   const axle = new CylinderGeometry(1, 1, 1, 12);
@@ -91,7 +113,7 @@ export function createHero(THREE) {
   }
   function sweptLock(parent, guides, widths, thickness, shade) {
     const path = new CatmullRomCurve3(guides.map(([x, y, z]) => v(x, y, z)));
-    const sides = 6, slices = 10;
+    const sides = 10, slices = 18;
     const positions = [], shades = [], indices = [];
     for(let i=0;i<=slices;i++) {
       const u = i/slices, center = path.getPointAt(u), tangent = path.getTangentAt(u);
@@ -104,7 +126,7 @@ export function createHero(THREE) {
         const point = center.clone().addScaledVector(across, Math.cos(angle)*width)
           .addScaledVector(raised, Math.sin(angle)*width*thickness);
         positions.push(point.x, point.y, point.z);
-        const sheen = clamp(.24 + shade + u*.31 + Math.max(0,Math.sin(angle))*.29,0,1);
+        const sheen = clamp(.18 + shade + u*.25 + Math.max(0,Math.sin(angle))*.36 + Math.sin(angle*5+u*2)*.075,0,1);
         const color = lockDark.clone().lerp(lockLight,sheen);
         shades.push(color.r,color.g,color.b);
         if(i < slices) {
@@ -133,13 +155,37 @@ export function createHero(THREE) {
 
   profile(torso, skin, [[0,0],[.126,0],[.139,.068],[.137,.171],[.151,.235],[0,.252]], .72);
   profile(torso, black, [[0,.156],[.155,.156],[.176,.28],[.192,.418],[.133,.514],[0,.537]], .74);
-  for(const side of [-1,1]){
-    const jacket=ball(torso,cloth,side*.137,.352,.035,.098,.213,.126);
-    jacket.rotation.z=-side*.20;
-    const collar=box(torso,cream,side*.092,.536,.060,.12,.13,.13);
-    collar.rotation.z=side*.38;
-    collar.rotation.x=-.27;
-    line(torso,cream,[[side*.060,.516,.130],[side*.093,.390,.170],[side*.111,.254,.151]],.014);
+  // Two open, curved jacket panels wrap from the shoulder around the ribs.
+  const jacketRows = [[.245,.162,.143],[.292,.180,.153],[.355,.201,.170],
+    [.425,.221,.164],[.484,.193,.136],[.523,.139,.103]];
+  for (const side of [-1,1]) {
+    const positions = [], uv = [], indices = [];
+    const columns = 14;
+    for (const [row,[y,width,depth]] of jacketRows.entries()) {
+      for(let i=0;i<=columns;i++){
+        const t = i/columns;
+        const angle = .24 + t*2.90;
+        const fold = (Math.sin(t*23+row*.8)+Math.cos(t*15-row*.7))*.006;
+        positions.push(side*Math.sin(angle)*(width+fold),y+(t-.5)*.026,Math.cos(angle)*(depth+fold));
+        uv.push(t,row/(jacketRows.length-1));
+        if (row && i) {
+          const d=row*(columns+1)+i, c=d-1, b=d-columns-1, a=b-1;
+          indices.push(...(side===1?[a,c,b,b,c,d]:[a,b,c,b,d,c]));
+        }
+      }
+    }
+    const panel = new BufferGeometry();
+    panel.setAttribute("position",new Float32BufferAttribute(positions,3));
+    panel.setAttribute("uv",new Float32BufferAttribute(uv,2));
+    panel.setIndex(indices);
+    panel.computeVertexNormals();
+    model(torso,panel,cloth,0,0,0);
+    const collar=node(torso,side*.105,.523,.112);
+    collar.rotation.y=side*.40;
+    decal(collar,cream,[[-side*.050,-.056],[-side*.056,.042],[side*.047,.086],
+      [side*.058,.038],[side*.041,-.054]],.012);
+    line(collar,seam,[[-side*.043,-.039,.013],[-side*.052,.034,.013],[side*.045,.077,.013]],.004);
+    line(torso,cream,jacketRows.map(([y,width,depth])=>[side*Math.sin(.24)*width,y-.013,Math.cos(.24)*depth]),.006);
   }
   ball(torso, black, 0,.347,-.079,.186,.203,.073);
   rod(torso, leather, v(0, .51, 0), v(0, .58, 0), .093);
@@ -238,6 +284,7 @@ export function createHero(THREE) {
     rod(head,bronze,v(.151+Math.cos(angle)*.009,-.046+Math.sin(angle)*.015,.012),
       v(.151+Math.cos(next)*.009,-.046+Math.sin(next)*.015,.012),.0028);
   }
+  const lipShade = mat(0x59312d);
   const cheek = node(head,.104,-.020,.082);
   cheek.rotation.y = .65;
   decal(cheek,soot,[[-.018,.008],[.005,.017],[.020,.012],[.013,.002],[.018,-.002],
@@ -245,13 +292,16 @@ export function createHero(THREE) {
   for(const [x,y] of [[-.050,.505],[.044,.487]]){
     band(torso,bronze,x,y,.146,.044,.025);
     band(torso,iron,x,y,.161,.034,.016);
-    band(torso,teal,x,y,.173,.022,.008);
+    band(torso,mat(0x23414b,.24,.16),x,y,.174,.026,.013);
+    band(torso,bronze,x,y,.178,.037,.006);
+    band(torso,mat(0x263541,.30,.18),x,y,.182,.031,.006);
+    ball(torso,cream,x-.008,y+.010,.186,.010,.003,.0015).rotation.z=.55;
   }
   const mouth = node(head,.005,-.065,.115);
   mouth.rotation.z = .18;
   decal(mouth,lip,[[-.040,.002],[-.018,.006],[-.004,.009],[.010,.006],[.025,.009],
     [.044,.017],[.025,.002],[.009,-.009],[-.011,-.010],[-.028,-.004]],.004);
-  decal(mouth,liner,[[-.036,.001],[-.012,.003],[.009,.004],[.040,.013],[.026,.003],
+  decal(mouth,lipShade,[[-.036,.001],[-.012,.003],[.009,.004],[.040,.013],[.026,.003],
     [.008,-.005],[-.015,-.005]],.005);
   decal(mouth,ivory,[[-.017,.002],[.010,.004],[.028,.009],[.021,.004],[.006,-.001],
     [-.008,-.002]],.006);
@@ -273,14 +323,26 @@ export function createHero(THREE) {
     [.020,.045,.043,.033,.017,.0015],.64,.02);
   sweptLock(head, [[.073,.186,.042],[.001,.174,.094],[-.076,.117,.123],
     [-.123,.050,.108],[-.146,.002,.075]], [.023,.036,.039,.022,.0015],.65,-.08);
-  let braidRoot = node(head, -.104,.106,-.073);
+  // Loose strands break the silhouette of the long side-swept fringe.
+  sweptLock(head,[[.063,.211,.048],[-.008,.242,.058],[-.110,.208,.075],[-.177,.147,.084],
+    [-.205,.112,.081],[-.220,.126,.075]],[.012,.018,.018,.012,.006,.001],.55,.23);
+  sweptLock(head,[[.05,.195,.091],[-.034,.182,.135],[-.099,.122,.139],[-.133,.059,.120],
+    [-.168,.022,.103],[-.187,.049,.077]],[.019,.028,.033,.024,.012,.0015],.61,.12);
+  sweptLock(head,[[.073,.162,.086],[.005,.161,.124],[-.058,.111,.145],[-.082,.044,.129],
+    [-.111,-.013,.100],[-.136,-.035,.083]],[.016,.029,.024,.018,.009,.001],.53,.08);
+  sweptLock(head,[[.097,.182,-.021],[.150,.147,.005],[.172,.097,.015],[.140,.043,.040]],
+    [.013,.025,.023,.001],.67,-.07);
+  let braidRoot = node(head, .108,.08,-.076);
   const braidChain = [];
   for (let i=0; i<10; i++) {
-    const joint=node(braidRoot,i===0?0:-.012,i===0?0:-.073,i<4?-.014:.006);
+    const joint=node(braidRoot,i===0?0:.005,i===0?0:-.073,i<4?-.014:.006);
     const width=.054-i*.0031;
     for(let j=0;j<3;j++){
-      const link=ball(joint,hair[j%2+1],(j-1)*width*.69,-.037,j%2*.019,width*.83,.050,width*.80);
-      link.rotation.z=(i%2?-1:1)*(j-1)*.49;
+      const side = j===1 ? -1 : 1;
+      const depth = (j-1)*width*.60;
+      sweptLock(joint,[[side*width*.51,.012,depth],[-side*width*.12,-.025,depth+.014],
+        [-side*width*.47,-.060,depth+.008],[side*width*.21,-.084,depth]],
+      [width*.34,width*.78,width*.71,width*.29],.84,j*.075-.11);
     }
     if(i===5||i===8){
       rod(joint,copper,v(0,-.051,0),v(0,-.072,0),width*1.34);
@@ -315,7 +377,9 @@ export function createHero(THREE) {
     ball(knee, leather, 0,-.010,.053,.073,.079,.050);
     ball(knee, copper, 0,-.016,.088,.056,.056,.019);
     box(knee, bronze, 0,-.018,.106,.046,.012,.008);
-    ball(knee, leather, 0,-.237,.012,.069,.090,.064);
+    ball(knee, leather, 0,-.267,.010,.069,.112,.069);
+    ball(shoe, leather, 0,-.042,.004,.069,.119,.072);
+    line(knee, seam, [[side*.061,-.135,.037],[side*.062,-.218,.038],[side*.048,-.311,.047]],.004);
     ball(shoe, black, 0,-.098,.028,.082,.068,.124);
     ball(shoe, leather, 0,-.077,.071,.078,.061,.093);
     box(shoe, steel, 0,-.143,.039,.137,.025,.192);
@@ -404,6 +468,13 @@ export function createHero(THREE) {
     pad.rotation.z = -side*.24;
     ball(pad, side > 0 ? copper : cloth, 0,0,0,side > 0 ? .111 : .090,.090,.102);
     if (side > 0) {
+      for (let plate=0;plate<3;plate++){
+        const lobe=ball(pad,copper,.027+plate*.018,.028-plate*.034,.006,
+          .099-plate*.012,.063,.115-plate*.012);
+        lobe.rotation.z=-.34;
+        line(pad,bronze,[[.018+plate*.02,.055-plate*.035,.092],[.068+plate*.019,.040-plate*.035,.081],
+          [.100+plate*.012,.006-plate*.035,.04]],.007);
+      }
       ball(pad, bronze, .031,.008,.048,.040,.066,.021);
       box(pad, iron, .043,.011,.067,.019,.061,.012);
       for(const x of [-.049,.012,.061])ball(pad,bronze,x,.028,.088,.014,.014,.013);
@@ -490,7 +561,7 @@ export function createHero(THREE) {
       for (const [i, joint] of chain.entries()) {
         joint.rotation.x = -.20 - pose.moving*(.14+i*.048) +
           Math.sin(t*5.4-i*.86+j*.4)*(.052+pose.moving*.082) + kick*.061 - dash*.19;
-        joint.rotation.z = side*(i===0 ? .34 : .017) +
+        joint.rotation.z = side*(i===0 ? .10 : -.006) +
           Math.sin(t*5.2-i*.72+j*.45)*(.048+pose.moving*.061) + switching*.11;
       }
     }

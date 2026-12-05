@@ -13,7 +13,7 @@ const tabs=[...document.querySelectorAll("[data-i]")];
 const attackNames={slam:"내려찍기",charge:"돌진",summon:"소환",leap:"도약",sweep:"휘두르기"};
 const bossAttacks=["slam","charge","summon"];
 let current=0,angle=-.67,pitch=.22,time=0,lastTime=0,actionType="",actionAge=0,weapon="mini",nextWeapon="cannon",attackIndex=0;
-let renderer,drawSprite,drag=null,stale=true,zoom=false,lastStatus="";
+let renderer,drawSprite,drag=null,stale=true,portrait=false,zoom=false,lastStatus="";
 const setStatus=s=>{if(s!==lastStatus){ids("status").textContent=s;lastStatus=s;}};
 
 function selectActor(i) {
@@ -24,14 +24,17 @@ function selectActor(i) {
   ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
   tabs.forEach((t,j)=>t.setAttribute("aria-pressed",j===current?"true":"false"));
   angle=current===0?-.67:current===1?-.98:.64;pitch=.22;
-  zoom=false;updateZoom();
+  portrait=false;zoom=false;updateZoom();
   actionType="";actionAge=0;attackIndex=0;stale=true;
   setStatus(current===0?"현재 무기 · "+(weapon==="mini"?"미니건":"대포"):"대기 자세");
   renderer?.select(a);
 }
 function updateZoom() {
   ids("zoom").textContent=zoom?"전체 보기":current===0?"손잡이 확대":"자세 확대";
-  ids("zoom").setAttribute("aria-pressed",String(zoom));stale=true;
+  ids("zoom").setAttribute("aria-pressed",String(zoom));
+  ids("portrait").hidden=current!==0 || Boolean(drawSprite);
+  ids("portrait").setAttribute("aria-pressed",String(portrait));
+  stale=true;
 }
 function startAction(secondary=false) {
   if(current===0) {
@@ -76,9 +79,9 @@ function stage3D(T) {
   const r=new T.WebGLRenderer({canvas:ids("model"),antialias:true,alpha:true,powerPreference:"low-power"});
   r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.04,60),cache=new Map();
-  scene.add(new T.HemisphereLight(0xe2eee9,0xb99b7d,1.8));
+  scene.add(new T.HemisphereLight(0xd4ddf3,0x574a67,1.2));
   function light(color,power,x,y,z){const l=new T.DirectionalLight(color,power);l.position.set(x,y,z);scene.add(l);}
-  light(0xffe4aa,2.2,-4,5,3);light(0x8cdef3,1.8,2.5,3,-2.3);light(0xf2ccb8,.6,1,-.5,3);
+  light(0xffd9ad,2.8,-3,4,4);light(0x858eff,2.65,3,3,-2.3);light(0xf2ccb8,.47,1,-.5,3);
   const stage=new T.Group();scene.add(stage);
   function disc(rad,height,y,color,metal=.35) {
     const m=new T.Mesh(new T.CylinderGeometry(rad,rad,height,64),new T.MeshStandardMaterial({color,metalness:metal,roughness:.7}));
@@ -109,8 +112,8 @@ function stage3D(T) {
   function render(a,e,dt){
     const w=viewport.clientWidth,h=viewport.clientHeight;
     if(aw!==w||ah!==h){aw=w;ah=h;r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.4));r.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
-    const aimY=a.height*(zoom?(current===0?.66:.58):.43),aimZ=zoom&&current===0?.34:.04;
-    const dist=Math.max(a.height*2.64,a.radius*3.18,a.radius*3.6/camera.aspect)*(zoom?.55:1);
+    const aimY=portrait?1.65:a.height*(zoom?(current===0?.66:.58):.43),aimZ=portrait?.08:zoom&&current===0?.34:.04;
+    const dist=Math.max(a.height*2.64,a.radius*3.18,a.radius*3.6/camera.aspect)*(portrait?.25:zoom?.55:1);
     camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,aimY+Math.sin(pitch)*dist,aimZ+Math.cos(angle)*Math.cos(pitch)*dist);
     camera.lookAt(0,aimY,aimZ);model.update(e,dt,time);r.render(scene,camera);
   }
@@ -140,7 +143,8 @@ tabs.forEach((t,i)=>{t.addEventListener("click",()=>selectActor(i));t.addEventLi
   if(!["ArrowLeft","ArrowRight"].includes(e.key))return;e.preventDefault();const j=(i+(e.key==="ArrowRight"?1:-1)+actors.length)%actors.length;
   selectActor(j);tabs[j].focus();
 });});
-ids("zoom").onclick=()=>{zoom=!zoom;updateZoom();};
+ids("zoom").onclick=()=>{portrait=false;zoom=!zoom;updateZoom();};
+ids("portrait").onclick=()=>{portrait=!portrait;zoom=false;updateZoom();};
 ids("counter").onclick=()=>rotate(-.45);ids("clockwise").onclick=()=>rotate(.45);ids("action").onclick=()=>startAction();ids("secondary").onclick=()=>startAction(true);
 viewport.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotate(e.key==="ArrowLeft"?-.20:.20);}});
 viewport.addEventListener("pointerdown",e=>{if(e.button!==0)return;viewport.focus();viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};});
@@ -151,7 +155,7 @@ pref.addEventListener("change",()=>{stale=true;});
 selectActor(0);
 try{renderer=stage3D(await import("./vendor/three.module.min.js"));renderer.select(actors[current]);
   ids("model").addEventListener("webglcontextlost",e=>{e.preventDefault();renderer=null;drawSprite=flatView();stale=true;},{once:true});
-}catch{drawSprite=flatView();}
+}catch{drawSprite=flatView();updateZoom();}
 function frame(t){
   requestAnimationFrame(frame);
   if(document.hidden){lastTime=0;return;}

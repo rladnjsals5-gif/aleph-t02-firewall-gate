@@ -31,12 +31,10 @@ for(const [width,height,light] of [[1366,768,false],[1920,1080,false],[1366,768,
   await p.waitForFunction(()=>window.game?.state==="playing");
   await p.locator("#arena").focus();
   await p.keyboard.down("j");
-  await p.waitForFunction(()=>window.game?.state==="shop",null,{timeout:45000});
+  await p.waitForFunction(()=>window.game?.state==="playing"&&window.game.group===2,null,{timeout:45000});
   await p.keyboard.up("j");
-  assert.equal(await p.locator("#state-title").textContent(),"안전 구간");
+  assert(await p.locator("#battle-message").isHidden());
   assert.equal(await p.evaluate(()=>window.game.wave),1);
-  await p.keyboard.press("3");
-  await p.waitForFunction(()=>window.game.state==="playing"&&window.game.group===2);
   // Prepare only the later battle fixture. The actual sim handles the kill and transitions.
   await p.evaluate(()=>window.game.enterWave(3));
   await p.waitForFunction(()=>window.game.enemies.some(e=>e.kind==="boss"));

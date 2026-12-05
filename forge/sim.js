@@ -394,13 +394,7 @@ export class ForgeGame {
     this.waveClearT ??= .85;
     this.waveClearT -= dt;
     if (this.waveClearT > 0) return;
-    if (this.wave === 1 && this.group === 1) {
-      this.checkpoint = true;
-      this.state = "shop";
-      this.shots = [];
-      this.event("shop", { wave:this.wave });
-      return;
-    } else if (this.group + 1 < (CAMPAIGN[this.wave - 1].groups ?? 0)) {
+    if (this.group + 1 < (CAMPAIGN[this.wave - 1].groups ?? 0)) {
       this.nextGroup();
       return;
     }

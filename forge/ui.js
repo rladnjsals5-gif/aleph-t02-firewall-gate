@@ -401,7 +401,7 @@ export function createUI(actions) {
       updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
     }
     const lesson = {move:"WASD 또는 방향키로 이동하세요.",shoot:"표적을 조준하고 사격하세요.",swap:"Q로 대포를 꺼내세요.",blast:"대포로 모여 있는 표적을 정리하세요.",dodge:"붉은 돌진 예고선이 보이면 방향키와 Space로 옆으로 피하세요."};
-    const battleMessage = lesson[game.training] ?? game.message ?? game.notice ?? "";
+    const battleMessage = lesson[game.training] ?? "";
     if (game.training) {
       nodeText(fields["battle-zone"],"무기공 훈련장");
       nodeText(fields["wave-label"],"실전 조작 훈련");
