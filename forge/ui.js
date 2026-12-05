@@ -11,7 +11,7 @@ const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
   upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 다음 웨이브가 시작됩니다. 정비가 필요하면 먼저 고철을 사용하세요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
-  victory: ["투기장 돌파", "기계 왕좌가 무너졌다", "리벳이 기계왕을 쓰러뜨리고 두 구역을 돌파했습니다."],
+  victory: ["투기장 돌파", "다시 켜진 창문", "기계왕이 쓰러지자 왕좌의 톱니가 멎었다. 리벳이 동력 레버를 마을 쪽으로 당겼다. 언덕 아래, 동생의 창문에서 불빛이 두 번 깜빡였다."],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
@@ -402,8 +402,8 @@ export function createUI(actions) {
     const lesson = {move:"WASD 또는 방향키로 이동하세요.",shoot:"표적을 조준하고 사격하세요.",swap:"Q로 대포를 꺼내세요.",blast:"대포로 모여 있는 표적을 정리하세요.",dodge:"붉은 돌진 예고선이 보이면 방향키와 Space로 옆으로 피하세요."};
     const battleMessage = lesson[game.training] ?? "";
     if (game.training) {
-      nodeText(fields["battle-zone"],"무기공 훈련장");
-      nodeText(fields["wave-label"],"실전 조작 훈련");
+      nodeText(fields["battle-zone"],"튜토리얼");
+      nodeText(fields["wave-label"],"출격 준비");
     }
     visible(fields["battle-message"], typeof battleMessage === "string" && Boolean(battleMessage));
     if (typeof battleMessage === "string" && battleMessage) nodeText(fields["battle-message"], battleMessage);
@@ -414,7 +414,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], "준비되면 다음 교전으로 넘어가세요.");
     }
     if (name === "shop" && game.training) {
-      nodeText(stateTitle,"훈련 웨이브 클리어");
+      nodeText(stateTitle,"튜토리얼 웨이브 클리어");
       nodeText(fields["state-copy"],"G를 눌러 강화 카드를 열어보세요.");
       if (!stateActions.querySelector('[data-action="training-growth"]')) {
         stateActions.replaceChildren(makeButton("training-growth","강화 카드 열기 · G","primary"));
@@ -425,7 +425,7 @@ export function createUI(actions) {
       setChoices(game.choices);
       visible(shopPanel,!game.training);
       if (!game.training) setShop(game);
-      else nodeText(fields["state-copy"],"능력치 하나를 골라 훈련을 마치세요.");
+      else nodeText(fields["state-copy"],"능력치 하나를 골라 튜토리얼을 마치세요.");
     }
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -438,10 +438,10 @@ export function createUI(actions) {
       const services = game.goldSpent
         ? ` · 정비 고철 ${game.goldSpent}${tuning ? ` · 튜닝 +${tuning}%` : ""}` : "";
       nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
-      nodeText(fields["state-copy"], (typeof game.reason === "string" && game.reason) || captions[name][2]);
+      nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
-        nodeText(stateTitle,"훈련 완료");
-        nodeText(fields["state-copy"],"이동, 사격, 무기 전환, 회피, 강화 선택을 연습했습니다.");
+        nodeText(stateTitle,"튜토리얼 완료");
+        nodeText(fields["state-copy"],"리벳이 작업장의 불을 끄고 대포를 들었다. 이제 성문 너머 용광로로 갈 차례다.");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');
