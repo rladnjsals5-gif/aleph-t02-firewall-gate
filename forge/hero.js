@@ -309,7 +309,7 @@ export function createHero(THREE) {
     eye.scale.set(1,.83,1);
     eyes.push(eye);
     const arch=u=>Math.pow(Math.max(0,1-u*u),.77);
-    const top=u=>.0017*u+.0145*arch(u);
+    const top=u=>.0022*u+.0127*arch(u);
     const bottom=u=>.0017*u-.0112*arch(u);
     function eyePoint(u,y,lift) {
       const x=cx+side*half*u, lo=bottom(u), hi=top(u);
@@ -344,7 +344,7 @@ export function createHero(THREE) {
     featureStrip(head,browInk,side,(t,s)=>{
       const x=side*(.024+.072*t);
       const arc=Math.sin(t*Math.PI);
-      const low=.050+.0076*arc+.0055*t+(side>0?.0032:0);
+      const low=.043+.0095*arc+.015*t+(side>0?.001:0);
       const thickness=(.0061+.0033*arc)*(1-t**2);
       const y=low+s*thickness;
       return [x,y,skinDepth(x,y)+.0015+.0012*Math.sin(s*Math.PI)*arc];
@@ -375,8 +375,8 @@ export function createHero(THREE) {
     band(torso,mat(0x263541,.30,.18),x,y,.182,.031,.006);
     ball(torso,cream,x-.008,y+.010,.186,.010,.003,.0015).rotation.z=.55;
   }
-  const lipShade=mat(0x71443d), lowerLip=mat(0xbf7667), tooth=mat(0xe9c9b0);
-  const smile=u=>-.067+.0054*u+.0062*u*u;
+  const lipShade=mat(0x71443d), lowerLip=mat(0xbf7667);
+  const lipLine=u=>-.067+.0008*u-.0025*u*u;
   const lipArch=u=>Math.max(0,1-u*u);
   function lipBand(material,from,to,low,high,volume,lift=0) {
     featureStrip(head,material,1,(t,s)=>{
@@ -384,12 +384,11 @@ export function createHero(THREE) {
       return [x,y,skinDepth(x,y)+.00145+lift+volume*Math.sin(Math.PI*s)*lipArch(u)];
     },32);
   }
-  const opening=u=>.0033*lipArch(u)*(1+.30*u);
-  lipBand(lipShade,-1,1,u=>smile(u)-opening(u),smile,0);
-  lipBand(lip,-1,1,smile,u=>smile(u)+lipArch(u)*(.0045+.0023*Math.exp(-(((Math.abs(u)-.27)/.17)**2))),.0016);
-  lipBand(lowerLip,-1,1,u=>smile(u)-opening(u)-.0072*lipArch(u),
-    u=>smile(u)-opening(u),.0017);
-  lipBand(tooth,-.46,.63,u=>smile(u)-.0022*Math.sin(Math.PI*(u+.46)/1.09),smile,0,.00065);
+  const opening=u=>.0016*lipArch(u)*(1+.30*u);
+  lipBand(lipShade,-1,1,u=>lipLine(u)-opening(u),lipLine,0);
+  lipBand(lip,-1,1,lipLine,u=>lipLine(u)+lipArch(u)*(.0045+.0023*Math.exp(-(((Math.abs(u)-.27)/.17)**2))),.0016);
+  lipBand(lowerLip,-1,1,u=>lipLine(u)-opening(u)-.0072*lipArch(u),
+    u=>lipLine(u)-opening(u),.0017);
   const updateHair = createRivetHair(THREE,head,copper,bronze);
   const scarf = [];
   let hem = node(waist, .113,.045,-.118);

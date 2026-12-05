@@ -77,6 +77,7 @@
           <div id="boss-meter" class="meter boss-meter" role="progressbar" aria-label="보스 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="boss-fill"></i></div>
           <p class="boss-hint" id="boss-hint" hidden></p>
         </div>
+      <aside id="story-panel" aria-label="튜토리얼 무전" hidden><small>성채 무전</small><div aria-live="polite" aria-atomic="true"><b id="story-speaker"></b><p id="lesson-story"></p></div><button type="button" id="story-next">계속하기 · Enter</button></aside>
         <p id="battle-message" class="battle-message" aria-live="polite" aria-atomic="true" hidden><strong id="lesson-action"></strong></p>
         <div id="overlay" class="overlay" hidden>
           <section id="state-panel" class="state-panel" role="dialog" aria-labelledby="state-title" aria-describedby="state-copy">
@@ -102,7 +103,6 @@
           </section>
         </div>
       </div>
-      <aside id="story-panel" aria-label="튜토리얼 무전" hidden><small>성채 무전</small><div aria-live="polite" aria-atomic="true"><b id="story-speaker"></b><p id="lesson-story"></p></div></aside>
       <footer class="battle-dock">
         <div class="weapons" aria-label="현재 무기">
           <div id="minigun-card" class="weapon-card minigun is-active" aria-current="true">

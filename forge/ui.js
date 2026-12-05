@@ -336,7 +336,7 @@ export function createUI(actions) {
     shell.classList.toggle("reduced-motion", !settingsState.motion);
   }
 
-  function render(game = {}, settings = {}, records = []) {
+  function render(game = {}, settings = {}, records = [], storyOpen = false) {
     const name = stateType(game.state ?? "title");
     if (name !== currentState) repaintState(name);
     setSettings(settings);
@@ -412,8 +412,8 @@ export function createUI(actions) {
       nodeText(fields["battle-zone"],"튜토리얼");
       nodeText(fields["wave-label"],"출격 준비");
     }
-    visible(fields["story-panel"], Boolean(lesson) && name === "playing");
-    visible(fields["battle-message"], Boolean(lesson) && name === "playing");
+    visible(fields["story-panel"], Boolean(lesson) && storyOpen);
+    visible(fields["battle-message"], Boolean(lesson) && !storyOpen && name === "playing");
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));
     if (lesson) {
       nodeText(fields["story-speaker"], lesson[0]);

@@ -28,10 +28,14 @@ function getScore() {
   return game.kills*80 + (game.gold+(game.goldSpent??0))*2 + game.upgrades.length*150 +
     (game.state==="victory" ? 1500 + Math.max(0,Math.round(900-game.elapsed*3)) : 0);
 }
+let lastReadLesson = null;
+function storyOpen(){ return game.state==="playing" && Boolean(game.training) && game.training!==lastReadLesson; }
+function continueStory(){ if(!storyOpen())return; lastReadLesson=game.training;forgetInputs();lastTime=0;renderUI();arena.focus(); }
+document.getElementById("story-next").addEventListener("click",continueStory);
 function renderUI() {
   game.level=game.p.level ?? game.upgrades.length+1;
   game.score=getScore();
-  ui.render(game,storage.settings,storage.runs);
+  ui.render(game,storage.settings,storage.runs,storyOpen());
 }
 function processEvents(events) {
   for(const e of events) {
@@ -94,6 +98,7 @@ async function start(training=false){
     const seedArr=new Uint32Array(1);crypto.getRandomValues(seedArr);
     runId=crypto.randomUUID?.() ?? (Date.now()+"-"+seedArr[0]);
     game=new ForgeGame(seedArr[0],{difficulty:document.getElementById("difficulty").value});
+    lastReadLesson=null;
     if(training) game.startTraining();
     else game.start();
     processEvents(game.events);pendingEvents.push(...game.events);
@@ -154,6 +159,7 @@ const moveKeys=new Set(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","Arrow
 const combatKeys=new Set([...moveKeys,"KeyJ","KeyQ","KeyK","KeyE","KeyR","Space","KeyP","Escape"]);
 window.addEventListener("keydown",e=>{
   if(viewport()||e.altKey||e.metaKey||e.ctrlKey||game.state==="title") return;
+  if(storyOpen() && e.code==="Enter"){ e.preventDefault(); if(!e.repeat)continueStory(); return; }
   const node=e.target;
   const button=node.closest?.("button, input, select, a");
   if(button && (e.code==="Space"||e.code==="Enter")) return;
@@ -244,7 +250,7 @@ function frame(now) {
   lastTime=now;
   const oldState=game.state;
   let events=pendingEvents;pendingEvents=[];
-  if(game.state==="playing" && dt>0) {
+  if(game.state==="playing" && !storyOpen() && dt>0) {
     const stepEvents=game.step(dt,input());
     processEvents(stepEvents);
     if(stepEvents.length) events=events.length?events.concat(stepEvents):stepEvents;
