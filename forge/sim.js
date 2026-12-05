@@ -61,12 +61,17 @@ function pointLineDistance(px, pz, ax, az, bx, bz) {
   return length(px - ax - fraction * dx, pz - az - fraction * dz);
 }
 
+const RAGE_PURSUIT = [0, .50, .80];
+const RAGE_DAMAGE = [0, .30, .60];
+const RAGE_WARNING_CUT = [0, .30, .50];
+
 export class ForgeGame {
   constructor(seed = 1, options = {}) {
     this.seed = seed >>> 0 || 1;
     this.options = { ...OPTIONS, ...options };
     this.difficulty = DIFFICULTIES[options.difficulty] ?? DIFFICULTIES.normal;
     this.hell = options.difficulty === "hell";
+    this.rageScale = this.hell ? 2 : 1;
     this.reset();
   }
 
@@ -750,7 +755,7 @@ export class ForgeGame {
       bossAttack === "charge" ? 6.5 : bossAttack === "summon" ? 8.6 : bossAttack === "sweep" ? 4.35 : 4.05;
     if (range > trigger) {
       const flank = enemy.kind === "hound" && range > 5 ? enemy.flank * .24 : 0;
-      move(enemy, towards + flank, SPECS[enemy.kind].speed * (1 + .22 * enemy.rage) * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
+      move(enemy, towards + flank, SPECS[enemy.kind].speed * (1 + RAGE_PURSUIT[enemy.rage] * this.rageScale) * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
       bound(enemy, enemy.radius);
       enemy.moving = true;
       return;
@@ -760,7 +765,7 @@ export class ForgeGame {
 
   beginAttack(enemy) {
     const type = enemy.kind === "hound" ? "leap" : enemy.kind === "guard" ? "sweep" : (enemy.throne ? THRONE_ATTACKS[enemy.attackCount % THRONE_ATTACKS.length] : FORGE_ATTACKS[enemy.attackCount % FORGE_ATTACKS.length]);
-    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (1 - .12 * enemy.rage) * this.difficulty.warning;
+    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (1 - RAGE_WARNING_CUT[enemy.rage] * this.rageScale) * this.difficulty.warning;
     const angle = direction(enemy, this.p);
     enemy.angle = angle;
     enemy.vx = 0;
@@ -779,6 +784,10 @@ export class ForgeGame {
       windup, didHit: false,
     };
     enemy.attackCount += 1;
+    if (windup === 0) {
+      this.executeAttack(enemy);
+      return;
+    }
     this.phase(enemy, "windup", windup);
     this.event("telegraph", { id: enemy.id, kind: enemy.kind, ...enemy.plan, attackType: enemy.plan.type, plan: enemy.plan });
   }
@@ -815,7 +824,7 @@ export class ForgeGame {
   attackDamage(enemy) {
     const base = enemy.kind === "hound" ? this.options.houndDamage : SPECS[enemy.kind].damage;
     const pressure = this.wave >= 4 ? (enemy.throne ? 1.5 : 1.65) : 1;
-    return Math.round(base * pressure * (1 + .12 * enemy.rage));
+    return Math.round(base * pressure * (1 + RAGE_DAMAGE[enemy.rage] * this.rageScale));
   }
 
   executeAttack(enemy) {
