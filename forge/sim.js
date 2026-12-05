@@ -72,6 +72,7 @@ export class ForgeGame {
 
   reset() {
     this.state = "title";
+    this.portal = null;
     this.training = null;
     this.shieldReclosed = false;
     this.rng = this.seed;
@@ -216,6 +217,7 @@ export class ForgeGame {
   }
 
   enterWave(wave) {
+    this.portal = null;
     this.wave = wave;
     this.waveClearT = null;
     this.shots = [];
@@ -360,7 +362,14 @@ export class ForgeGame {
     if (this.training) {
       this.state = "victory";
       this.event("victory", positionOf(this.p));
-    } else this.enterWave(this.wave + 1);
+    } else {
+      // Keep the exit ahead and outside the activation radius even near the north wall.
+      const x = Math.hypot(this.p.x, this.p.z + 6) < 3 ? (this.p.x > 0 ? -4 : 4) : 0;
+      this.portal = {x, z:-6};
+      this.p.vx = this.p.vz = this.p.dashT = 0;
+      this.enemies = [];
+      this.shots = [];
+    }
     return true;
   }
 
@@ -380,6 +389,11 @@ export class ForgeGame {
 
   tick(dt, input) {
     this.elapsed += dt;
+    if (this.portal) {
+      this.updatePlayer(dt, {dx:input.dx, dz:input.dz, dash:input.dash});
+      if (distance(this.p, this.portal) <= 1.15) this.enterWave(this.wave + 1);
+      return;
+    }
     this.updatePlayer(dt, input);
     for (const enemy of this.enemies) this.updateEnemy(enemy, dt);
     this.separate();

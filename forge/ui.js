@@ -18,7 +18,7 @@ const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
 
 const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
-  upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 다음 웨이브가 시작됩니다. 정비가 필요하면 먼저 고철을 사용하세요."],
+  upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 전방에 포탈이 열립니다. 포탈에 들어가 다음 웨이브로 이동하세요. 정비가 필요하면 먼저 고철을 사용하세요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
   victory: ["투기장 돌파", "둘이서 돌아가는 길", "기계왕이 쓰러지자 수리실의 빗장이 풀렸다. 아버지는 리벳의 대포부터 들여다봤다. “이 손잡이, 아직도 흔들리네.” 리벳이 웃으며 아버지 손에 공구함을 쥐여 줬다. “그럼 집에 가서 같이 고쳐.”"],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
@@ -392,7 +392,7 @@ export function createUI(actions) {
     const stage = game.campaign?.[wave-1];
     const groupLabel = stage?.boss ? " · 보스" : ` · 교전 ${group}/${stage?.groups ?? 5}`;
     nodeText(fields["wave-label"], `구역 ${stage?.area ?? 1}/2 · 웨이브 ${wave}/${total}${groupLabel}`);
-    nodeText(fields["battle-zone"], stage?.name ?? "소각로 입구");
+    nodeText(fields["battle-zone"], game.portal ? "전방의 청록색 포탈로 이동하세요" : stage?.name ?? "소각로 입구");
     const dashCooldown = player.dashCooldown ?? player.dashCd ?? 0;
     const switchCooldown = player.switchCooldown ?? player.swapT ?? player.swapCd ?? player.switchCd ?? 0;
     nodeText(fields["dash-label"], dashCooldown > 0 ? `${dashCooldown.toFixed(1)}초` : "회피");

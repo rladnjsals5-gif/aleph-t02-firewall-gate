@@ -435,6 +435,10 @@ export function createLight(canvas) {
     for(const e of game.enemies)if(e.phase==='windup'||e.phase==='attack'){
       drawForecast(e,clamp(1-e.t/(e.phaseTime||1),0,1),e.phase==='attack');
     }
+    if(game.portal){
+      const at=project(game.portal.x,game.portal.z,1.75),s=view.s;
+      oval(ctx,at.x,at.y,1.25*s,1.75*ELEVATION*s,'#36bfc869','#abfff1',Math.max(2,.12*s));
+    }
     // Nearer bodies cover muzzle flashes and projectiles fired away from the camera.
     const layers=[...game.enemies,game.p].map(actor=>({z:actor.z,actor}));
     for(const shot of (game.shots||[])){

@@ -7,6 +7,19 @@ const clear=()=>{
   tick(60);
 };
 
+function walkThroughPortal(){
+  const wave=game.wave;
+  assert(game.portal);
+  tick(180);
+  assert.equal(game.wave,wave);
+  assert.equal(game.enemies.length,0);
+  for(let i=0;i<600 && game.portal;i++){
+    game.step(1/60,{dx:game.portal.x-game.p.x,dz:game.portal.z-game.p.z});
+  }
+  assert.equal(game.wave,wave+1);
+  assert.equal(game.portal,null);
+}
+
 game.gainXp(80);
 const elapsed=game.elapsed;
 tick();
@@ -31,6 +44,7 @@ assert.equal(game.gold,36);
 assert.equal(game.buy("tune"),false);
 assert(game.choose(0));
 assert.equal(game.state,"playing");
+walkThroughPortal();
 assert.equal(game.wave,2);
 assert.equal(game.upgrades.length,1);
 assert.equal(game.choose(0),false);
@@ -43,6 +57,7 @@ assert(game.gold>gold);
 const hp=game.p.hp;
 const balance=game.gold;
 assert(game.choose(0));
+walkThroughPortal();
 assert.equal(game.wave,4);
 assert.equal(game.upgrades.length,2);
 assert.equal(game.gold,balance);
@@ -50,6 +65,7 @@ assert(game.p.hp>=hp);
 for(let i=0;i<4;i++)clear();
 assert.equal(game.state,"upgrade");
 assert(game.choose(0));
+walkThroughPortal();
 assert.equal(game.wave,5);
 const king=game.enemies[0];
 assert(king.throne);

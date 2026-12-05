@@ -553,6 +553,12 @@ export function createScene(canvas, THREE) {
   lightPool(0,-6.93,12,5.7,0xff8743,.26);
   lightPool(-10.8,-1.8,3.3,9.8,0x639dba,.17);
   lightPool(10.8,2.1,3.1,9.8,0x74b2c2,.17);
+  const exitGate = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1,.075,8,64),basic({color:0x90fff0}));
+  const veil = new THREE.Mesh(new THREE.CircleGeometry(.97,64),basic({color:0x37d5da,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));
+  exitGate.add(rim,veil);
+  exitGate.scale.set(1.25,1.75,1);
+  scene.add(exitGate);
   const gateHalo=new THREE.Mesh(plane,basic({map:soft,color:0xff783c,transparent:true,opacity:.36,blending:THREE.AdditiveBlending,depthWrite:false}));
   gateHalo.position.set(0,2.4,-11.01);gateHalo.scale.set(5.8,5.8,1);scene.add(gateHalo);
   // Overlapping soot-soft steam puffs live behind the rail, never in front of actors.
@@ -811,6 +817,11 @@ export function createScene(canvas, THREE) {
       cam.position.y+=Math.cos(clock*74)*shake*.32;
     }
     cam.updateMatrixWorld(true);
+    exitGate.visible=Boolean(game.portal);
+    if(game.portal){
+      exitGate.position.set(game.portal.x,1.75,game.portal.z);
+      veil.material.opacity=reduced?.38:.38+.12*Math.sin(clock*3);
+    }
     const throne=game.wave>=4;
     scene.background.setHex(throne?0x21192d:0x182a38);
     scene.fog.color.setHex(throne?0x452d53:0x273948);
