@@ -165,7 +165,7 @@ export function createHero(THREE) {
   profile(torso, silk, [[0,.229],[.154,.229],[.154,.255],[.166,.293],[.166,.348],
     [.151,.393],[.119,.429],[0,.464]], .88);
   for (const side of [-1,1]) {
-    const bodice = ball(torso,silk,side*.071,.323,.093,.093,.089,.076);
+    const bodice = ball(torso,silk,side*.071,.323,.097,.102,.091,.092);
     bodice.rotation.z=side*.16;
     line(torso,slate,[[side*.144,.370,.111],[side*.093,.399,.152],
       [side*.036,.381,.158],[side*.009,.341,.157]],.005);
@@ -240,8 +240,8 @@ export function createHero(THREE) {
   ball(torso,bronze,.003,.100,.103,.005,.005,.004);
   ball(torso, navy, -.138,.392,.148,.033,.039,.01);
   ball(torso, teal, -.138,.392,.158,.021,.026,.01);
-  ball(waist, navy, 0,0,0,.167,.13,.13);
-  ball(waist, leather, 0,.05,0,.185,.044,.142);
+  ball(waist, navy, 0,0,-.015,.177,.130,.146);
+  ball(waist, leather, 0,.05,-.009,.190,.044,.151);
   box(waist, bronze, 0,.052,.145,.078,.057,.024);
   box(waist, black, 0,.052,.160,.052,.028,.010);
   for (const side of [-1,1]) {
@@ -296,22 +296,24 @@ export function createHero(THREE) {
     ball(head, blush, side*.147,-.006,.011,.011,.025,.012);
     const eye = node(head, side*.055,.031,.116);
     eye.rotation.y = side*.44;
-    eye.rotation.z = side === 1 ? .14 : -.15;
+    eye.rotation.z = side*.035;
     eye.scale.set(1,.83,1);
     eyes.push(eye);
     const inner = -side*.029;
-    const outer = side*.038;
-    decal(eye, liner,[[inner,-.005],[inner*.5,.010],[outer*.56,.017],[outer,.016],
-      [outer*1.27,.024],[outer*.83,.003],[outer*.50,-.006],[inner*.3,-.009]],.006);
-    decal(eye, ivory,[[inner*.88,-.004],[inner*.47,.003],[outer*.43,.009],[outer*.87,.008],
-      [outer*.51,-.003],[inner*.3,-.006]],.0067);
-    ball(eye, iris, .001,.002,.0075,.009,.008,.0020);
-    ball(eye, black, .003,.002,.0085,.004,.006,.0015);
-    ball(eye, ivory, .005,.006,.010,.0026,.0023,.001);
-    ball(eye, ivory, -.003,.000,.010,.0011,.0011,.001);
+    const outer = side*.033;
+    decal(eye, liner,[[inner,-.004],[inner*.69,.010],[inner*.24,.017],[outer*.29,.018],
+      [outer*.71,.012],[outer,.005],[outer*1.10,.008],[outer*.76,-.008],
+      [outer*.21,-.013],[inner*.41,-.012]],.006);
+    decal(eye, ivory,[[inner*.89,-.004],[inner*.60,.006],[inner*.23,.013],[outer*.28,.013],
+      [outer*.64,.009],[outer*.87,.003],[outer*.66,-.005],[outer*.18,-.009],
+      [inner*.36,-.009]],.0067);
+    ball(eye, iris, .001,.001,.0076,.0105,.0108,.0020);
+    ball(eye, black, .002,.001,.0093,.0055,.0077,.0015);
+    ball(eye, ivory, .005,.006,.0107,.0026,.0023,.001);
+    ball(eye, ivory, -.003,-.003,.0107,.0011,.0011,.001);
     const brow = node(head, side*.060,.063+(side>0?.006:0),.113);
     brow.rotation.y = side*.38;
-    brow.rotation.z = side*.23-.03;
+    brow.rotation.z = side*.12-.015;
     decal(brow,hair[0],[[inner,-.009],[inner*.75,.007],[outer*.57,.011],
       [outer,.003],[outer*.56,.002],[inner*.1,-.001]],.005);
     for (const [x,y,z,r] of [[.072,-.011,.108,.0023],[.082,-.015,.105,.0028],
@@ -417,7 +419,7 @@ export function createHero(THREE) {
     const knee = node(hip, 0,-.365,0);
     const shoe = node(knee, 0,-.335,0);
     const trouser = side>0 ? mulberry : navy;
-    ball(hip, trouser, 0,-.149,0,.090,.226,.087);
+    ball(hip, trouser, 0,-.149,-.006,.096,.226,.092);
     for(let i=0;i<3;i++){
       const y=-.125-i*.052;
       line(hip,side>0 ? slate : seam,[[side*.024,y,.086],[side*.053,y-.019,.079],

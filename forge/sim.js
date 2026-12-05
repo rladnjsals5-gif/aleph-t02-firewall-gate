@@ -14,7 +14,7 @@ const FORGE_ATTACKS = ["slam", "charge", "summon"];
 export const DIFFICULTIES = {
   normal: {label:"보통", warning:1.13, patch:10, repair:40, damage:1},
   hard: {label:"어려움", warning:.90, patch:5, repair:25, damage:1.18},
-  hell: {label:"지옥", warning:.76, patch:2, repair:17, damage:1.40},
+  hell: {label:"지옥", warning:.66, patch:2, repair:17, damage:1.40, health:.67, pursuit:1.30, recovery:.69},
 };
 const OPTIONS = Object.freeze({ houndDamage: 10 });
 const SPECS = {
@@ -199,6 +199,11 @@ export class ForgeGame {
       enemy.throne = true;
       enemy.name = CAMPAIGN[4].boss;
       enemy.hp = enemy.maxHp = 1550;
+    }
+    if (this.hell && !this.training) {
+      enemy.hp = enemy.maxHp = Math.round(enemy.maxHp * this.difficulty.health);
+      enemy.t *= this.difficulty.recovery;
+      enemy.phaseTime = enemy.t;
     }
     this.enemies.push(enemy);
     this.event("spawn", { id: enemy.id, kind, x, z });
@@ -711,7 +716,7 @@ export class ForgeGame {
       bossAttack === "charge" ? 6.5 : bossAttack === "summon" ? 8.6 : bossAttack === "sweep" ? 4.35 : 4.05;
     if (range > trigger) {
       const flank = enemy.kind === "hound" && range > 5 ? enemy.flank * .24 : 0;
-      move(enemy, towards + flank, SPECS[enemy.kind].speed * dt * (enemy.shockT > 0 ? .53 : 1));
+      move(enemy, towards + flank, SPECS[enemy.kind].speed * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
       bound(enemy, enemy.radius);
       enemy.moving = true;
       return;
@@ -764,6 +769,7 @@ export class ForgeGame {
         enemy.exposure = null;
       } else duration = enemy.enraged ? 1.1 : 1.45;
     }
+    if (!enemy.exposure) duration *= this.difficulty.recovery ?? 1;
     this.phase(enemy,"recover",duration);
     if (enemy.exposure) {
       this.event("exposure", {

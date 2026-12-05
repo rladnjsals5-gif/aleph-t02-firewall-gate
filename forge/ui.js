@@ -226,13 +226,13 @@ export function createUI(actions) {
       const detail = document.createElement("small");
       detail.textContent = item?.description ?? item?.desc ?? item?.text ?? "";
       visible(detail, Boolean(detail.textContent));
-      button.append(shortcut, label);
+      button.append(shortcut, label, detail);
       if (item?.rank) {
         const growth = growthEffects[item.id];
         const effect = document.createElement("span");
         effect.className = "choice-effect";
         effect.textContent = growth
-          ? `${growth(item.rank - 1)} → ${growth(item.rank)}`
+          ? `선택 후 · ${growth(item.rank)}`
           : `${item.rank - 1} → ${item.rank}단계`;
         const rank = document.createElement("span");
         rank.className = "choice-rank";
@@ -240,7 +240,6 @@ export function createUI(actions) {
         label.append(rank);
         button.append(effect);
       }
-      button.append(detail);
       return button;
     });
     choices.replaceChildren(...buttons);
