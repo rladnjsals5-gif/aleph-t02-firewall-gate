@@ -198,7 +198,7 @@ export class ForgeGame {
       id: ++this.nextId, kind, x, z, angle: 0, radius: spec.radius, hp: spec.hp, maxHp: spec.hp,
       phase: "idle", t: options.delay ?? .55, phaseTime: options.delay ?? .55,
       hitT: 0, recoil: 0, deathT: 0, moving: false, plan: null, attackCount: 0,
-      flank: this.random() > .5 ? 1 : -1, vx: 0, vz: 0, enraged: false,
+      flank: this.random() > .5 ? 1 : -1, vx: 0, vz: 0, enraged: false, rage:0, rageAt:-Infinity,
       summoned: Boolean(options.summoned), exposure: null,
     };
     if (options.throne) {
@@ -704,9 +704,12 @@ export class ForgeGame {
     enemy.vz *= Math.max(0, 1 - 7 * dt);
     enemy.moving = false;
     bound(enemy, enemy.radius);
-    if (enemy.kind === "boss" && !enemy.enraged && enemy.hp <= enemy.maxHp * .5 && enemy.phase !== "attack") {
+    if (enemy.kind === "boss" && enemy.rage < 2 &&
+        enemy.hp * 3 <= enemy.maxHp * (2 - enemy.rage)) {
+      enemy.rage++;
       enemy.enraged = true;
-      this.event("enrage", { id: enemy.id, x: enemy.x, z: enemy.z });
+      enemy.rageAt = this.elapsed;
+      this.event("enrage", {id:enemy.id, x:enemy.x, z:enemy.z, stage:enemy.rage});
     }
     const p = this.p;
     const range = distance(enemy, p);
@@ -747,7 +750,7 @@ export class ForgeGame {
       bossAttack === "charge" ? 6.5 : bossAttack === "summon" ? 8.6 : bossAttack === "sweep" ? 4.35 : 4.05;
     if (range > trigger) {
       const flank = enemy.kind === "hound" && range > 5 ? enemy.flank * .24 : 0;
-      move(enemy, towards + flank, SPECS[enemy.kind].speed * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
+      move(enemy, towards + flank, SPECS[enemy.kind].speed * (1 + .22 * enemy.rage) * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
       bound(enemy, enemy.radius);
       enemy.moving = true;
       return;
@@ -757,7 +760,7 @@ export class ForgeGame {
 
   beginAttack(enemy) {
     const type = enemy.kind === "hound" ? "leap" : enemy.kind === "guard" ? "sweep" : (enemy.throne ? THRONE_ATTACKS[enemy.attackCount % THRONE_ATTACKS.length] : FORGE_ATTACKS[enemy.attackCount % FORGE_ATTACKS.length]);
-    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (enemy.enraged ? .83 : 1) * this.difficulty.warning;
+    const windup = { leap: .60, sweep: .92, slam: 1.18, charge: .88, summon: 1.30 }[type] * (1 - .12 * enemy.rage) * this.difficulty.warning;
     const angle = direction(enemy, this.p);
     enemy.angle = angle;
     enemy.vx = 0;
@@ -812,7 +815,7 @@ export class ForgeGame {
   attackDamage(enemy) {
     const base = enemy.kind === "hound" ? this.options.houndDamage : SPECS[enemy.kind].damage;
     const pressure = this.wave >= 4 ? (enemy.throne ? 1.5 : 1.65) : 1;
-    return Math.round(base * pressure * (enemy.enraged ? 1.15 : 1));
+    return Math.round(base * pressure * (1 + .12 * enemy.rage));
   }
 
   executeAttack(enemy) {

@@ -1,3 +1,7 @@
+const rageLines = {
+  beast: ["화로를 더 열어라! 아직 배가 고프다!", "재가 될 때까지 쫓아가 주마!"],
+  king: ["압력 제한 해제. 내 앞에서 얼마나 버티나 보자.", "왕좌가 녹아도 좋다. 전 출력을 저 침입자에게!"],
+};
 const tutorialLines = {
   move: ["아버지", "리벳, 들리니? 왕좌 아래 작업대 뒤에 숨어 있다. 순찰이 돌아오기 전에 잘 들어.", "WASD 또는 방향키로 이동하세요."],
   shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "미니건은 한 적에게 연사를 집중해요. J를 누르고 있으면 가까운 적을 5초간 자동조준해 쏩니다. 이후 5초 동안은 표적을 직접 좌클릭하세요."],
@@ -404,7 +408,7 @@ export function createUI(actions) {
       nodeText(fields["boss-name"], boss.name ?? "용광로 짐승");
       const guidance = bossExposures[boss.exposure] || (boss.phase === "windup" && bossTells[boss.plan?.type]) || (game.hell && boss.throne && (game.enemies.some(enemy=>enemy.summoned && enemy.hp>0) ? "방패 연결 중 · 지원병을 먼저 처치" : "측면 봉쇄 · 공격을 피한 직후 공략"));
       const phase = bossPhases[boss.phase] ?? "";
-      nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? ["과열", phase] : [phase]).filter(Boolean).join(" · "));
+      nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? [`분노 ${boss.rage}단계`, phase] : [phase]).filter(Boolean).join(" · "));
       const bossHint = byId("boss-hint");
       visible(bossHint, Boolean(guidance));
       if (guidance) nodeText(bossHint, guidance);
@@ -416,12 +420,15 @@ export function createUI(actions) {
       nodeText(fields["wave-label"],"출격 준비");
     }
     visible(fields["story-panel"], Boolean(lesson) && storyOpen);
-    visible(fields["battle-message"], Boolean(lesson) && !storyOpen && name === "playing");
+    const taunt = boss?.rage && game.elapsed - boss.rageAt < 3.5
+      ? rageLines[boss.throne ? "king" : "beast"][boss.rage-1] : "";
+    const cue = lesson?.[2] || (game.portal ? "포탈로 이동하세요" : taunt);
+    visible(fields["battle-message"], Boolean(cue) && !storyOpen && name === "playing");
+    if (cue) nodeText(fields["lesson-action"], cue);
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));
     if (lesson) {
       nodeText(fields["story-speaker"], lesson[0]);
       nodeText(fields["lesson-story"], lesson[1]);
-      nodeText(fields["lesson-action"], lesson[2]);
     }
 
     if (name === "shop") {
