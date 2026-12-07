@@ -7,12 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import * as THREE from '../vendor/three.module.min.js';
 import { createHero } from '../hero.js';
+import { heroSpriteAnchor, heroSwapRows } from '../hero-sprites.js';
 import { createMonster } from '../monsters.js';
 
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const specs = {
-  hero: {cell:112, span:2.85, anchor:.68, rows:16},
+  hero: {cell:112, span:2.85, anchor:.68, rows:1+Math.max(...Object.values(heroSwapRows).flat())},
   hound: {cell:96, span:3, anchor:.55, rows:8},
   guard: {cell:112, span:3.35, anchor:.68, rows:8},
   boss: {cell:144, span:5.6, anchor:.69, rows:12},
@@ -132,9 +133,11 @@ function pose(kind,row) {
   const rig=hero ? createHero(THREE) : createMonster(THREE,kind);
   let state, frames;
   if (hero) {
-    const weapon=row>=8?'cannon':'mini', action=row%8;
-    state={weapon,hp:120,moving:action>0 && action<5,swapT:action===7?.22:0,swapMax:.52,
-      nextWeapon:action===7?(weapon==='cannon'?'mini':'cannon'):weapon,
+    const swapFrom=Object.keys(heroSwapRows).find(key=>heroSwapRows[key].slice(1,-1).includes(row));
+    const weapon=swapFrom || (row>=8?'cannon':'mini'), action=swapFrom?7:row%8;
+    const swap=heroSwapRows[weapon], progress=swapFrom?swap.indexOf(row)/(swap.length-1):1;
+    state={weapon,hp:120,moving:action>0 && action<5,swapT:.52*(1-progress),swapMax:.52,
+      nextWeapon:swapFrom?(weapon==='cannon'?'mini':'cannon'):weapon,
       spin:action===5?1:0,recoil:action===5?.65:0,dashT:action===6?.16:0};
     frames=12+(action>=1&&action<=4?(action-1)*3:0);
   } else {
@@ -160,12 +163,13 @@ async function bake(kind) {
   const muzzles=[];
   for(let row=0;row<rows;row++) {
     const rig=pose(kind,row);
+    const frameSpec=kind==='hero' ? {...spec,anchor:heroSpriteAnchor(row)} : spec;
     if(kind==='hero'){
       muzzles.push(rig.muzzle.getWorldPosition(position).toArray().map(value=>Number(value.toFixed(4))));
     }
     for(let col=0;col<directions;col++) {
       rig.group.rotation.y=col*Math.PI/4;
-      const samples=rasterize(rig.group,dimension,spec);
+      const samples=rasterize(rig.group,dimension,frameSpec);
       const sprite=await sharp(samples,{raw:{width:dimension,height:dimension,channels:4}})
         .resize(cell,cell,{kernel:'lanczos3'}).raw().toBuffer();
       for(let y=0;y<cell;y++){

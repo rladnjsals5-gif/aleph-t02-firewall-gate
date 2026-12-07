@@ -1,6 +1,7 @@
 import {growthName} from "./growth.js";
 import {aimAt, makeReticle} from "./aim.js";
-import {ForgeGame} from "./sim.js";
+import {constrainToArena, waypointInArena} from "./arena-layout.js";
+import {ForgeGame, PLAYER_RADIUS} from "./sim.js";
 import {createUI} from "./ui.js";
 import {Soundstage} from "./audio.js";
 import {openSave, exportRuns, VERSION} from "./save.js";
@@ -205,7 +206,10 @@ arena.addEventListener("pointerdown",e=>{
   if(game.state!=="playing" || viewport())return;
   arena.focus({preventScroll:true});
   aim(e);
-  if(e.button===2){target=activeView.pick(e.clientX,e.clientY);return;}
+  if(e.button===2){
+    target=constrainToArena(game.layout,activeView.pick(e.clientX,e.clientY),PLAYER_RADIUS);
+    return;
+  }
   if(e.button!==0 || firePointer!==null)return;
   e.preventDefault();firePointer=e.pointerId;arena.setPointerCapture(e.pointerId);
 });
@@ -217,8 +221,12 @@ function input(){
   let dx=Number(held.has("KeyD")||held.has("ArrowRight"))-Number(held.has("KeyA")||held.has("ArrowLeft"))+stickX;
   let dz=Number(held.has("KeyS")||held.has("ArrowDown"))-Number(held.has("KeyW")||held.has("ArrowUp"))+stickZ;
   if(target && dx===0 && dz===0){
-    const x=Math.max(-11.57,Math.min(11.57,target.x))-game.p.x,z=Math.max(-7.57,Math.min(7.57,target.z))-game.p.z;
-    const d=Math.hypot(x,z); if(d<.15)target=null;else{dx=x/d;dz=z/d;}
+    if(Math.hypot(target.x-game.p.x,target.z-game.p.z)<.15)target=null;
+    else{
+      const next=waypointInArena(game.layout,game.p,target,PLAYER_RADIUS);
+      const x=next.x-game.p.x,z=next.z-game.p.z,d=Math.hypot(x,z);
+      if(d>.001){dx=x/d;dz=z/d;}
+    }
   }
   if(mousePoint && activeView){
     pointer=aimAt(activeView,mousePoint.x,mousePoint.y,game.enemies);

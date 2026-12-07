@@ -445,7 +445,9 @@ export function createUI(actions) {
     visible(fields["story-panel"], Boolean(lesson) && storyOpen);
     const taunt = boss?.rage && game.elapsed - boss.rageAt < 3.5
       ? rageLines[boss.throne ? "king" : "beast"][boss.rage-1] : "";
-    const cue = lesson?.[2] || (game.portal ? "포탈로 이동하세요" : taunt);
+    const cue = lesson?.[2] || (game.portal
+      ? (game.portal.armed === false ? "승강기에서 한 걸음 물러났다가 다시 들어오세요" : "승강기 포탈로 이동하세요")
+      : taunt);
     visible(fields["battle-message"], Boolean(cue) && !storyOpen && name === "playing");
     if (cue) nodeText(fields["lesson-action"], cue);
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));

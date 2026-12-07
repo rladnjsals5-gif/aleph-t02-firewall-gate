@@ -1,8 +1,9 @@
 import {createHero} from "./hero.js";
 import {createMonster} from "./monsters.js";
+import {heroSpriteAnchor,heroSwapRow} from "./hero-sprites.js";
 
 const actors=[
-  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 오른쪽 허리 패드에 미니건을 기대고 연사합니다. 대포로 바꿀 때는 왼손을 옮겨 앞으로 내민 총몸을 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
+  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 미니건을 오른쪽 허리에 기대고 연사합니다. 대포는 오른쪽 어깨에 올리고 왼손으로 앞 손잡이를 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
   {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
   {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
   {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144},
@@ -10,7 +11,8 @@ const actors=[
 ];
 const ids=id=>document.getElementById(id);
 const viewport=ids("viewport"),pref=matchMedia("(prefers-reduced-motion: reduce)");
-const heroView=new URLSearchParams(location.search).get("view")==="rivet";
+const query=new URLSearchParams(location.search);
+const heroView=query.get("view")==="rivet";
 if(heroView){
   document.querySelector("h1").textContent="리벳 살펴보기";
   document.title="리벳 살펴보기 · 잔불의 성채";
@@ -20,7 +22,8 @@ if(heroView){
 const tabs=[...document.querySelectorAll("[data-i]")];
 const attackNames={slam:"내려찍기",charge:"돌진",summon:"소환",leap:"도약",sweep:"휘두르기"};
 const bossAttacks=["slam","charge","summon"];
-let current=0,angle=.48,pitch=.16,time=0,lastTime=0,actionType="",actionAge=0,weapon="mini",nextWeapon="cannon",attackIndex=0;
+let weapon=heroView && query.get("weapon")==="cannon" ? "cannon" : "mini";
+let current=0,angle=.28,pitch=.25,time=0,lastTime=0,actionType="",actionAge=0,nextWeapon=weapon,attackIndex=0;
 let renderer,drawSprite,drag=null,stale=true,portrait=false,zoom=false,lastStatus="";
 let fullAngle=angle,fullPitch=pitch;
 const setStatus=s=>{if(s!==lastStatus){ids("status").textContent=s;lastStatus=s;}};
@@ -32,7 +35,7 @@ function selectActor(i) {
   ["label1","value1","label2","value2"].forEach((id,j)=>{ids(id).textContent=a.notes[j]});
   ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
   tabs.forEach((t,j)=>t.setAttribute("aria-pressed",Number(t.dataset.i)===current?"true":"false"));
-  angle=current===0?.28:current===1?-.98:.64;pitch=current===0?.25:.22;
+  angle=current===0?(weapon==="cannon"?.38:.28):current===1?-.98:.64;pitch=current===0?.25:.22;
   portrait=false;zoom=false;updateZoom();
   actionType="";actionAge=0;attackIndex=0;stale=true;
   setStatus(current===0?"현재 무기 · "+(weapon==="mini"?"미니건":"대포"):"대기 자세");
@@ -45,6 +48,12 @@ function updateZoom() {
   ids("portrait").textContent=portrait?"전체 보기":"얼굴 확대";
   ids("portrait").setAttribute("aria-pressed",String(portrait));
   stale=true;
+}
+function shoulderWeight(e) {
+  if (!e.swapT) return e.weapon === "cannon" ? 1 : 0;
+  const t = 1-e.swapT/e.swapMax;
+  const lift = t*t*(3-2*t);
+  return e.nextWeapon === "cannon" ? lift : 1-lift;
 }
 function startAction(secondary=false) {
   if(current===0) {
@@ -162,7 +171,8 @@ function stage3D(T) {
     if(portrait){
       target.set(0,1.75,.07);dist=fit*.205;
     }else if(zoom&&current===0){
-      target.copy(gripCenters[weapon]);target.y-=.07;target.z+=.07;
+      const raised=shoulderWeight(e);
+      target.lerpVectors(gripCenters.mini,gripCenters.cannon,raised);target.y+=-.07+raised*.12;target.z+=.07;
       dist=Math.max(1.75,1.86/camera.aspect);
     }else{
       target.set(0,a.height*(zoom?.58:current===0?.5:.43),current===0?.10:.04);
@@ -182,12 +192,12 @@ function flatView(){
     const w=viewport.clientWidth,h=viewport.clientHeight;const px=Math.min(1.5,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px);}
     g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,w,h);
-    const hipView=zoom&&current===0;
-    const span=Math.min(w*.87,h*1.1)*(hipView?2.15:zoom?1.55:1);
-    const floorY=hipView?h*.45+span*.22:h*(zoom?1.01:.78);
+    const gripView=zoom&&current===0;
+    const span=Math.min(w*.87,h*1.1)*(gripView?2.15:zoom?1.55:1);
+    const floorY=gripView?h*.45+span*(.22+.20*shoulderWeight(e)):h*(zoom?1.01:.78);
     g.beginPath();g.ellipse(w/2,floorY,span*.37,span*.10,0,0,Math.PI*2);g.fillStyle="#27393c";g.fill();g.strokeStyle="#789088";g.stroke();
     let row=0;
-    if(current===0) row=(weapon==="cannon"?8:0)+(e.swapT>0?7:e.recoil>.12?5:0);
+    if(current===0) row=e.swapT>0 ? heroSwapRow(weapon,e.swapT,e.swapMax) : (weapon==="cannon"?8:0)+(e.recoil>.12?5:0);
     else if(e.phase==="chase")row=1+Math.floor(time*8)%4;
     else if(e.phase==="windup")row=current===3?({slam:5,charge:6,summon:7}[actionType]??5):5;
     else if(e.phase==="attack")row=current===3?({slam:8,charge:9,summon:10}[actionType]??8):6;
@@ -198,7 +208,8 @@ function flatView(){
       g.strokeStyle="#59f6df";g.lineWidth=6;g.stroke();g.restore();
     }
     const img=sprites[a.kind];const col=((Math.round(-angle*4/Math.PI)%8)+8)%8;
-    if(img?.complete&&img.naturalWidth>0)g.drawImage(img,col*a.cell,row*a.cell,a.cell,a.cell,(w-span)/2,floorY-span*(current===1?.55:.68),span,span);
+    const anchor=current===0?heroSpriteAnchor(row):current===1?.55:.68;
+    if(img?.complete&&img.naturalWidth>0)g.drawImage(img,col*a.cell,row*a.cell,a.cell,a.cell,(w-span)/2,floorY-span*anchor,span,span);
   };
 }
 function rotate(value){angle+=value;stale=true;}

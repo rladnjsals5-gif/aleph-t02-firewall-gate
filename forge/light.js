@@ -1,8 +1,10 @@
 // Painted orthographic arena for devices without WebGL. Sprite sheets are baked
 // from the same rigs as the real-time scene; all combat still uses ForgeGame.
 import { backplateFrame, descentStage } from "./descent.js";
+import { arenaLayout } from "./arena-layout.js";
 import { portalFace } from "./portal.js";
 import { lightMuzzles } from "./assets/light-muzzles.js";
+import { heroSpriteAnchor, heroSwapRow } from "./hero-sprites.js";
 import { recordMuzzle, tracerSegment } from "./tracers.js";
 
 const TAU = Math.PI * 2;
@@ -39,148 +41,11 @@ function glow(c, x, y, r, inner, outer) {
   light.addColorStop(0,inner); light.addColorStop(1,outer);
   c.fillStyle = light; c.fillRect(x-r,y-r,2*r,2*r);
 }
-function scenery(c, v) {
-  const {w,h,s,cx,cy} = v;
-  const floor = (x,z,y=0) => [cx+x*s,cy+(z*DEPTH-y*ELEVATION)*s];
-  function plate(points, fill, edge, width) {
-    poly(c,points.map(([x,z,y])=>floor(x,z,y)),fill,edge,width);
-  }
-  function segment(x,z,y,u,vv,yy,color,width) {
-    stroke(c,floor(x,z,y),floor(u,vv,yy),color,width);
-  }
-  const bg=c.createLinearGradient(0,0,0,h);
-  bg.addColorStop(0,'#132c39'); bg.addColorStop(.52,'#162327'); bg.addColorStop(1,'#070e18');
-  c.fillStyle=bg;c.fillRect(0,0,w,h);
-  glow(c,cx,cy-5.7*s,5.4*s,'#7b453257','#572c1700');
-  for(let i=-5;i<=5;i++){
-    const x=i*3.45, level=i%2?3.55:2.7;
-    plate([[x-.54,-9.8],[x+.54,-9.8],[x+.35,-9.8,level],[x-.28,-9.8,level]],'#142028','#2e4147',1);
-    segment(x-.28,-9.8,level,x+.3,-9.8,.12,'#263842',Math.max(2,s*.08));
-    for(const offset of [-.73,-.60]) segment(x+offset,-9.65,0,x+offset,-9.65,level+.5,'#34474a',s*.065);
-  }
-  for(const z of [-8.72,-8.52]){
-    segment(-14,z,.38,14,z,.38,'#101820',s*.19);
-    segment(-14,z,.44,14,z,.44,'#576065',s*.044);
-  }
-  // Independent cooling gutters run beneath each suspended edge of the floor.
-  plate([[-12.12,-8.2],[12.12,-8.2],[12.12,8.38],[-12.12,8.38]],'#151e25','#05080f',3);
-  plate([[-12.35,8.15],[12.35,8.15],[12.35,8.70],[-12.35,8.70]],'#141b22','#4e5353',1);
-  for (const x of [-12.50,12.50]) {
-    plate([[x-.18,-8.3],[x+.18,-8.3],[x+.18,8.5],[x-.18,8.5]],'#18383a','#294c52',1);
-    segment(x,-8.35,.018,x,8.35,.018,'#5baba04d',s*.045);
-    for(let z=-8;z<8;z+=1.15) segment(x-.20,z,0,x+.20,z,0,'#755e52',s*.06);
-  }
-  const bed=c.createLinearGradient(0,cy-5*s,0,cy+5*s);
-  bed.addColorStop(0,'#313b46');bed.addColorStop(.43,'#34434e');bed.addColorStop(1,'#374450');
-  plate([[-12,-8],[12,-8],[12,8],[-12,8]],bed);
-  let seed=97531;
-  const random=()=>(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
-  for(let j=0;j<8;j++)for(let i=0;i<10;i++){
-    const x=-12+i*2.4,z=-8+j*2, gap=.025;
-    const brightness=~~(random()*15);
-    plate([[x+gap,z+gap],[x+2.4-gap,z+gap],[x+2.4-gap,z+2-gap],[x+gap,z+2-gap]],
-      'rgba(106,150,162,'+(.023+brightness*.003)+')','#25333b',s*.027);
-    segment(x+.08,z+1.96,0,x+2.3,z+1.96,0,'#b2bfba20',s*.015);
-    for(const end of [.12,2.28]){
-      const [px,py]=floor(x+end,z+.14);
-      oval(c,px,py,Math.max(.7,s*.026),Math.max(.52,s*.016),'#1b2831');
-    }
-    if(random()>.48){
-      const xx=x+random()*1.6, zz=z+.3+random()*1.3;
-      segment(xx,zz,0,xx+.28,zz-.13,0,'#acbdc41d',Math.max(.55,s*.014));
-    }
-  }
-  for(const z of [-7.76,7.75]){
-    segment(-11.8,z,0,11.8,z,0,'#81634e',s*.14);
-    segment(-11.8,z,0,11.8,z,0,'#d6a165',s*.028);
-    for(let x=-11.5;x<12;x+=1.25){
-      segment(x,z-.10,0,x+.26,z+.11,0,'#242e36',s*.087);
-    }
-  }
-  function ring(radius,color,width) {const [a,b]=floor(0,0);oval(c,a,b,s*radius,s*radius*DEPTH,null,color,width);}
-  for(const [r,color,thick] of [[5.1,'#182a34',.17],[5.14,'#62747b',.026],[4.98,'#62727b',.033],[3.58,'#6279796b',.04],[.73,'#68818683',.04]]){
-    ring(r,color,s*thick);
-  }
-  for(let k=0;k<48;k++){
-    const a=k*TAU/48, x=Math.sin(a),z=Math.cos(a);
-    const inner=k%4===0?4.59:4.84;
-    segment(x*inner,z*inner,0,x*4.96,z*4.96,0,k%4===0?'#bc9c77aa':'#82919569',s*(k%4===0?.062:.027));
-  }
-  const mark=[[-.8,-.25],[0,-1.3],[.85,-.3],[.4,.05],[.10,-.35],[-.4,.35],[-.41,.67],[-.81,.84]];
-  plate(mark,'#81918d71');
-  for(const x of [-9.5,9.5]) for(const z of [-5.1,4.8]){
-    plate([[x-.62,z-.59],[x+.62,z-.59],[x+.62,z+.59],[x-.62,z+.59]],'#26323c','#53626b',1);
-    for(let k=-2;k<=2;k++) segment(x-.48,z+k*.18,0,x+.48,z+k*.18,0,'#101e28',s*.07);
-  }
-  for(const x of [-10.2,-5.6,5.6,10.2]) {
-    const r= .61, z=-8.53;
-    // Glowing slit behind a ribbed metal furnace mouth.
-    plate([[x-r,z],[x+r,z],[x+r,z,1.10],[x+r*.52,z,1.65],[x-r*.52,z,1.65],[x-r,z,1.10]],'#242a30','#6d5b4a',s*.065);
-    plate([[x-r*.64,z,.18],[x+r*.64,z,.18],[x+r*.56,z,.85],[x,z,1.3],[x-r*.56,z,.85]],'#d98542','#6b392c',s*.072);
-    for(let k=-1;k<=1;k++) segment(x+k*.22,z,.15,x+k*.22,z,1.14-Math.abs(k)*.13,'#302d32',s*.055);
-    const [fx,fy]=floor(x,z,.75);
-    glow(c,fx,fy,s*.9,'#ffa04d3c','#de492400');
-  }
-  // Paired overhead rails throw narrow slots of light on the back plates.
-  c.save();
-  c.beginPath();
-  const [fl, ft]=floor(-12,-8),[fr,fb]=floor(12,8);
-  c.rect(fl,ft,fr-fl,fb-ft);
-  c.clip();
-  for(const x of [-10.2,-5.6,5.6,10.2]){
-    const [fx,fy]=floor(x,-7.8);
-    c.save();c.translate(fx,fy);c.scale(1.1,.66);
-    glow(c,0,0,s*3.45,'#e38b3e22','#ac582900');
-    c.restore();
-    for(let k=-1;k<=1;k++)segment(x+k*.19,-7.72,0,x+k*.21+.08,-6.87,0,'#fcaa6330',s*.021);
-  }
-  for(const x of [-11.65,11.65]){
-    const [gx,gy]=floor(x,1.5);
-    c.save();c.translate(gx,gy);c.scale(.58,1.25);
-    glow(c,0,0,s*4.2,'#7ac6c826','#25697400');c.restore();
-  }
-  for(let i=0;i<240;i++){
-    const x=random()*24-12,z=random()*16-8,length=.025+random()*.19;
-    segment(x,z,0,x+length,z-.03-random()*.07,0,
-      i%3===0?'#c1ccbe26':'#05131e32',Math.max(.6,s*.011));
-  }
-  c.restore();
-  // Embedded service plates and engraved hazard diagonals mark the four corners.
-  for(const signX of [-1,1])for(const signZ of [-1,1]){
-    const x=signX*11.42,z=signZ*7.26;
-    plate([[x-.35,z-.35],[x+.35,z-.35],[x+.35,z+.35],[x-.35,z+.35]],'#242b33','#796956',s*.034);
-    for(const d of [-.21,0,.21])segment(x+d-.06,z-.22,0,x+d+.06,z+.22,0,'#ad8056',s*.055);
-  }
-  for(const sign of [-1,1]){
-    const start=sign*11.69;
-    segment(start,-6.55,0,start,6.55,0,'#81929455',s*.043);
-    for(const z of [-6,0,6]){
-      const [x,y]=floor(start,z);
-      oval(c,x,y,s*.092,s*.092*DEPTH,'#142831','#8ba6a79c',s*.021);
-    }
-  }
-  for(const sign of [-1,1]){
-    const p=floor(sign*7.3,-8.9,1.13);
-    const radius=s*.62;
-    oval(c,p[0],p[1],radius,radius,'#10242b','#536265',s*.065);
-    oval(c,p[0],p[1],radius*.68,radius*.68,'#1e353c','#687174',s*.035);
-    for(let j=0;j<8;j++){
-      const a=j*TAU/8;
-      stroke(c,[p[0]+Math.sin(a)*radius*.24,p[1]+Math.cos(a)*radius*.24],
-        [p[0]+Math.sin(a+.24)*radius*.7,p[1]+Math.cos(a+.24)*radius*.7],'#59676a',s*.043);
-    }
-    oval(c,p[0],p[1],radius*.21,radius*.21,'#34454a','#9b8b72',s*.027);
-  }
-  const edge=c.createRadialGradient(w*.49,h*.49,s*3,w*.49,h*.49,Math.max(w,h)*.69);
-  edge.addColorStop(0,'#060d1a00');edge.addColorStop(1,'#03080d85');
-  c.fillStyle=edge;c.fillRect(0,0,w,h);
-}
-
 function phaseRow(e,time) {
   const walkFrame = Math.floor((time + (e.id || 0)*.13) * 8) % 4;
   if (!e.kind) {
     const base = e.weapon === 'cannon' ? 8 : 0;
-    if (e.swapT > 0) return base + 7;
+    if (e.swapT > 0) return heroSwapRow(e.weapon,e.swapT,e.swapMax);
     if (e.dashT > 0) return base + 6;
     if (e.recoil > .13) return base + 5;
     return base + (e.moving ? 1+walkFrame : 0);
@@ -217,7 +82,6 @@ export function createLight(canvas) {
   let backgroundDirty=true, currentStage;
   const backplates=new Map();
   function backplate(stage){
-    if(stage.key==="furnace")return null;
     if(!backplates.has(stage.key)){
       const image=new Image();
       image.onload=()=>{if(currentStage===stage)backgroundDirty=true;};
@@ -228,19 +92,24 @@ export function createLight(canvas) {
   }
   function paintBackground(stage){
     const plate=backplate(stage);
-    if(!plate){scenery(bg,view);return;}
     bg.fillStyle="#"+stage.sky.toString(16).padStart(6,"0");
     bg.fillRect(0,0,view.w,view.h);
     if(plate.naturalWidth){
       const w=backplateFrame.width*view.s, h=backplateFrame.height*view.s;
       bg.drawImage(plate,view.cx-w*.5,view.cy-h*backplateFrame.horizon,w,h);
     }else{
-      // A matching field underfoot while the first room image decodes.
-      const x=view.cx-12*view.s,y=view.cy-8*DEPTH*view.s;
-      bg.fillStyle="#34434a";
-      bg.fillRect(x,y,24*view.s,16*DEPTH*view.s);
-      bg.strokeStyle="#91a5a3";
-      bg.strokeRect(x,y,24*view.s,16*DEPTH*view.s);
+      // Show the actual playable silhouette even during image decode or on a failed request.
+      const layout=arenaLayout(stage.wave);
+      bg.beginPath();
+      for(const loop of [layout.outline,...layout.holes]){
+        loop.forEach(([x,z],i)=>{
+          const p=project(x,z);
+          if(i)bg.lineTo(p.x,p.y);else bg.moveTo(p.x,p.y);
+        });
+        bg.closePath();
+      }
+      bg.fillStyle="#454c49";bg.fill("evenodd");
+      bg.lineWidth=Math.max(1,.085*view.s);bg.strokeStyle="#9b9075";bg.stroke();
     }
   }
   backplate(descentStage(1));
@@ -318,7 +187,8 @@ export function createLight(canvas) {
     ctx.save();ctx.globalAlpha=dd;
     if(e.phase==='dead'){ctx.translate(0,yy*(1-dd));ctx.scale(1,dd);}
     if(image?.complete && image.naturalWidth>0){
-      ctx.drawImage(image, col*cell, row*cell,cell,cell, xx-size/2,yy-size*sheet.anchor,size,size);
+      const anchor=hero?heroSpriteAnchor(row):sheet.anchor;
+      ctx.drawImage(image, col*cell, row*cell,cell,cell, xx-size/2,yy-size*anchor,size,size);
     }else{
       // Short local silhouette while a sprite sheet decodes on a slow device.
       const h=(hero?1.87:kind==='boss'?3.55:kind==='guard'?2.2:1.1)*s*.8,w=(hero?.4:rad*1.48)*s;

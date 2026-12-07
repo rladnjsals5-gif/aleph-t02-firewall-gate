@@ -445,10 +445,19 @@ export function createHero(THREE) {
   // The right hand stays on the outside grip. The left crosses to the forward, inboard grip.
   const rearHook = v(-.071,.145,-.105);
   const miniFrontHook = v(.142,.151,.120);
-  const cannonFrontHook = v(.152,.195,.059);
+  const cannonRearGrip = v(-.048,-.163,.103);
+  const cannonFrontGrip = v(.139,-.177,.310);
   const muzzle = node(gun, 0,0,.640);
   const mini = stageMinigun();
   const cannon = stageCannon();
+  const saddleInCarrier = cannon.root.position.clone().add(cannon.saddle.position);
+  const miniTip = v(0,0,.637), cannonTip = v(0,0,.842);
+  const miniAxis = miniTip.clone().sub(rearHook).normalize();
+  const cannonAxis = cannonTip.clone().sub(cannonRearGrip).normalize();
+  const handoffAxis = miniAxis.clone().add(cannonAxis).normalize();
+  const neutral = new THREE.Quaternion();
+  const miniHandoff = new THREE.Quaternion().setFromUnitVectors(miniAxis,handoffAxis);
+  const cannonHandoff = new THREE.Quaternion().setFromUnitVectors(cannonAxis,handoffAxis);
   function grip(parent, hook, name) {
     const top = hook.clone().add(v(0,.058,0));
     const bottom = hook.clone().add(v(0,-.058,0));
@@ -500,22 +509,34 @@ export function createHero(THREE) {
   function stageCannon() {
     const root = node(gun);
     root.name = "Cannon";
+    // Common palm pivot lets the weapon change while the trigger hand keeps its hold.
+    root.position.subVectors(rearHook,cannonRearGrip);
     box(root, navy, 0,.023,-.088,.184,.168,.192);
+    band(root, steel, 0,0,-.170,.086,.182,8);
+    band(root, iron, 0,0,-.266,.099,.068,8);
+    band(root, bronze, 0,0,-.300,.104,.025,8);
+    band(root, navy, 0,0,-.319,.077,.020,8);
+    box(root, steel, .071,-.072,-.070,.154,.042,.157);
+    const saddle = box(root, darkLeather, .116,-.103,-.072,.113,.042,.171);
+    saddle.name = "CannonShoulderSaddle";
     band(root, copper, 0,0,.035,.115,.118,8);
     band(root, iron, 0,0,.165,.157,.171,8);
-    band(root, copper, 0,0,.300,.150,.143,8);
-    band(root, iron, 0,0,.427,.155,.190,8);
-    band(root, bronze, 0,0,.548,.170,.074,8);
-    band(root, steel, 0,0,.589,.149,.038,8);
-    band(root, black, 0,0,.610,.130,.012,10);
-    band(root, energy, 0,0,.621,.100,.014,12);
+    band(root, steel, 0,0,.334,.143,.180,8);
+    band(root, bronze, 0,0,.361,.146,.020,8);
+    const tube=node(root,0,0,.188);
+    band(tube, copper, 0,0,.300,.150,.143,8);
+    band(tube, iron, 0,0,.427,.155,.190,8);
+    band(tube, bronze, 0,0,.548,.170,.074,8);
+    band(tube, steel, 0,0,.589,.149,.038,8);
+    band(tube, black, 0,0,.610,.130,.012,10);
+    band(tube, energy, 0,0,.621,.100,.014,12);
     for(let tooth=0;tooth<8;tooth++){
-      const vane=node(root,0,0,.632);
+      const vane=node(tube,0,0,.632);
       vane.rotation.z=tooth*Math.PI/4;
       box(vane,teal,0,.059,0,.018,.065,.014).rotation.z=.28;
     }
-    band(root, energy,0,0,.643,.031,.012);
-    band(root, black, 0,0,.628,.080,.004,10);
+    band(tube, energy,0,0,.643,.031,.012).name = "CannonMuzzleLens";
+    band(tube, black, 0,0,.628,.080,.004,10);
     for (let i=0; i<4; i++) {
       const a = Math.PI*.5*i;
       const fin = node(root);
@@ -524,10 +545,12 @@ export function createHero(THREE) {
       box(fin, teal, 0,.175,.226,.032,.019,.145);
       box(fin, bronze, 0,.150,.382,.087,.035,.042);
     }
-    line(root,bronze,[[.104,.079,-.03],[.17,.079,.038],[.184,.023,.133],[.174,-.026,.207]],.019);
-    grip(root, rearHook, "RearGrip");
-    grip(root, cannonFrontHook, "FrontGrip");
-    return { root };
+    line(root,bronze,[[-.104,.079,-.03],[-.17,.079,.038],[-.184,.023,.133],[-.174,-.026,.207]],.019);
+    const underside = node(root);
+    underside.rotation.z = Math.PI;
+    grip(underside, v(-cannonRearGrip.x,-cannonRearGrip.y,cannonRearGrip.z), "RearGrip");
+    grip(underside, v(-cannonFrontGrip.x,-cannonFrontGrip.y,cannonFrontGrip.z), "FrontGrip");
+    return { root, saddle };
   }
 
   const arms = [-1, 1].map((side) => {
@@ -536,7 +559,8 @@ export function createHero(THREE) {
     const pad = node(torso, shoulder.x,shoulder.y,shoulder.z);
     pad.name = limb+"Shoulder";
     pad.rotation.z = -side*.24;
-    ball(pad, side > 0 ? copper : cloth, 0,0,0,side > 0 ? .111 : .090,.090,.102);
+    const shoulderCap = ball(pad, side > 0 ? copper : cloth, 0,0,0,side > 0 ? .111 : .090,.090,.102);
+    if (side < 0) shoulderCap.name = "RightShoulderPad";
     if (side > 0) {
       for (let plate=0;plate<3;plate++){
         const lobe=ball(pad,copper,.027+plate*.018,.028-plate*.034,.006,
@@ -587,6 +611,9 @@ export function createHero(THREE) {
   const upperLength = .318, foreLength = .291;
   const wrist = v(), axis = v(), pole = v(), elbow = v(), cuffStart = v();
   const gunToTorso = new THREE.Matrix4();
+  const shoulderCrest = v(-.245,.517,.018);
+  const cannonAt = v(), rotatedSaddle = v();
+  const rotatedGrip = v(), miniFront = v(), cannonFront = v();
   const duration = .44;
   function ease(t) {
     return t*t*(3 - 2*t);
@@ -615,6 +642,7 @@ export function createHero(THREE) {
     } else if (switchProgress > .45) pose.shown = pose.weapon;
     const destination = isSimPose && p.swapT > 0 ? p.nextWeapon : request;
     const miniCarry = destination === "mini" ? ease(switchProgress) : 1-ease(switchProgress);
+    const shoulderCarry = 1-miniCarry;
     const switching = Math.sin(switchProgress*Math.PI);
     const offhand = ease(clamp(Math.sin(switchProgress*Math.PI)*1.23-.16,0,1));
     const recoilTarget = Number.isFinite(p.recoil) ?
@@ -625,27 +653,30 @@ export function createHero(THREE) {
     const gait = Math.sin(pose.gait)*pose.moving;
     const inhale = Math.sin(t*3.5)*.009;
     const dash = clamp((p.dashTime || p.dashing || p.dashT || 0)*5,0,1);
-    rig.position.y = Math.abs(gait)*.029 + inhale;
+    const planted = shoulderCarry*(1-pose.moving)*(1-dash);
+    rig.position.y = Math.abs(gait)*.029 + inhale*(1-planted) - .064*planted;
     rig.rotation.x = pose.moving*.045 + dash*.27;
     rig.rotation.z = dying ? 1.15 : gait*.031;
-    torso.rotation.x = .018 + miniCarry*.035 + pose.moving*.12 - kick*.17;
-    torso.rotation.y = -.29*miniCarry + gait*.105 - switching*.18;
-    torso.rotation.z = .080*miniCarry - gait*.046 - switching*.08;
+    torso.position.y = .94+inhale*.42*planted;
+    torso.rotation.x = .018 + miniCarry*.035 + shoulderCarry*.075 + pose.moving*.12 - kick*.17;
+    torso.rotation.y = -.29*miniCarry - .22*shoulderCarry + gait*.105 - switching*.18;
+    torso.rotation.z = .080*miniCarry - .065*shoulderCarry - gait*.046 - switching*.08;
     waist.rotation.y = -gait*.104;
-    head.rotation.y = .25*miniCarry - gait*.060 + switching*.115;
-    head.rotation.z = -.06*miniCarry + gait*.034 - Math.sin(t*1.3)*.023;
+    head.rotation.y = .25*miniCarry + .19*shoulderCarry - gait*.060 + switching*.115;
+    head.rotation.z = -.06*miniCarry - .105*shoulderCarry + gait*.034 - Math.sin(t*1.3)*.023;
     const blink = Math.pow(Math.max(0,Math.cos(t*1.35+1.9)), 160);
     for (const eye of eyes) eye.scale.y = .83*Math.max(.08,1-blink*.92);
     for (const leg of legs) {
       const step = gait * leg.side;
-      leg.hip.rotation.z = leg.side*(.080+.046*miniCarry+switching*(leg.side < 0 ? -.14 : .042));
+      leg.hip.rotation.z = leg.side*(.080+.046*miniCarry+.175*shoulderCarry+switching*(leg.side < 0 ? -.14 : .042));
       leg.hip.rotation.y = leg.side*.070*miniCarry;
       // Set the right foot back to take the load; the other leg leads.
       leg.hip.rotation.x = leg.side < 0
-        ? .20-.38*Math.min(0,step)-.18*Math.max(0,step)+dash*.13+switching*.23
-        : -.055*miniCarry-step*.55-pose.moving*.055-dash*.25;
-      leg.knee.rotation.x = Math.max(0, step)*.88 + .042;
-      leg.shoe.rotation.x = -leg.hip.rotation.x*.8-leg.knee.rotation.x*.86;
+        ? .20+.075*shoulderCarry-.025*planted-.38*Math.min(0,step)-.18*Math.max(0,step)+dash*.13+switching*.23
+        : -.055*miniCarry-.12*shoulderCarry-.28*planted-step*.55-pose.moving*.055-dash*.25;
+      leg.knee.rotation.x = Math.max(0,step)*.88+.042+shoulderCarry*(.11+kick*.045*(1-planted))+(leg.side<0?-.062:.368)*planted;
+      leg.shoe.rotation.x = -leg.hip.rotation.x*(.8+.2*planted)-leg.knee.rotation.x*(.86+.14*planted);
+      leg.shoe.rotation.z = -leg.hip.rotation.z*planted;
     }
     updateHair(t,pose.moving,dash,kick,switching);
     for (const [i, segment] of scarf.entries()) {
@@ -655,35 +686,45 @@ export function createHero(THREE) {
     }
     mini.root.visible = pose.shown !== "cannon";
     cannon.root.visible = !mini.root.visible;
+    // Both barrels pass through the same direction around the trigger hand at the hand-off.
+    const handoff = ease(Math.min(switchProgress/.45,(1-switchProgress)/.55));
+    mini.root.quaternion.slerpQuaternions(neutral,miniHandoff,handoff);
+    cannon.root.quaternion.slerpQuaternions(neutral,cannonHandoff,handoff);
+    mini.root.position.copy(rearHook).sub(rotatedGrip.copy(rearHook).applyQuaternion(mini.root.quaternion));
+    cannon.root.position.copy(rearHook).sub(rotatedGrip.copy(cannonRearGrip).applyQuaternion(cannon.root.quaternion));
+    miniFront.copy(miniFrontHook).applyQuaternion(mini.root.quaternion).add(mini.root.position);
+    cannonFront.copy(cannonFrontGrip).applyQuaternion(cannon.root.quaternion).add(cannon.root.position);
     const heavy = cannon.root.visible ? 1 : 0;
     const firing = recoilTarget > .04 || p.spin > .08 || p.fireT > .035;
     pose.ready = firing ? 1 : mix(pose.ready,0,Math.min(1,tick*5));
-    // Rest the close, inboard face of the minigun against the right hip pad.
-    // The larger cannon extends out in front. Move between rests during the hand-off.
-    gun.position.set(mix(-.106,-.306,miniCarry) - switching*.028 + gait*.007,
-      mix(.727,.742,miniCarry) - switching*.021 - kick*.032 + inhale*.28 + Math.abs(gait)*.006,
-      mix(.328,.150,miniCarry) - kick*.048 + switching*.025);
-    gun.rotation.set((.20+.025*heavy)*(1-pose.ready)-rig.rotation.x+dash*.20+switching*.16-kick*.025,
-      .038*(1-pose.ready)-switching*.075,
-      .035+gait*.022+switching*.10);
-    muzzle.position.z = mini.root.visible ? .637 : .654;
+    torso.updateMatrix();
+    gun.rotation.set(mix(-.070,.20,miniCarry)*(1-pose.ready)-rig.rotation.x+dash*mix(.075,.20,miniCarry)+switching*.16-kick*.025,
+      mix(-.014,.038,miniCarry)*(1-pose.ready)-switching*.075,
+      mix(-.035,.035,miniCarry)+gait*mix(.009,.022,miniCarry)+switching*.10);
+    // Locate the saddle from the animated shoulder, then pivot the recoil around it.
+    cannonAt.copy(shoulderCrest).applyMatrix4(torso.matrix)
+      .sub(rotatedSaddle.copy(saddleInCarrier).applyQuaternion(gun.quaternion));
+    gun.position.set(mix(cannonAt.x,-.306+gait*.007,miniCarry)-switching*.065,
+      mix(cannonAt.y-kick*.008,.742-kick*.032+inhale*.28+Math.abs(gait)*.006,miniCarry)-switching*.018,
+      mix(cannonAt.z-kick*.024,.150-kick*.048,miniCarry)+switching*.050);
+    const activeGun = heavy ? cannon.root : mini.root;
+    muzzle.quaternion.copy(activeGun.quaternion);
+    muzzle.position.copy(heavy ? cannonTip : miniTip).applyQuaternion(activeGun.quaternion).add(activeGun.position);
     pose.barrelSpin = (pose.barrelSpin + tick*(recoilTarget*28+pose.recoil*14+(p.spin||0)*20)) % (2*Math.PI);
     mini.rotor.rotation.z = pose.barrelSpin;
     gun.updateMatrix();
-    torso.updateMatrix();
     gunToTorso.copy(torso.matrix).invert().multiply(gun.matrix);
     for (const arm of arms) {
       const { side, shoulder, pad, upper, lower, cuff, elbowCap, hand, fingers, thumb, wristSocket } = arm;
       const support = side > 0;
-      shoulder.z = .012+(support ? .028*miniCarry : switching*.022);
+      shoulder.z = .012+(support ? .028*miniCarry+.050*shoulderCarry : switching*.022);
       pad.position.copy(shoulder);
-      const hook = support ? (heavy ? cannonFrontHook : miniFrontHook) : rearHook;
-      hand.position.copy(hook);
       if (support) {
+        hand.position.lerpVectors(cannonFront,miniFront,miniCarry);
         hand.position.x += offhand*.099;
         hand.position.y += offhand*.091;
         hand.position.z -= offhand*.040;
-      }
+      } else hand.position.copy(rearHook);
       hand.rotation.z = support ? .14+.20*offhand : -.09-.05*switching;
       fingers.forEach((finger, i) => {
         finger.rotation.y = side*(support ? offhand : switching*.09)*(.75-i*.12);

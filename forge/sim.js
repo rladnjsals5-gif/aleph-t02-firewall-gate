@@ -1,5 +1,6 @@
 import {growth, MAX_LEVEL, xpFor} from "./growth.js";
 import {FIELD_PATCH, purchaseShop, weaponTuningMultiplier} from "./shop.js";
+import {arenaLayout, constrainToArena, firstArenaExit, moveInArena, waypointInArena} from "./arena-layout.js";
 
 export const FORGE_ARENA = Object.freeze({ halfX: 12, halfZ: 8 });
 export const CAMPAIGN = [
@@ -46,9 +47,17 @@ const wrap = (n) => Math.atan2(Math.sin(n), Math.cos(n));
 const length = Math.hypot;
 const distance = (a, b) => length(a.x - b.x, a.z - b.z);
 const direction = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
-function bound(entity, margin) {
-  entity.x = clamp(entity.x, -FORGE_ARENA.halfX + margin, FORGE_ARENA.halfX - margin);
-  entity.z = clamp(entity.z, -FORGE_ARENA.halfZ + margin, FORGE_ARENA.halfZ - margin);
+export const PLAYER_RADIUS = .43;
+const PORTAL_RADIUS = 1.15;
+const projectileRadius = weapon => weapon === "cannon" ? .16 : .10;
+function slide(layout, entity, dx, dz, radius) {
+  if (!dx && !dz) return;
+  const point = moveInArena(layout, entity, { x:entity.x + dx, z:entity.z + dz }, radius);
+  entity.x = point.x;
+  entity.z = point.z;
+}
+function moveEnemy(layout, enemy, angle, amount) {
+  slide(layout, enemy, Math.sin(angle) * amount, Math.cos(angle) * amount, enemy.radius);
 }
 function move(entity, angle, amount) {
   entity.x += Math.sin(angle) * amount;
@@ -78,6 +87,7 @@ export class ForgeGame {
   reset() {
     this.state = "title";
     this.portal = null;
+    this.layout = arenaLayout(1);
     this.training = null;
     this.shieldReclosed = false;
     this.rng = this.seed;
@@ -116,7 +126,7 @@ export class ForgeGame {
     this.shotsFired = 0;
     this.shotHits = 0;
     this.p = {
-      x: 0, z: 5, angle: Math.PI, hp: 120, maxHp: 120, weapon: "mini",
+      x: this.layout.entry.x, z: this.layout.entry.z, angle: Math.PI, hp: 120, maxHp: 120, weapon: "mini",
       xp: 0, maxXp: xpFor(1), level: 1,
       nextWeapon: "mini", dashCd: 0, dashT: 0, dashAngle: Math.PI, swapT: 0, swapMax: .52,
       fireT: 0, hitT: 0, invulnerable: 0, vx: 0, vz: 0, spin: 0, recoil: 0, moving: false,
@@ -199,8 +209,9 @@ export class ForgeGame {
 
   spawn(kind, x, z, options = {}) {
     const spec = SPECS[kind];
+    const point = constrainToArena(this.layout, {x,z}, spec.radius);
     const enemy = {
-      id: ++this.nextId, kind, x, z, angle: 0, radius: spec.radius, hp: spec.hp, maxHp: spec.hp,
+      id: ++this.nextId, kind, x:point.x, z:point.z, angle: 0, radius: spec.radius, hp: spec.hp, maxHp: spec.hp,
       phase: "idle", t: options.delay ?? .55, phaseTime: options.delay ?? .55,
       hitT: 0, recoil: 0, deathT: 0, moving: false, plan: null, attackCount: 0,
       flank: this.random() > .5 ? 1 : -1, vx: 0, vz: 0, enraged: false, rage:0, rageAt:-Infinity,
@@ -217,13 +228,17 @@ export class ForgeGame {
       enemy.phaseTime = enemy.t;
     }
     this.enemies.push(enemy);
-    this.event("spawn", { id: enemy.id, kind, x, z });
+    this.event("spawn", { id: enemy.id, kind, ...point });
     return enemy;
   }
 
   enterWave(wave) {
     this.portal = null;
     this.wave = wave;
+    this.layout = arenaLayout(wave);
+    this.p.x = this.layout.entry.x;
+    this.p.z = this.layout.entry.z;
+    this.p.angle = this.layout.entry.angle ?? Math.PI;
     this.waveStartedAt = this.elapsed;
     this.waveClearT = null;
     this.shots = [];
@@ -236,9 +251,6 @@ export class ForgeGame {
     else this.spawnGroup();
     if (wave > 1) {
       this.p.hp = Math.min(this.p.maxHp, this.p.hp + (this.difficulty?.patch ?? FIELD_PATCH));
-      this.p.x = 0;
-      this.p.z = 5;
-      this.p.angle = Math.PI;
       this.p.invulnerable = .35;
     }
     this.event("wave", { wave });
@@ -369,9 +381,8 @@ export class ForgeGame {
       this.state = "victory";
       this.event("victory", positionOf(this.p));
     } else {
-      // Keep the exit ahead and outside the activation radius even near the north wall.
-      const x = Math.hypot(this.p.x, this.p.z + 6) < 3 ? (this.p.x > 0 ? -4 : 4) : 0;
-      this.portal = {x, z:-6};
+      const exit = this.layout.exit;
+      this.portal = {x:exit.x, z:exit.z, armed:distance(this.p,exit) > PORTAL_RADIUS};
       this.p.vx = this.p.vz = this.p.dashT = 0;
       this.enemies = [];
       this.shots = [];
@@ -397,7 +408,10 @@ export class ForgeGame {
     this.elapsed += dt;
     if (this.portal) {
       this.updatePlayer(dt, {dx:input.dx, dz:input.dz, dash:input.dash});
-      if (distance(this.p, this.portal) <= 1.15) this.enterWave(this.wave + 1);
+      const range = distance(this.p, this.portal);
+      if (this.portal.armed === false) {
+        if (range > PORTAL_RADIUS + .25) this.portal.armed = true;
+      } else if (range <= PORTAL_RADIUS) this.enterWave(this.wave + 1);
       return;
     }
     this.updatePlayer(dt, input);
@@ -444,7 +458,8 @@ export class ForgeGame {
   updatePlayer(dt, input) {
     if (input.auto && !input.fire) {
       const target = this.enemies.reduce((nearest, enemy) => enemy.hp > 0 &&
-        (!nearest || distance(enemy,this.p) < distance(nearest,this.p)) ? enemy : nearest, null);
+        (!nearest || distance(enemy,this.p) < distance(nearest,this.p)) &&
+        !firstArenaExit(this.layout,this.p,enemy) ? enemy : nearest, null);
       if (target && this.elapsed >= this.autoReadyAt) {
         this.autoEndsAt = this.elapsed + 5;
         this.autoReadyAt = this.elapsed + 10;
@@ -460,7 +475,7 @@ export class ForgeGame {
       this.skillCd = 9 * (1 - .2 * this.rank("cool"));
       this.event("blast", {weapon:"cannon", x:p.x, z:p.z, radius:3.1});
       for (const enemy of this.enemies) {
-        if (enemy.hp > 0 && distance(enemy,p) <= 3.1) {
+        if (enemy.hp > 0 && distance(enemy,p) <= 3.1 && !firstArenaExit(this.layout,p,enemy)) {
           const damage = this.damageEnemy(enemy,30*(1+.15*this.rank("bullet")),"cannon",p.x,p.z,false,true);
           if (damage > 0 && this.training === "pulse") this.trainingPulseHit = true;
           if (damage > 0 && enemy.kind !== "boss") enemy.shockT = 1.4;
@@ -510,11 +525,14 @@ export class ForgeGame {
     const speed = p.swapT > 0 ? 3.1 : input.fire && p.weapon === "cannon" ? 3.6 : 4.7;
     p.vx = p.dashT > 0 ? Math.sin(p.dashAngle) * 13 : dx * speed * (1 + .1 * this.rank("step"));
     p.vz = p.dashT > 0 ? Math.cos(p.dashAngle) * 13 : dz * speed * (1 + .1 * this.rank("step"));
+    const from = positionOf(p);
+    slide(this.layout, p, p.vx * dt, p.vz * dt, PLAYER_RADIUS);
+    if (dt > 0) {
+      p.vx = (p.x - from.x) / dt;
+      p.vz = (p.z - from.z) / dt;
+    }
     p.moving = length(p.vx, p.vz) > .05;
-    p.x += p.vx * dt;
-    p.z += p.vz * dt;
     p.dashT = Math.max(0, p.dashT - dt);
-    bound(p, .43);
     if (!input.fire || p.weapon !== "mini" || p.swapT > 0) p.spin = Math.max(0, p.spin - dt * 1.7);
     else p.spin = Math.min(1, p.spin + dt * 1.25);
     if (input.fire && p.fireT === 0 && p.swapT === 0 && p.dashT === 0) {
@@ -536,35 +554,40 @@ export class ForgeGame {
       pierce: cannon ? 0 : this.rank("pierce"), hitIds: new Set(), critical,
     };
     move(shot, p.angle, .67);
+    const wall = firstArenaExit(this.layout, p, shot, projectileRadius(shot.weapon));
+    if (wall) { shot.x = wall.x; shot.z = wall.z; }
     shot.prevX = shot.x;
     shot.prevZ = shot.z;
-    this.shots.push(shot);
     p.recoil = cannon ? 1 : .4;
     ++this.shotsFired;
     this.event("shot", { id: shot.id, weapon: shot.weapon, x: shot.x, z: shot.z, angle: shot.angle });
+    if (wall) {
+      if (cannon) this.explode(shot);
+    } else this.shots.push(shot);
   }
 
   updateShots(dt) {
     for (const shot of this.shots) {
+      const from = positionOf(shot);
       shot.prevX = shot.x;
       shot.prevZ = shot.z;
       shot.life -= dt;
       move(shot, shot.angle, shot.speed * dt);
+      const radius = projectileRadius(shot.weapon);
+      const wall = firstArenaExit(this.layout, from, shot, radius);
+      if (wall) { shot.x = wall.x; shot.z = wall.z; }
       const targets = [];
       for (const enemy of this.enemies) {
         if (enemy.hp <= 0 || shot.hitIds.has(enemy.id)) continue;
         const landing = pointLineDistance(enemy.x, enemy.z, shot.prevX, shot.prevZ, shot.x, shot.z);
         const fromStart = length(enemy.x - shot.prevX, enemy.z - shot.prevZ);
-        if (landing < enemy.radius + (shot.weapon === "cannon" ? .16 : .10)) {
+        if (landing < enemy.radius + radius && !firstArenaExit(this.layout, from, enemy)) {
           targets.push({enemy, fromStart});
         }
       }
       targets.sort((a,b) => a.fromStart - b.fromStart);
       const target = targets[0]?.enemy;
-      const boundary = Math.abs(shot.x) >= 12 || Math.abs(shot.z) >= 8;
-      if (shot.weapon === "cannon" && (target || boundary || shot.life <= 0)) {
-        shot.x = clamp(shot.x, -12, 12);
-        shot.z = clamp(shot.z, -8, 8);
+      if (shot.weapon === "cannon" && (target || wall || shot.life <= 0)) {
         this.explode(shot, target);
         shot.life = 0;
       } else {
@@ -578,7 +601,7 @@ export class ForgeGame {
             break;
           }
         }
-        if (boundary) shot.life = 0;
+        if (wall) shot.life = 0;
       }
     }
     this.shots = this.shots.filter(shot => shot.life > 0);
@@ -591,6 +614,7 @@ export class ForgeGame {
     for (const enemy of this.enemies) {
       if (enemy.hp <= 0) continue;
       const dist = distance(shot, enemy);
+      if (enemy !== direct && (dist > shot.radius + 1.8 || firstArenaExit(this.layout,shot,enemy))) continue;
       if (enemy !== direct && dist > shot.radius + enemy.radius * .4) {
         if (dist <= shot.radius + 1.8 && (!chained || dist < distance(shot,chained))) chained = enemy;
         continue;
@@ -704,12 +728,10 @@ export class ForgeGame {
     enemy.t = Math.max(0, enemy.t - dt);
     enemy.hitT = Math.max(0, enemy.hitT - dt);
     enemy.recoil = Math.max(0, enemy.recoil - 3.5 * dt);
-    enemy.x += enemy.vx * dt;
-    enemy.z += enemy.vz * dt;
+    slide(this.layout, enemy, enemy.vx * dt, enemy.vz * dt, enemy.radius);
     enemy.vx *= Math.max(0, 1 - 7 * dt);
     enemy.vz *= Math.max(0, 1 - 7 * dt);
     enemy.moving = false;
-    bound(enemy, enemy.radius);
     if (enemy.kind === "boss" && enemy.rage < 2 &&
         enemy.hp * 3 <= enemy.maxHp * (2 - enemy.rage)) {
       enemy.rage++;
@@ -738,8 +760,9 @@ export class ForgeGame {
         enemy.x = plan.startX + (plan.endX - plan.startX) * progress;
         enemy.z = plan.startZ + (plan.endZ - plan.startZ) * progress;
         const clearance = pointLineDistance(p.x,p.z,previous.x,previous.z,enemy.x,enemy.z);
-        if (plan.type === "charge" && clearance <= plan.width + 1.1) plan.nearMiss = true;
-        if (clearance <= plan.width && !plan.didHit) {
+        const inReach = clearance <= plan.width + 1.1 && !firstArenaExit(this.layout,enemy,p);
+        if (plan.type === "charge" && inReach) plan.nearMiss = true;
+        if (inReach && clearance <= plan.width && !plan.didHit) {
           plan.didHit = true;
           plan.hitPlayer = p.invulnerable <= 0;
           this.damagePlayer(enemy, this.attackDamage(enemy));
@@ -748,16 +771,16 @@ export class ForgeGame {
       if (enemy.t === 0) this.recover(enemy);
       return;
     }
-    const towards = direction(enemy, p);
-    enemy.angle += wrap(towards - enemy.angle) * Math.min(1, dt * (enemy.kind === "boss" ? 6 : 10));
     const attacks = enemy.throne ? THRONE_ATTACKS : FORGE_ATTACKS;
     const bossAttack = attacks[enemy.attackCount % attacks.length];
     const trigger = enemy.kind === "hound" ? 3.25 : enemy.kind === "guard" ? (this.wave>=4 ? 3.6 : 2.65) :
       bossAttack === "charge" ? 6.5 : bossAttack === "summon" ? 8.6 : bossAttack === "sweep" ? 4.35 : 4.05;
-    if (range > trigger) {
-      const flank = enemy.kind === "hound" && range > 5 ? enemy.flank * .24 : 0;
-      move(enemy, towards + flank, SPECS[enemy.kind].speed * (1 + RAGE_PURSUIT[enemy.rage] * this.rageScale) * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
-      bound(enemy, enemy.radius);
+    if (range > trigger || firstArenaExit(this.layout,enemy,p)) {
+      const waypoint = waypointInArena(this.layout, enemy, p, enemy.radius);
+      const towards = direction(enemy, waypoint);
+      enemy.angle += wrap(towards - enemy.angle) * Math.min(1, dt * (enemy.kind === "boss" ? 6 : 10));
+      const flank = enemy.kind === "hound" && range > 5 && distance(waypoint,p) < .2 ? enemy.flank * .24 : 0;
+      moveEnemy(this.layout, enemy, towards + flank, SPECS[enemy.kind].speed * (1 + RAGE_PURSUIT[enemy.rage] * this.rageScale) * dt * (this.difficulty.pursuit ?? 1) * (enemy.shockT > 0 ? .53 : 1));
       enemy.moving = true;
       return;
     }
@@ -774,8 +797,9 @@ export class ForgeGame {
     const startX = enemy.x;
     const startZ = enemy.z;
     const travel = type === "charge" ? 5.85 : type === "leap" ? 3.7 : 0;
-    const endX = clamp(startX + Math.sin(angle) * travel, -FORGE_ARENA.halfX + enemy.radius, FORGE_ARENA.halfX - enemy.radius);
-    const endZ = clamp(startZ + Math.cos(angle) * travel, -FORGE_ARENA.halfZ + enemy.radius, FORGE_ARENA.halfZ - enemy.radius);
+    const destination = {x:startX + Math.sin(angle) * travel, z:startZ + Math.cos(angle) * travel};
+    const stop = travel ? firstArenaExit(this.layout,enemy,destination,enemy.radius) : null;
+    const {x:endX, z:endZ} = stop ?? destination;
     const pathAngle = travel && (endX !== startX || endZ !== startZ) ? Math.atan2(endX-startX,endZ-startZ) : angle;
     enemy.plan = {
       type, x: startX, z: startZ, angle: pathAngle, startX, startZ, endX, endZ,
@@ -855,7 +879,9 @@ export class ForgeGame {
     }
     if (plan.type === "leap" || plan.type === "charge") return;
     const delta = Math.abs(wrap(direction(enemy, p) - plan.angle));
-    if (distance(enemy, p) < plan.radius && delta < plan.arc) this.damagePlayer(enemy, this.attackDamage(enemy));
+    if (distance(enemy, p) < plan.radius && delta < plan.arc && !firstArenaExit(this.layout,enemy,p)) {
+      this.damagePlayer(enemy, this.attackDamage(enemy));
+    }
   }
 
   separate() {
@@ -873,10 +899,8 @@ export class ForgeGame {
         const minimum = a.radius + b.radius;
         if (gap >= minimum) continue;
         const angle = gap > .001 ? direction(a, b) : a.id;
-        if (!aPinned) move(a, angle, (gap - minimum) * (bPinned ? .68 : .34));
-        if (!bPinned) move(b, angle, (minimum - gap) * (aPinned ? .68 : .34));
-        bound(a, a.radius);
-        bound(b, b.radius);
+        if (!aPinned) moveEnemy(this.layout, a, angle, (gap - minimum) * (bPinned ? .68 : .34));
+        if (!bPinned) moveEnemy(this.layout, b, angle, (minimum - gap) * (aPinned ? .68 : .34));
       }
     }
   }

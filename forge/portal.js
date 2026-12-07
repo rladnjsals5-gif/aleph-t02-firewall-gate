@@ -29,7 +29,14 @@ export function portalFace(lamp) {
     ctx.fillStyle = walls[side];
     ctx.fill();
   }
-  for (const radius of [92, 65, 44, 28, 17]) {
+  // Copper hoist cables run through each bulkhead to the car below.
+  for (const side of [0,3,4,7]) {
+    ctx.beginPath();
+    ctx.moveTo(...corner(side,96));
+    ctx.lineTo(...corner(side,16));
+    ctx.strokeStyle="#be875b"; ctx.lineWidth=2.2; ctx.stroke();
+  }
+  for (const radius of [88, 65, 44, 28, 17]) {
     ctx.beginPath();
     ctx.moveTo(...corner(0, radius));
     for (let i = 1; i <= 8; i++) ctx.lineTo(...corner(i, radius));
@@ -37,7 +44,7 @@ export function portalFace(lamp) {
     ctx.strokeStyle = "#091b24";
     ctx.lineWidth = radius * .095;
     ctx.stroke();
-    ctx.strokeStyle = radius > 80 ? "#98e7d6" : "#71908c";
+    ctx.strokeStyle = radius > 80 ? "#c1956c" : "#71908c";
     ctx.lineWidth = Math.max(1, radius * .018);
     ctx.stroke();
     for (const side of [0, 3, 4, 7]) {
@@ -52,6 +59,18 @@ export function portalFace(lamp) {
   glow.addColorStop(1, light + "00");
   ctx.fillStyle = glow;
   ctx.fillRect(-24, vanishingY - 24, 48, 48);
+  // The descending cage is visible through the riveted steel opening.
+  ctx.strokeStyle = "#cca680"; ctx.lineWidth = 2.6;
+  ctx.strokeRect(-11,vanishingY-9,22,17);
+  ctx.beginPath();
+  for (const x of [-6,0,6]) {ctx.moveTo(x,vanishingY-8);ctx.lineTo(x,vanishingY+7);}
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,90,0,Math.PI*2);
+  ctx.strokeStyle="#574538"; ctx.lineWidth=9; ctx.stroke();
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6, x=90*Math.cos(a), y=90*Math.sin(a);
+    ctx.beginPath();ctx.arc(x,y,2.3,0,Math.PI*2);ctx.fillStyle="#c2a78c";ctx.fill();
+  }
   faces.set(lamp, canvas);
   return canvas;
 }

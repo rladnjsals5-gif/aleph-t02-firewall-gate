@@ -19,7 +19,7 @@ try{
   const page=await browser.newPage();
   await page.route("**/__backplate__",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><meta charset=utf-8>"}));
   await page.goto("http://127.0.0.1:"+port+"/__backplate__");
-  for(const wave of [1,2,4,5]){
+  for(const wave of [1,2,3,4,5]){
     const {key,image}=await page.evaluate(async wave=>{
       const THREE=await import("/forge/vendor/three.module.min.js");
       const {createRoomLighting,createDescentRoom}=await import("/forge/descent-rooms.js");

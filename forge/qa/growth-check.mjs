@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {ForgeGame} from "../sim.js";
 import {growth, MAX_LEVEL} from "../growth.js";
+import {firstArenaExit, waypointInArena} from "../arena-layout.js";
 const game = new ForgeGame(11).start();
 const originalEnemy = game.enemies[0];
 game.gainXp(31);
@@ -38,7 +39,11 @@ assert.equal(game.enemies.length,0);
 assert(game.portal);
 game.step(.2);
 assert.equal(game.wave,1);
-const approachPortal = run => ({ dx: run.portal.x - run.p.x, dz: run.portal.z - run.p.z });
+const approachPortal = run => {
+  const goal = run.portal.armed ? run.portal : run.layout.entry;
+  const next = waypointInArena(run.layout,run.p,goal,.43);
+  return { dx:next.x - run.p.x, dz:next.z - run.p.z };
+};
 for (let frame = 0; frame < 300 && game.portal; frame++) game.step(1/60,approachPortal(game));
 assert.equal(game.wave,2);
 assert.equal(game.portal,null);
@@ -84,8 +89,8 @@ assert.equal(build.skillCd,7.2);
 const check = new ForgeGame(5).start();
 check.ranks = {pierce:1};
 check.enemies = [];
-check.spawn("hound",0,2);
-check.spawn("hound",0,1);
+check.spawn("hound",check.p.x,check.p.z-3);
+check.spawn("hound",check.p.x,check.p.z-4);
 check.p.angle=Math.PI;
 check.fire();
 for(let i=0;i<9;i++) check.updateShots(1/60);
@@ -145,8 +150,20 @@ for(const [name, ids] of Object.entries({
     if(!target){run.step(1/60);continue;}
     const a=Math.atan2(target.x-run.p.x,target.z-run.p.z);
     const d=Math.hypot(target.x-run.p.x,target.z-run.p.z);
-    run.step(1/60,{aimX:target.x,aimZ:target.z,fire:true,dx:Math.cos(a)*.6-Math.sin(a)*(d<3.5),dz:-Math.sin(a)*.6-Math.cos(a)*(d<3.5),
-      skill:d<3,dash:d<2 && i%9===0,swap: name==="대포" && run.p.weapon!=="cannon"});
+    const visible = !firstArenaExit(run.layout,run.p,target);
+    const drive = d < 4.5 ? -.9 : d > 7 ? .6 : 0;
+    const sidesteps = [1,-1,0].map(side => ({
+      dx:Math.cos(a)*side*.8 + Math.sin(a)*drive,
+      dz:-Math.sin(a)*side*.8 + Math.cos(a)*drive,
+    }));
+    let movement = visible && sidesteps.find(({dx,dz}) =>
+      !firstArenaExit(run.layout,run.p,{x:run.p.x+2*dx,z:run.p.z+2*dz},.43));
+    if (!movement) {
+      const next = waypointInArena(run.layout,run.p,target,.43);
+      movement = {dx:next.x-run.p.x, dz:next.z-run.p.z};
+    }
+    run.step(1/60,{...movement,aimX:target.x,aimZ:target.z,fire:visible,skill:d<3.1,
+      dash:target.phase==="windup" && target.t<.25 && d<5,swap:name==="대포" && run.p.weapon!=="cannon"});
   }
   verdicts.push({build:name,result:run.state,level:run.p.level,seconds:+run.elapsed.toFixed(2),choices:run.upgrades});
   assert(["victory","defeat"].includes(run.state));

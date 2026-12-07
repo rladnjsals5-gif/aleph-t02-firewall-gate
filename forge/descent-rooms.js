@@ -1,531 +1,465 @@
-// Campaign rooms. Set dressing stays outside the 24 × 16 combat footprint.
-const TAU = Math.PI * 2;
+import { arenaLayout } from "./arena-layout.js";
+import { addDeck, seeded } from "./foundry-deck.js";
 
-function random(seed) {
-  return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-}
+const TAU=Math.PI*2;
+// The depot and its underground works use the same castings. Copper is the live feeder.
+const soot=0x202827, iron=0x363e3d, casting=0x505852, rim=0x72766a;
+const oxhide=0x655140, copper=0x9e7051, aged=0x9a8866, honey=0xe2ae75;
+const wells={yard:3.7,pumps:4.80,furnace:6.65,vault:7.70,throne:9.25};
 
 export function createRoomLighting(THREE,scene){
-  const hemi=new THREE.HemisphereLight(0xc9e5fc,0x9a796c,1.32);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(0xffdab0,2.50);sun.position.set(-9,15,-10);scene.add(sun);
+  const hemi=new THREE.HemisphereLight(0xd6e3e4,0x968577,1.30);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffddb1,2.36);sun.position.set(-9,15,-10);scene.add(sun);
   sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-  Object.assign(sun.shadow.camera,{left:-20,right:20,top:18,bottom:-18,far:66});
+  Object.assign(sun.shadow.camera,{left:-21,right:21,top:19,bottom:-19,far:70});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00035;
-  const edgeLight=new THREE.DirectionalLight(0x83d6ef,1.24);edgeLight.position.set(7,6,6);scene.add(edgeLight);
-  const gateLight=new THREE.PointLight(0xff8849,115,16,2);gateLight.position.set(0,2.7,-9.15);scene.add(gateLight);
-  const coolantLight=new THREE.PointLight(0x5fd7e6,46,14,2);coolantLight.position.set(-10,1.55,-1.1);scene.add(coolantLight);
-  return stage => {
-    scene.background.setHex(stage.sky);
-    scene.fog.color.setHex(stage.fog);scene.fog.density=stage.density;
-    sun.color.setHex(stage.sun);edgeLight.color.setHex(stage.rim);
-    gateLight.color.setHex(stage.gate);
-    // Leave the light count constant to avoid recompiling character shaders at portals.
-    coolantLight.color.setHex(stage.key==="throne"?0xd4aa64:0x5fd7e6);
-    coolantLight.intensity={yard:0,pumps:46,furnace:46,vault:0,throne:18}[stage.key];
+  const edge=new THREE.DirectionalLight(0xa7c2ca,1.16);edge.position.set(7,6,7);scene.add(edge);
+  const task=new THREE.PointLight(0xffb880,73,14,2);scene.add(task);
+  const side=new THREE.PointLight(0xbd9d73,33,11,2);scene.add(side);
+  return stage=>{
+    scene.background.setHex(stage.sky);scene.fog.color.setHex(stage.fog);scene.fog.density=stage.density;
+    sun.color.setHex(stage.sun);edge.color.setHex(stage.rim);
+    task.color.setHex(stage.gate);const exit=arenaLayout(stage.wave).exit;
+    task.position.set(exit.x,2.5,exit.z-2);task.intensity=stage.key==="furnace"?105:63;
+    side.color.setHex(stage.key==="pumps"?0x80aea6:0xdd9b62);
+    side.position.set(stage.key==="pumps"?7:-8,1.65,stage.key==="pumps"?0:-2);
   };
 }
 
-export function createArchitecture(THREE) {
-  const geo = {
-    box:new THREE.BoxGeometry(1,1,1),
-    pipe:new THREE.CylinderGeometry(1,1,1,12),
-    ring:new THREE.TorusGeometry(1,.115,7,32),
-    cog:new THREE.CylinderGeometry(1,1,1,10),
-    rock:new THREE.DodecahedronGeometry(1,0),
-    spire:new THREE.ConeGeometry(1,1,4),
+function architecture(THREE) {
+  const geo={
+    box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,16),
+    ring:new THREE.TorusGeometry(1,.10,7,32),nut:new THREE.CylinderGeometry(1,1,1,8),
   };
-  const stock = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78,metalness:.24});
-  const lamp = new THREE.MeshBasicMaterial({color:0xffffff});
-  const banks = new Map();
-  const dummy = new THREE.Object3D();
-  function shape(key, colour, x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,glow=false) {
-    const name=key+(glow?"!":"");
-    if(!banks.has(name)) banks.set(name,{geometry:geo[key],material:glow?lamp:stock,items:[]});
+  const metal=new THREE.MeshStandardMaterial({roughness:.75,metalness:.25});
+  const glowing=new THREE.MeshBasicMaterial();
+  const dummy=new THREE.Object3D(),banks=new Map();
+  function shape(key,color,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,lit=false){
+    const id=key+(lit?"!":"");
+    if(!banks.has(id))banks.set(id,{geometry:geo[key],material:lit?glowing:metal,items:[]});
     dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
-    banks.get(name).items.push([dummy.matrix.clone(), new THREE.Color(colour)]);
+    banks.get(id).items.push([dummy.matrix.clone(),new THREE.Color(color)]);
   }
-  const box=(c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,g=false)=>shape("box",c,x,y,z,sx,sy,sz,rx,ry,rz,g);
-  const cyl=(c,x,y,z,r,h,rx=0,ry=0,rz=0,glow=false)=>shape("pipe",c,x,y,z,r,h,r,rx,ry,rz,glow);
-  const wire=(c,a,b,r)=>{
-    const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),delta=to.clone().sub(from);
-    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
-    const e=new THREE.Euler().setFromQuaternion(dummy.quaternion);
-    const mid=from.add(to).multiplyScalar(.5);
-    cyl(c,mid.x,mid.y,mid.z,r,delta.length(),e.x,e.y,e.z);
+  const box=(c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,lit=false)=>shape("box",c,x,y,z,sx,sy,sz,rx,ry,rz,lit);
+  const cyl=(c,x,y,z,r,h,rx=0,ry=0,rz=0,lit=false)=>shape("cylinder",c,x,y,z,r,h,r,rx,ry,rz,lit);
+  const beam=(color,a,b,width,height=width)=>{
+    const delta=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=delta.length();if(len<.001)return;
+    const angles=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.multiplyScalar(1/len)));
+    box(color,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,width,len,height,angles.x,angles.y,angles.z);
   };
-  function build(group) {
-    for(const bank of banks.values()) {
+  function wire(c,a,b,r){
+    const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),len=d.length();if(len<.001)return;
+    const e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.multiplyScalar(1/len)));
+    cyl(c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len,e.x,e.y,e.z);
+  }
+  function build(group){
+    for(const bank of banks.values()){
       const mesh=new THREE.InstancedMesh(bank.geometry,bank.material,bank.items.length);
-      bank.items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m); mesh.setColorAt(i,c);});
-      mesh.computeBoundingSphere();mesh.castShadow=bank.material===stock;mesh.receiveShadow=bank.material===stock;group.add(mesh);
+      bank.items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,c);});
+      mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=bank.material===metal;
+      group.add(mesh);
     }
   }
-  return {box,cyl,wire,shape,build};
+  return {box,cyl,shape,wire,beam,build};
 }
 
-// Author each floor in metres; the same art is also used for the 2D backplates.
-function makeDeck(THREE, key) {
-  const canvas = document.createElement("canvas");
-  const w = canvas.width = 1250, h = canvas.height = 840;
-  const g = canvas.getContext("2d");
-  const rand = random(713);
-  g.translate(w/2,h/2);
-  g.scale(50,50);
-  const line = (coords, color, width) => {
-    g.beginPath();
-    coords.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y));
-    g.strokeStyle=color; g.lineWidth=width; g.stroke();
-  };
-  const box = (x,y,w,h,color) => { g.fillStyle=color;g.fillRect(x,y,w,h); };
-  const ring = (x,y,r,color,width,start=0,end=TAU) => {
-    g.beginPath();g.arc(x,y,r,start,end);g.strokeStyle=color;g.lineWidth=width;g.stroke();
-  };
-  const dot = (x,y,r,color) => {
-    g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=color;g.fill();
-  };
-  const hatch = (x,y,w,h) => {
-    box(x,y,w,h,"#232c31");g.save();g.beginPath();g.rect(x+.05,y+.05,w-.10,h-.10);g.clip();
-    for(let d=-h;d<w;d+=.36) line([[x+d,y+h],[x+d+h,y]],"#746c57",.14);
-    g.restore();
-  };
-
-  const palette = {
-    yard:["#62615a","#6b6a62","#565853","#828278"],
-    pumps:["#3d5557","#455956","#303e42","#607477"],
-    vault:["#424149","#4a474c","#2f3037","#68626a"],
-    throne:["#34404a","#3c4650","#252f38","#565f63"],
-  }[key];
-  // Slightly uneven joints, countersunk rivets and rubbed metal in the play lane.
-  box(-12.5,-8.4,25,16.8,palette[2]);
-  const tileW=key==="pumps"?2.5:key==="vault"?3.2:2.05;
-  const tileH= key==="vault"?1.27:2.1;
-  for(let row=0;row*tileH<16.8;row++){
-    const y=row*tileH-8.4;
-    const shift=(key==="yard"||key==="vault")&&row%2 ? -.5*tileW : 0;
-    for(let x=-12.5+shift;x<12.5;x+=tileW){
-      const shade=g.createLinearGradient(x,y,x+tileW,y+tileH);
-      shade.addColorStop(0,rand()<.42?palette[0]:palette[1]);shade.addColorStop(1,palette[0]);
-      box(x+.025,y+.023,tileW-.05,tileH-.046,shade);
-      line([[x+.04,y+tileH-.035],[x+tileW-.04,y+tileH-.035]],palette[3],.017);
-      if(key!=="vault") for(const u of [.12,tileW-.12]){
-        dot(x+u,y+.13,.027,palette[2]);
-      }
+function conduit(k,points,r=.20,color=copper){
+  for(let j=1;j<points.length;j++){
+    const a=points[j-1],b=points[j],dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);
+    if(len<.01)continue;
+    k.wire(color,a,b,r);
+    const joints=Math.ceil(len/1.65);
+    const t0=.076/len;
+    for(let q=0;q<joints;q++){
+      const t=(q+.24)/joints;
+      k.wire(rim,[a[0]+dx*(t-t0),a[1]+dy*(t-t0),a[2]+dz*(t-t0)],[a[0]+dx*(t+t0),a[1]+dy*(t+t0),a[2]+dz*(t+t0)],r*1.19);
     }
-  }
-
-  if(key==="yard"){
-    // Wagon rails disappear under the portal gantry; the ties are flush with the concrete.
-    for(const center of [-7.0,4.6]){
-      for(let z=-8.2;z<=8.2;z+=.70) {
-        box(center-1.20,z,2.4,.16,"#55564f");
-        for(const side of [-1,1])box(center+side*.87-.16,z-.035,.32,.23,"#444b49");
-      }
-      for(const side of [-1,1]){
-        const x=center+side*.87;
-        box(x-.074,-8.4,.148,16.8,"#383f40");
-        box(x-.04,-8.4,.056,16.8,"#8c9187");
-      }
-    }
-    for(const side of [-1,1]){
-      for(let x=-11.5;x<11.7;x+=2.2) box(x,side*7.60,.94,.07,"#a9986b");
-      hatch(side<0?-11.70:8.77,5.75,2.93,.24);
-      for(let z=-5.4;z<5.4;z+=2)line([[side*11.75,z],[side*10.80,z],[side*10.80,z+.46]],"#8d8a72",.055);
-    }
-  } else if(key==="pumps"){
-    // Two vent trenches along the pipe galleries; arrowheads show the flow of water.
-    for(const x of [-7.65,7.65]){
-      box(x-.59,-8.4,1.18,16.8,"#23383b");
-      for(let z=-8.3;z<8.4;z+=.20)box(x-.53,z,1.06,.062,"#53696b");
-      for(const side of [-1,1])box(x+side*.62,-8.4,.068,16.8,"#758280");
-      for(const z of [-5.9,-2.2,1.5,5.2]){
-        const a=x+Math.sign(x)*1.73;
-        for(const d of [0,.42])line([[a-.28,z+d],[a,z+d-.29],[a+.28,z+d]],"#819b8c",.065);
-      }
-    }
-    for(const y of [-3.5,3.65]){
-      line([[-6.98,y],[-4.5,y],[-3.9,y-.60],[3.9,y-.60],[4.5,y],[6.98,y]],"#27474a",.17);
-      line([[-6.98,y],[-4.5,y],[-3.9,y-.60],[3.9,y-.60],[4.5,y],[6.98,y]],"#678e87",.034);
-    }
-    for(const side of [-1,1]) for(const z of [-5.0,4.8]){
-      const x=side*4.2;ring(x,z,.72,"#273e43",.20);ring(x,z,.77,"#788a83",.035);
-      for(let k=0;k<8;k++)dot(x+Math.cos(k*TAU/8)*.72,z+Math.sin(k*TAU/8)*.72,.039,"#909588");
-      line([[x-.32,z],[x+.32,z]],"#273f45",.07);
-    }
-  } else if(key==="vault"){
-    // Steel locking dogs are socketed into stone and lead to the rear blast shutter.
-    for(const x of [-8.6,-4.0,4.0,8.6]){
-      const inner=x*.32;
-      line([[x,-8.4],[x,-5.4],[inner,-2.4],[inner,0]],"#323039",.28);
-      line([[x,-8.4],[x,-5.4],[inner,-2.4],[inner,0]],"#75636a",.053);
-    }
-    for(const z of [-5.10,-.84,3.42,7.69]){
-      box(-12.5,z-.12,25,.22,"#353442");box(-12.5,z-.105,25,.026,"#796d73");
-      for(let x=-11.7;x<12;x+=1.45)dot(x,z,.039,"#8b7974");
-    }
-    for(const side of [-1,1]) for(const z of [-6.48,-2.24,2.02,6.32]){
-      const x=side*10.2;box(x-.65,z-.32,1.30,.64,"#37343d");
-      for(let k=-2;k<=2;k++)line([[x+k*.23-.10,z+.19],[x+k*.23+.10,z-.19]],"#81716c",.065);
-    }
-  } else {
-    // The audience path narrows toward the crown. A broken brass inlay encircles the dais.
-    const ink="#938369",mid="#746858",dark="#28333c";
-    box(-3.75,-8.4,7.5,16.8,"#354452");
-    for(const side of [-1,1]){
-      box(side*3.82,-8.4,.085,16.8,ink);
-      box(side*4.08,-8.4,.035,16.8,mid);
-      for(const y of [-7,-4.5,-2,2,4.5,7]){
-        const x=side*9.45;
-        line([[x+side*1.15,y-.47],[x,y-.47],[x-side*.62,y+.14],[x-side*1.59,y+.14]],mid,.056);
-        dot(x,y-.47,.095,mid);
-      }
-    }
-    for(let n=0;n<12;n++){
-      const a=n*TAU/12;
-      ring(0,0,4.62,mid,.065,a+.033,a+TAU/12-.033);
-      ring(0,0,4.49,dark,.16,a+.04,a+TAU/12-.04);
-      line([[4.23*Math.sin(a),4.23*Math.cos(a)],[4.77*Math.sin(a),4.77*Math.cos(a)]],ink,.055);
-    }
-    ring(0,0,2.55,mid,.045);
-    for(let i=0;i<8;i++){
-      const a=TAU*i/8;
-      line([[.47*Math.cos(a-.52),.47*Math.sin(a-.52)],[(i%2?1.59:2.18)*Math.cos(a),(i%2?1.59:2.18)*Math.sin(a)],[.47*Math.cos(a+.52),.47*Math.sin(a+.52)]],mid,.045);
-    }
-  }
-  if(key!=="throne"){
-    // Worn stencils near the transfer point repeat along the actual route.
-    g.save();g.globalAlpha=.41;g.fillStyle=key==="yard"?"#c6b58b":key==="pumps"?"#aec6b5":"#b4a299";
-    g.font="bold 1.18px monospace";g.translate(-2.75,4.47);g.scale(1,1.24);
-    g.fillText({yard:"01",pumps:"02",vault:"04"}[key],0,0);
-    g.restore();
-  }
-  if(key==="vault"||key==="throne"){
-    for(let i=0;i<64;i++){
-      const x=rand()*24-12,y=rand()*16-8,length=.22+rand()*.72;
-      line([[x,y],[x+length*.35,y-.15],[x+length*.44,y-.09],[x+length,y-.34]],
-        key==="vault"?"rgba(19,22,29,.36)":"rgba(151,157,156,.14)",.017+rand()*.017);
-    }
-  }
-  if(key==="yard"||key==="pumps"){
-    // Rubbed paint and droplets sit below the telegraphs.
-    for(const side of [-1,1]) for(let i=0;i<80;i++){
-      const y=rand()*16-8,x=side*(key==="yard"?8.2+rand()*2.4:7.50+rand()*.95);
-      line([[x,y],[x+(rand()-.5)*.12,y+rand()*.28]],key==="yard"?"#726b58":"#698380",.014);
-    }
-    for(const side of [-1,1]){
-      const x=side*11.68;line([[x,-7.79],[x,7.79]],key==="yard"?"#9c8d68":"#7b9284",.063);
-      for(let y=-7.70;y<7.8;y+=.55)line([[x-.07,y],[x+.07,y+.18]],"#39454a",.061);
-    }
-  }
-  // Weathering by hand-sized patches rather than high-contrast white noise.
-  for(let i=0;i<7200;i++){
-    const x=rand()*25-12.5,y=rand()*16.8-8.4;
-    box(x,y,.012+rand()*.12,.009+rand()*.014,rand()<.48?"rgba(176,185,175,.12)":"rgba(12,22,29,.16)");
-  }
-  for(let i=0;i<35;i++){
-    const x=rand()*23-11.5,y=rand()*15-7.5,r=.45+rand()*1.58;
-    const patina=g.createRadialGradient(x,y,0,x,y,r);
-    patina.addColorStop(0,"rgba(17,22,24,.16)");patina.addColorStop(1,"rgba(17,22,24,0)");
-    box(x-r,y-r,r*2,r*2,patina);
-  }
-  const deck=new THREE.CanvasTexture(canvas);
-  deck.colorSpace=THREE.SRGBColorSpace;
-  return deck;
-}
-
-const iron=0x2e3741, steel=0x536368, seam=0x818b87, black=0x202931;
-const bronze=0x967049, brass=0xbb9253, amber=0xf6c17d;
-
-function drawYard({box,cyl,wire,shape}){
-  const yellow=0xb48a4e;
-  // Surface skyline. Close posts frame the sky but leave the north exit visible.
-  const rand=random(43);
-  for(let i=0;i<24;i++){
-    const x=(i-11.5)*2.7,z=-23-rand()*7,h=2+rand()*4;
-    box(0x586768,x,h*.5-1,z,1.6+rand()*2.8,h,2.6);
-    if(i%4===1){
-      cyl(0x726d63,x,h+1,z,.51,4);
-      for(let k=0;k<3;k++)cyl(0x536267,x,h+.5+k*.7,z,.55,.11);
-    }
-  }
-  box(0x59615e,0,-1.3,-12.2,38,1.65,7);
-  // Riveted gantry running across a railhead, with a hanging lifting magnet.
-  for(const x of [-11.4,9.6]){
-    for(const z of [-12.2,-9.4]){
-      box(steel,x,.09,z,1.13,.40,1.03);
-      box(yellow,x,2.27,z,.52,4.4,.57);
-      for(let k=0;k<3;k++)box(iron,x,.58+k*.32,z,.55,.13,.60);
-    }
-    wire(steel,[x,.57,-12.2],[x,4.15,-9.4],.12);
-    wire(steel,[x,.57,-9.4],[x,4.15,-12.2],.12);
-  }
-  for(const y of [3.70,4.73])box(yellow,-.9,y,-9.8,23.3,.21,.70);
-  for(let x=-12.4;x<10;x+=1.65){
-    wire(yellow,[x,3.80,-9.53],[x+.78,4.63,-9.53],.093);
-    wire(yellow,[x+.78,4.63,-9.53],[x+1.65,3.80,-9.53],.093);
-  }
-  box(black,-3.7,3.72,-9.77,2.65,.48,1.08);
-  box(steel,-3.7,3.47,-9.65,1.66,.34,.88);
-  for(const x of [-4.25,-3.15])wire(iron,[x,3.50,-9.52],[-3.70,1.73,-9.52],.043);
-  cyl(bronze,-3.7,1.45,-9.52,.66,.56);
-  cyl(iron,-3.7,1.18,-9.52,.79,.12);
-  // Stacks of ribbed freight cases and tie-down corners.
-  for(const [x,z,y,width,paint] of [[-8.1,-9.72,0,3.5,0x84624c],[-7.75,-10.5,1.07,2.82,0x647d76],[6.4,-10,0,3.4,0x526e71],[7.25,-11.5,1.07,2.75,0x947353],[13.58,-1.3,-.48,1.54,0x84735b],[-14,2.4,-.45,1.55,0x566b6c]]){
-    box(paint,x,y+.54,z,width,1.04,1.54);
-    for(let dx=-width*.45;dx<width*.47;dx+=.30)box(paint,x+dx,y+.54,z+.78,.068,.85,.06);
-    for(const h of [.12,.94])box(iron,x,y+h,z+.81,width+.07,.09,.13);
-    for(const side of [-1,1])box(seam,x+side*width*.47,y+.54,z+.82,.10,1.07,.13);
-  }
-  // Pulley drums, ladder and work lamps make the upper hoist readable in silhouette.
-  for(const x of [-4.41,-3.04]){
-    cyl(iron,x,3.90,-9.35,.29,.17,Math.PI/2);
-    cyl(bronze,x,3.90,-9.22,.13,.12,Math.PI/2);
-  }
-  for(const x of [8.9,9.43])box(steel,x,2.3,-8.98,.055,4.25,.09);
-  for(let y=.28;y<4.4;y+=.33)box(seam,9.16,y,-8.93,.58,.063,.09);
-  for(const x of [-11.38,9.6]){
-    box(iron,x,2.86,-9.06,.70,.49,.26);
-    box(0xffdd9a,x,2.83,-8.88,.44,.21,.06,0,0,0,true);
-  }
-  for(const sign of [-1,1]){
-    // Cable reels beside the loading platform and transverse steel ties below its lip.
-    for(const z of [-5.4,3.5]){
-      const x=sign*14.2;
-      cyl(iron,x,.10,z,.55,1.14,0,0,Math.PI/2);
-      for(const end of [-1,1])cyl(bronze,x+end*.55,.10,z,.70,.10,0,0,Math.PI/2);
-      for(let i=-3;i<=3;i++)cyl(black,x+i*.123,.10,z,.57,.04,0,0,Math.PI/2);
-    }
-    for(let z=-7.55;z<8;z+=1.65){
-      box(0x4a514f,sign*12.78,-.19,z,.66,.30,.70);
-      box(seam,sign*12.9,-.07,z,.42,.07,.71);
-    }
-  }
-  for(const x of [-13.18,13.20]){
-    for(let z=-6.4;z<=7;z+=4.16){
-      box(iron,x,.38,z,.14,.86,.18);box(yellow,x,.85,z,.21,.15,.20);
-    }
-    box(steel,x,.71,0,.09,.08,15.55);
   }
 }
-
-function drawPumps({box,cyl,wire,shape}){
-  const deep=0x29414a, enamel=0x447372, light=0x85a29a, signal=0x8ae1cd;
-  box(deep,0,2.4,-11.8,33,6.2,1.15);
-  // A row of intake fans and a gap between the two return manifolds.
-  for(const x of [-7.2,7.2]){
-    box(black,x,1.65,-10.98,5.50,3.93,.78);
-    box(enamel,x,1.70,-10.61,4.73,3.66,.38);
-    cyl(black,x,1.75,-10.28,1.56,.39,Math.PI/2);
-    shape("ring",light,x,1.75,-10.01,1.55,1.55,.87);
-    shape("ring",steel,x,1.75,-10.02,1.39,1.39,.65);
-    for(let i=0;i<9;i++){
-      const a=TAU*i/9;
-      box(0x708d86,x+Math.sin(a)*.81,1.75+Math.cos(a)*.81,-10.06,.27,1.12,.20,.14,0,-a+.23);
-    }
-    cyl(bronze,x,1.75,-9.89,.34,.32,Math.PI/2);
-    for(const side of [-1,1]){
-      box(steel,x+side*2.26,1.7,-10.25,.18,3.70,.37);
-      for(const y of [.40,2.98])box(signal,x+side*1.92,y,-10.28,.33,.057,.12,0,0,0,true);
+function column(k,x,z,from,to,w=.40) {
+  k.box(iron,x,(from+to)/2,z,w,to-from,w);
+  for(const d of [from+.17,to-.18])k.box(casting,x,d,z,w*1.51,.24,w*1.51);
+  for(let y=from+1.38;y<to-1;y+=2.15)k.box(oxhide,x,y,z,w*1.08,.12,w*1.08);
+}
+function truss(k,a,b,y,z,height=.65,separation=1.65,color=casting){
+  for(const h of [y-height*.5,y+height*.5])k.box(color,(a+b)*.5,h,z,b-a,.15,.34);
+  const n=Math.ceil((b-a)/separation);
+  for(let j=0;j<n;j++){
+    const x=a+j*(b-a)/n,xx=a+(j+1)*(b-a)/n;
+    k.beam(j%4===0?oxhide:color,[x,y-height*.5,z],[xx,y+height*.5,z],.095,.15);
+    k.beam(color,[xx,y+height*.5,z],[xx,y-height*.5,z],.10,.18);
+  }
+}
+function workLamp(k,x,y,z,color=honey){
+  k.box(soot,x,y,z,.54,.28,.30);k.box(color,x,y-.023,z+.162,.38,.105,.043,0,0,0,true);
+}
+function gasket(k,x,y,z,r,face=true){
+  k.shape("ring",casting,x,y,z,r,r,.67,face?0:Math.PI/2);
+  for(let j=0;j<8;j++){
+    const a=j*TAU/8,dx=r*Math.cos(a),d=r*Math.sin(a);
+    k.cyl(aged,x+dx,y+(face?d:.08),z+(face?.08:d),.044+r*.014,.091,face?Math.PI/2:0);
+  }
+}
+function pressureWheel(k,x,y,z,r){
+  gasket(k,x,y,z,r);
+  for(let j=0;j<3;j++)k.box(oxhide,x,y,z+.025,r*1.81,.075,.09,0,0,j*Math.PI/3);
+  k.cyl(copper,x,y,z+.10,r*.22,.19,Math.PI/2);
+}
+function addServiceBed(THREE,group,pit){
+  const c=document.createElement("canvas");c.width=c.height=384;
+  const g=c.getContext("2d"),rand=seeded(927);
+  g.fillStyle="#1d2525";g.fillRect(0,0,384,384);
+  for(let j=0;j<4;j++)for(let i=0;i<3;i++){
+    const x=i*128,z=j*96,gradient=g.createLinearGradient(x,z,x+128,z+96);
+    gradient.addColorStop(0,(i+j)%3?"#252d2c":"#2a302d");gradient.addColorStop(1,"#242b2b");
+    g.fillStyle=gradient;g.fillRect(x+1,z+1,126,94);
+    g.fillStyle="#373d37";g.fillRect(x+2,z+93,124,1);
+    for(const d of [5,121]){g.fillStyle="#4b4a3c";g.fillRect(x+d,z+6,1.8,1.8);}
+  }
+  for(let i=0;i<1600;i++){
+    g.fillStyle=i%2?"rgba(112,113,89,.11)":"rgba(6,16,19,.15)";
+    g.fillRect(rand()*384,rand()*384,rand()*5.3+1,.7+rand());
+  }
+  for(const side of [0,1]){
+    const x=78+side*190;g.fillStyle="#161e20";g.fillRect(x,0,13,384);
+    for(let y=0;y<384;y+=6){
+      g.fillStyle="#43473d";g.fillRect(x+1,y,11,1.85);g.fillStyle="#303933";g.fillRect(x+1,y+2,11,1.3);
     }
   }
+  for(let n=0;n<15;n++){
+    const x=rand()*384,y=rand()*384,r=rand()*38+8;
+    const pool=g.createRadialGradient(x,y,0,x,y,r);pool.addColorStop(0,"rgba(11,20,22,.36)");pool.addColorStop(1,"rgba(10,19,21,0)");
+    g.fillStyle=pool;g.fillRect(x-r,y-r,r*2,r*2);
+  }
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(90/8,70/8);
+  const bed=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({map,roughness:.88,metalness:.09}));
+  bed.rotation.x=-Math.PI/2;bed.position.set(0,-pit-.062,-3);bed.receiveShadow=true;group.add(bed);
+}
+function shaftWorks(k,pit){
+  // Lower freight galleries pass under the same structural bents on every level.
+  // The low-lit track bed is several metres below the playable steel, including in cutouts.
+  for(const x of [-14.70,-8.3,8.3,14.70]){
+    for(const d of [-.84,.84]){
+      k.box(0x414946,x+d,-pit+.08,-1,.11,.16,41);
+      k.box(0x5a5f55,x+d,-pit+.169,-1,.071,.023,41);
+    }
+    for(let z=-19;z<17;z+=1.15)k.box(0x373d3b,x,-pit+.012,z,2.30,.13,.21);
+  }
+  for(const s of [-1,1]){
+    for(const z of [-13.0,-8.4,-3.8,.8,5.4,10]){
+      const x=s*14.1;
+      column(k,x,z,-pit,-1.85,.39);
+      k.beam(0x414844,[x,-pit+.43,z],[x,-2.04,z+3.98],.12,.14);
+      k.box(0x545950,x,-2.0,z,.32,.24,4.66);
+      if(z<7)k.box(0xb19871,x-s*.19,-2.27,z,.065,.08,.39,0,0,0,true);
+    }
+    conduit(k,[[s*14.8,-2.55,-18],[s*14.8,-2.55,13]],.22,0x595146);
+    conduit(k,[[s*15.3,-2.98,-18],[s*15.3,-2.98,13]],.11,0x434b46);
+  }
+  // Pipeline inspection galleries hang between the deep tracks and the elevated return pipes.
   for(const side of [-1,1]){
-    for(let i=0;i<3;i++){
-      const x=side*(2.14+i*.49);
-      wire(i===1?enamel:steel,[x,.16,-9.50],[x,3.75+i*.27,-9.50],.13);
-      wire(i===1?enamel:steel,[x,3.75+i*.27,-9.50],[side*15.6,3.75+i*.27,-9.50],.13);
-      for(let y=.6;y<3.7;y+=1.11)cyl(0x778b83,x,y,-9.50,.17,.09);
-    }
-    for(const z of [-6.2,-.8,4.6]){
-      const x=side*13.38;
-      cyl(enamel,x,.30,z,.70,1.24);
-      cyl(steel,x,.94,z,.76,.18);
-      cyl(brass,x,1.13,z,.47,.22);
-      shape("ring",signal,x,1.30,z,.37,.37,.22,Math.PI/2,0,0,true);
-      wire(deep,[x,.20,z],[x,.18,z+3.25],.31);
-    }
-    for(let z=-17;z<-9;z+=3) {
-      box(deep,side*12.8,3.3,z,.51,7,.49);
-      box(steel,side*6.3,6.55,z,13.15,.27,.48,0,0,-side*.054);
+    const x=side*12.25;
+    for(const z of [-9.5,-4.35,.8,5.95]){
+      const y=-pit*.64;
+      k.box(iron,x,y,z,1.10,.21,4.52);
+      for(let j=-6;j<=6;j++)k.box(casting,x,y+.13,z+j*.34,1.07,.066,.12);
+      for(const a of [-1.59,1.59])k.box(oxhide,x+side*.56,y+.44,z+a,.077,.86,.097);
+      k.box(aged,x+side*.56,y+.79,z,.073,.067,4.34);
+      k.beam(0x424a43,[x+side*.42,y-.14,z],[side*14.1,y-.95,z],.12,.14);
     }
   }
-  for(const side of [-1,1]){
-    for(let j=0;j<3;j++){
-      const z=-6.2+j*5.4,x=side*13.38;
-      for(const offset of [.68,1.78,2.78])cyl(steel,x,.20,z+offset,.35,.09,Math.PI/2);
-      const offset=side*1.08;
-      cyl(black,x+offset,-.12,z,.32,1.0);
-      shape("ring",bronze,x+offset,.58,z,.39,.39,.66,Math.PI/2);
-      for(let k=0;k<3;k++)box(seam,x+offset,.57,z,.71,.035,.058,0,k*Math.PI/3);
-    }
-    for(let n=0;n<8;n++){
-      const x=side*(4.22+n*.97);box(iron,x,.09,-9.40,.74,.39,.65);
-      box(light,x,.25,-9.16,.65,.055,.26);
-    }
-    for(let k=0;k<8;k++){
-      const a=k*TAU/8; cyl(bronze,side*7.2+Math.sin(a)*1.70,1.75+Math.cos(a)*1.70,-9.98,.076,.15,Math.PI/2);
+  k.box(iron,0,-.81,-16.13,49,.33,2.34);
+  for(let x=-23;x<24;x+=2.1){
+    k.box(casting,x,-.47,-15.10,.14,.74,.14);
+    if(Math.abs(x)%4<2)k.box(0xa6916e,x,-.97,-14.92,.48,.082,.06,0,0,0,true);
+  }
+  k.box(oxhide,0,-.11,-15.10,49,.082,.084);
+  // Gaps between the rear bays show the next level of steelwork through the haze.
+  for(let j=-3;j<=3;j++){
+    const x=j*6.5,z=-16.5-(Math.abs(j)%2)*.90;
+    column(k,x,z,-pit,3.60+(j%2)*.35,.54);
+    k.beam(0x414644,[x,-2.70,z],[x+3.65,.72,z],.20,.25);
+    for(let n=0;n<3;n++){
+      k.box(iron,x+2.72,.40+n*.67,z-1.32,4.62,.14,.21);
+      if(n===0)workLamp(k,x+1.1,-.48,z-.88,0xb79769);
     }
   }
-  box(iron,0,3.08,-10.86,3.58,.20,.38);
-  for(const x of [-.79,0,.79])box(signal,x,3.06,-10.62,.42,.068,.15,0,0,0,true);
+  truss(k,-25,25,2.84,-16.8,.84,2.6,0x444b45);
+  conduit(k,[[-27,1.72,-16.4],[27,1.72,-16.4]],.24,0x665647);
+}
+function receivingLift(k,stage,layout,pit){
+  // Every landing docks to the same hydraulic freight lift. The final apse feeds the throne.
+  const {x,z}=layout.exit, apron=stage.key==="throne";
+  const near=z-(apron?2.94:2.55),w=apron?2.18:1.72;
+  for(const s of [-1,1]){
+    column(k,x+s*w,near,-pit,.69,.34);
+    k.box(aged,x+s*w,.32,near,.43,.17,.49);
+    k.box(soot,x+s*w,.68,near,.52,.31,.47);
+    k.box(stage.gate,x+s*w,.71,near+.250,.33,.076,.04,0,0,0,true);
+    conduit(k,[[x+s*w,-pit+.18,near],[x+s*w,-.03,near],[x+s*(w+.54),.18,near-.45]],.15);
+  }
+  k.box(soot,x,-.84,near,w*2,.61,.58);
+  for(let j=0;j<5;j++)k.box(j%2?oxhide:casting,x+(j-2)*.42,-.47,near,.25,.17,.67,0,.21);
+}
+
+function freight(k,pit){
+  // A loading crane over a parked open wagon, its rails continuing beneath the lower yard.
+  const z=-9.72;
+  for(const x of [-7.8,9.65]){
+    for(const dz of [-1.80,0])column(k,x,z+dz,-pit,4.05,.62);
+    k.beam(aged,[x-.2,.32,z],[x-.2,3.70,z-1.80],.19,.16);
+    k.beam(casting,[x,.32,z-1.80],[x,3.70,z],.19,.16);
+    for(const side of [-1,1]){
+      k.box(soot,x+side*.20,1.87,z+.32,.070,3.35,.085);
+      for(let y=.40;y<3.6;y+=.37)k.box(oxhide,x,y,z+.34,.52,.056,.12);
+    }
+    k.box(aged,x,1.05,z,.65,.143,.67);workLamp(k,x,2.87,z+.34);
+  }
+  truss(k,-8.75,10.60,3.88,z,1.03,1.35,0x877959);
+  k.box(soot,-1.66,3.31,z+.02,2.55,.36,1.12);
+  for(const x of [-2.41,-.95])k.cyl(casting,x,3.33,z+.61,.26,.19,Math.PI/2);
+  for(const x of [-2.23,-1.11])k.wire(soot,[x,3.18,z+.14],[-1.67,1.40,z+.14],.058);
+  k.cyl(oxhide,-1.67,1.23,z+.14,.56,.40);k.cyl(iron,-1.67,1.00,z+.14,.74,.14);
+  // Bogies, couplings and corrugated cargo bins are mounted on real rail wagons.
+  function wagon(x,z,length,y){
+    k.box(iron,x,y-.46,z,2.45,.32,length+.25);
+    for(const side of [-1,1]){
+      for(const end of [-1,1])k.cyl(soot,x+side*.96,y-.74,z+end*length*.33,.42,.28,0,0,Math.PI/2);
+      k.box(oxhide,x+side*1.15,y+.23,z,.17,1.17,length);
+      k.box(aged,x+side*1.15,y+.85,z,.215,.09,length+.05);
+      for(let t=-length*.46;t<length*.48;t+=.80)k.box(casting,x+side*1.24,y+.21,z+t,.09,1.13,.13);
+    }
+    for(const end of [-1,1])k.box(oxhide,x,y+.21,z+end*length*.48,2.40,1.17,.12);
+    k.box(soot,x,y-.12,z,2.23,.14,length-.26);
+    for(let t=-length*.33;t<length*.42;t+=1.44){
+      k.box(0x5c6159,x-.13,y+.20,z+t,1.73,.71,1.08);
+      k.box(copper,x-.13,y+.58,z+t+.26,1.74,.056,.10);
+    }
+  }
+  wagon(-9.65,-5.52,4.55,-1.23);wagon(10.10,4.45,4.78,-2.0);
+  for(const x of [-9.64,10.12])for(const d of [-.95,.95])k.box(casting,x+d,-2.26,-2,.12,.19,19);
   for(let j=0;j<5;j++){
-    box(j%2?0x34575a:0x263e46,0,.29+j*.67,-11.12,3.3,.30,.16);
+    const x=-14.1+j*5.65,z=-19.0-(j%2)*1.8,h=2.5+(j%3)*.93;
+    k.box(iron,x,-1.05,z,3.82,2.10,2.9);
+    k.cyl(casting,x+.72,h/2,z,.60,h);
+    for(let n=0;n<3;n++)k.cyl(oxhide,x+.72,h-.42-n*.45,z,.64,.105);
   }
+  conduit(k,[[-13.8,-1.38,6.8],[-13.8,-1.38,-7.9],[-11.35,-1.38,-10.36],[7.1,-1.38,-10.36]],.24);
+}
+function cooling(k,pit,group,THREE){
+  // Intake, heat exchanger and return headers are plumbed together around the dogleg.
+  const enamel=0x566d64, pale=0x829184, green=0x94caba;
+  const hubs=[];
+  for(const [x,z,dir] of [[-5.1,-10.65,1],[6.7,-5.05,-1]]){
+    const y=dir>0?1.22:-.34,r=dir>0?1.73:1.41;
+    k.box(soot,x,y,z-.53,r*2.44,r*2.46,.64);
+    k.box(enamel,x,y,z-.14,r*2.26,r*2.31,.38);
+    k.cyl(soot,x,y,z+.12,r,.35,Math.PI/2);
+    gasket(k,x,y,z+.37,r*1.04);
+    const rotor=new THREE.Group(),v=architecture(THREE);
+    for(let i=0;i<9;i++){
+      const a=i*TAU/9;
+      v.box(pale,Math.sin(a)*r*.54,Math.cos(a)*r*.54,0,r*.23,r*.67,.13,.23,0,-a+.40);
+    }
+    v.cyl(aged,0,0,.10,r*.21,.22,Math.PI/2);v.build(rotor);rotor.position.set(x,y,z+.355);group.add(rotor);hubs.push(rotor);
+    for(const s of [-1,1]){
+      column(k,x+s*r*.88,z-.43,-pit,y-r*.69,.46);
+      workLamp(k,x+s*r*.92,y+r*1.17,z,green);
+      k.box(rim,x+s*r*1.14,y,z-.01,.12,r*2.36,.42);
+    }
+    conduit(k,[[x+r*.79,y+r*.72,z-.84],[x+r*1.52,y+r*1.43,z-1.13],[10.85,y+r*1.43,z-1.13]],.21,enamel);
+  }
+  for(const [x,z] of [[-8.7,3.71],[-7.75,6.6],[6.30,-8.95]]){
+    const y=-1.58;
+    k.cyl(iron,x,y-.13,z,.91,2);k.cyl(enamel,x,y,z,.84,1.84);
+    for(let j=0;j<4;j++)k.cyl(casting,x,y-.72+j*.47,z,.91,.096);
+    k.cyl(aged,x,y+.82,z,.83,.19);k.cyl(soot,x,y+.98,z,.49,.15);
+    pressureWheel(k,x,y+.40,z+.87,.33);
+    conduit(k,[[x,y-1.12,z],[x,y-1.60,z],[x+1.12,y-2.55,z],[x+2.74,y-2.55,z]],.22,enamel);
+  }
+  for(const x of [-11.5,9.7]){
+    const z=x>0?-4.55:5.64;
+    k.box(iron,x,-2.15,z,1.85,.65,4.4);
+    for(let j=0;j<19;j++)k.box(rim,x,-1.77,z-1.95+j*.22,1.49,.11,.095);
+  }
+  conduit(k,[[-13.8,-1.91,8],[-8.74,-1.91,8],[-8.74,-1.91,2.2],[-10.6,-1.91,.35],[-10.6,-1.91,-9.58],[-5.88,-1.91,-9.58]],.25);
+  group.userData.animate=t=>hubs.forEach((r,i)=>{r.rotation.z=t*(i?-.54:.42);});
 }
 
-function drawVault({box,cyl,wire,shape}){
-  const rock=0x494753, basalt=0x33353e, bevel=0x635e66;
-  const rand=random(601);
-  for(let j=0;j<33;j++){
-    const x=(j-16)*1.1,z=-12.8-rand()*2.9,h=1+2.25*rand();
-    shape("rock",j%3===0?rock:basalt,x,h*.39,z,1.52+rand()*.88,h,2.4,.32*rand(),rand(),.25*rand());
+function hotRace(THREE,group){
+  const c=document.createElement("canvas");c.width=c.height=640;
+  const g=c.getContext("2d"),image=g.createImageData(c.width,c.height);
+  const rand=seeded(319),n=48,noise=Array.from({length:n*n},rand);
+  function sm(x,y){
+    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+    const ux=u*u*(3-2*u),vy=v*v*(3-2*v),at=(x,y)=>noise[((x%n+n)%n)+n*((y%n+n)%n)];
+    return (at(i,j)*(1-ux)+at(i+1,j)*ux)*(1-vy)+(at(i,j+1)*(1-ux)+at(i+1,j+1)*ux)*vy;
   }
-  // Layered locks; a heavy split shutter with interlocking teeth closes the tunnel.
-  box(basalt,0,1.51,-10.60,7.8,3.95,1.25);
-  for(const side of [-1,1]){
-    const x=side*1.67;
-    box(0x68616a,x,1.58,-9.86,3.22,3.39,.25);
-    for(let k=0;k<8;k++){
-      box(k%2?0x45404c:0x554e5a,x,.13+k*.42,-9.66,3.06,.28,.14);
-      box(0x393642,side*(k%2?.07:.31),.13+k*.42,-9.50,.48,.27,.18);
-    }
-    box(0x9c897a,side*3.54,1.52,-9.82,.27,3.75,.40);
-    for(const x of [side*5.4,side*9.5]){
-      box(0x635b63,x,.18,-9.76,1.69,.55,1.56);
-      box(0x55505b,x,1.70,-10,1.32,2.88,1.23);
-      cyl(0x8c7f76,x,2.08,-9.30,.57,.38,Math.PI/2);
-      cyl(0x373743,x,2.08,-9.06,.37,.13,Math.PI/2);
-      box(0xb199ad,x,2.08,-8.95,.47,.07,.05,0,0,0,true);
-      for(let j=0;j<3;j++)box(bevel,x,2.74+j*.22,-10.03,1.52-j*.15,.19,1.38-j*.10);
-    }
-    // Cable hoists dipping between the bastions.
-    for(const rail of [0,.26]){
-      const z=-9.73-rail;let prev=[side*5.5,2.62+rail,z];
-      for(let j=1;j<=6;j++){
-        const u=j/6,now=[side*(5.5+4*u),2.62+rail-.64*Math.sin(Math.PI*u),z];
-        wire(0x302e37,prev,now,.07);prev=now;
-      }
-    }
-    for(let j=0;j<10;j++){
-      const z=-8.4+j*1.91,x=side*(13.7+rand()*.65);
-      shape("rock",j%2?basalt:rock,x,-.49+rand()*.56,z,1.10+rand()*.45,.82+rand()*.56,1.36,rand()*.68,rand(),rand()*.36);
-    }
+  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
+    const dx=x-320,dy=y-320,r=Math.hypot(dx,dy)/320;
+    if(r<.76||r>1.02)continue;
+    const a=Math.atan2(dy,dx),flow=sm(dx/16+23,dy/16+17)*.71+sm(dx/5+4,dy/5+11)*.29;
+    const vein=Math.exp(-7*Math.abs(Math.sin(r*72+flow*5+3*Math.cos(6*a))));
+    const heat=.26+flow*.39+vein*.33+Math.sin(a*4)*.06;
+    const i=4*(x+y*640);
+    image.data[i]=107+heat*139;image.data[i+1]=44+heat*108;image.data[i+2]=27+heat*38;image.data[i+3]=255;
   }
-  // Armoured buttresses descend into a rock cut on both sides of the shutter.
-  for(const side of [-1,1]){
-    for(const z of [-7.04,-1.37,4.28]){
-      const x=side*13.03;
-      cyl(0x34343f,x,-.16,z,.59,.81);
-      cyl(0x726673,x,.37,z,.50,.35);
-      cyl(bronze,x,.52,z,.56,.098);
-      box(0xbba5c5,x,.60,z,.27,.065,.37,0,0,0,true);
-      wire(iron,[x,-.56,z],[side*14.2,-2.12,z-1.12],.19);
-    }
-    const x=side*7.42;
-    cyl(0x39333d,x,1.13,-10.05,.69,2.12);
-    for(let j=0;j<6;j++)cyl(j%2?bevel:bronze,x,.40+j*.27,-10.05,.73,.072);
-    box(basalt,x,.37,-9.24,1.12,.72,.35);
-    for(let j=0;j<4;j++)box(0x9b8c87,x,.17+j*.12,-9.05,.84,.035,.06);
-    for(const u of [3.2,3.79])box(0xafa0a4,side*u,1.68,-9.50,.055,2.76,.095);
-    for(const y of [.32,.80,2.52,3.01])box(iron,side*3.53,y,-9.42,.83,.14,.15);
-  }
-  box(bevel,0,3.51,-9.88,7.25,.40,.65);
-  box(0x534a55,0,3.82,-10.12,6.34,.29,.76);
-  // A small diamond set above the gate throws a lavender reflection on the seam.
-  box(bronze,0,2.14,-9.34,.93,.93,.13,0,0,Math.PI/4);
-  box(0xbaa6ce,0,2.14,-9.24,.37,.37,.14,0,0,Math.PI/4,true);
+  g.putImageData(image,0,0);
+  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(8.09,9.8,96),new THREE.MeshBasicMaterial({map,color:0xdfb599}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=-1.16;group.add(ring);
 }
-
-function drawThrone({box,cyl,wire,shape}){
-  const blue=0x202e3e, slate=0x394657, gild=0xb3925f, gold=0xe3b972;
-  box(blue,0,2.6,-13.8,37,7,.65);
+function smelter(k,pit,group,THREE){
+  hotRace(THREE,group);
+  // The deck is the tapping turntable. A refractory ring catches run-off all the way round.
+  for(let j=0;j<48;j++){
+    const a=j*TAU/48,x=Math.cos(a),z=Math.sin(a);
+    k.box(j%5?casting:oxhide,x*9.92,-1.30,z*9.92,1.32,.61,.38,0,-a-Math.PI/2);
+    if(j%4===0){
+      k.box(iron,x*8.88,-1.35,z*8.88,1.94,.33,.31,0,-a);
+      k.box(aged,x*9.86,-.97,z*9.86,.17,.095,.44,0,-a);
+      column(k,x*9.93,z*9.93,-pit,-1.58,.52);
+    }
+  }
+  const x=0,z=-11.50,y=1.68;
+  k.cyl(soot,x,1.02,z,2.76,4.02);k.cyl(oxhide,x,1.54,z,2.58,3.35);
+  for(const level of [-.22,.51,2.56,3.17])k.cyl(casting,x,level,z,2.73,.24);
+  k.cyl(iron,x,3.48,z,2.50,.51);k.cyl(soot,x,3.82,z,2.11,.29);
+  for(let j=0;j<12;j++){
+    const a=j*TAU/12,xx=x+Math.cos(a)*2.53,zz=z+Math.sin(a)*2.53;
+    k.box(iron,xx,1.57,zz,.18,2.72,.26,0,-a);
+    k.cyl(copper,xx,2.76,zz,.14,.20);
+  }
+  // Fire door and pig-iron grid are continuous with the copper feed and smelting ring.
+  k.cyl(soot,x,y,z+2.23,1.37,.65,Math.PI/2);
+  gasket(k,x,y,z+2.57,1.38);
+  k.cyl(0xfc9e57,x,y,z+2.59,1.17,.10,Math.PI/2,0,0,true);
+  k.cyl(0xffc37a,x,y-.13,z+2.65,.91,.053,Math.PI/2,0,0,true);
+  for(let j=-3;j<=3;j++){
+    const dx=j*.29,h=2*Math.sqrt(1.20**2-dx**2);
+    k.box(oxhide,x+dx,y,z+2.69,.11,h,.14);
+  }
+  k.box(iron,x,y-.38,z+2.72,2.22,.14,.15);
   for(const side of [-1,1]){
-    for(let j=0;j<4;j++){
-      const x=side*(4.85+j*2.88);
-      box(slate,x,2.62,-13.06,.64,5.45,.66);
-      box(gild,x,2.65,-12.70,.13,5.31,.09);
-      wire(slate,[x,4.75,-12.85],[x-side*1.3,6.46,-12.85],.16);
-    }
-    for(const z of [-7.9,-3.8,1.1,6.2]){
-      const x=side*13.08;
-      box(gild,x,-.03,z,.78,.20,.85);
-      shape("spire",slate,x,.95,z,.54,1.84,.54,0,Math.PI/4,0);
-      box(gold,x,.56,z,.28,.09,.30,0,Math.PI/4,0,true);
-    }
-    for(let i=0;i<4;i++){
-      const h=3.8-i*.50,x=side*(1.04+i*.40);
-      box(gild,x,h/2+.45,-11.30,.20,h,.36,0,0,-side*.13);
-    }
+    const xx=side*10.24,zz=side<0?-1.52:2.47,by=-1.01;
+    k.cyl(iron,xx,by,zz,1.03,2.65);
+    k.cyl(oxhide,xx,by+.38,zz,.92,2.15);
+    for(let j=0;j<4;j++)k.cyl(casting,xx,by-.3+j*.42,zz,1.0,.13);
+    k.cyl(soot,xx,by+1.57,zz,.79,.23);k.cyl(aged,xx,by+1.89,zz,.43,.44);
+    k.box(0xe1a466,xx,by+.36,zz+.91,.48,.18,.07,0,0,0,true);
+    conduit(k,[[xx,by-1.04,zz],[xx,by-1.04,-5.4],[side*8.5,-2.06,-7.9],[side*3.39,-2.06,-10.33]],.25);
+    k.cyl(iron,side*4.89,1.68,-12.45,.83,4.65);
+    for(const h of [.05,1,2.37,3.37])k.cyl(casting,side*4.89,h,-12.45,.90,.14);
+    conduit(k,[[side*4.89,3.58,-12.45],[side*4.89,4.39,-12.45],[side*3.40,4.39,-12.45],[side*2.50,3.52,-12.45]],.24);
   }
-  for(const side of [-1,1]){
-    // Votive dynamos and stepped fluted columns frame the throne.
-    for(const j of [0,1]){
-      const x=side*(5.42+j*3.96),z=-9.93;
-      box(blue,x,.12,z,1.57,.47,1.40,0,.16*side);
-      cyl(slate,x,.81,z,.63,1.26);
-      for(const y of [.63,1.03,1.31])cyl(gild,x,y,z,.72,.095);
-      cyl(black,x,1.53,z,.78,.21);
-      for(let n=0;n<8;n++){
-        const a=n*TAU/8,xx=x+Math.cos(a)*.63,zz=z+Math.sin(a)*.63;
-        cyl(gild,xx,1.76,zz,.047,.46);
-      }
-      shape("spire",0xffce82,x,1.91,z,.31,.89,.31,0,Math.PI/4,0,true);
-      for(const u of [-.46,.46])box(gild,x+u*side,3.26,-12.19,.13,3.81,.13,0,0,-u*.15);
-    }
-    for(const z of [-5.8,-.9,4.4]){
-      const x=side*13.08;
-      box(blue,x,-.41,z,.8,.86,3.3);
-      box(gild,x,-.02,z,.84,.07,3.38);
-      for(let k=-3;k<=3;k++)box(slate,x,-.08,z+k*.42,.96,.19,.17);
-    }
-  }
-  for(let step=0;step<4;step++){
-    box(step%2?slate:blue,0,-.26+step*.23,-10.73-step*.13,7.35-step*.55,.35,2.95-step*.33);
-    box(gild,0,-.14+step*.23,-9.29-step*.31,7.22-step*.55,.038,.06);
-  }
-  box(slate,0,1.23,-10.75,2.28,1.15,1.23);
-  box(blue,0,2.82,-11.19,2.16,3.25,.53);
-  for(const x of [-1.17,1.17]){
-    box(gild,x,1.60,-10.32,.34,.21,1.26);
-    box(slate,x,1.26,-9.85,.26,.71,.32);
-  }
-  // Crown of the machine king: separated cogs and a suspended golden spindle.
-  shape("ring",gild,0,3.84,-11.72,2.38,2.38,.74);
-  shape("ring",steel,0,3.84,-11.62,2.13,2.13,.49);
-  for(let j=0;j<16;j++){
-    const a=j*TAU/16;
-    box(j%4?gild:gold,Math.sin(a)*2.63,3.84+Math.cos(a)*2.63,-11.67,.15,j%4?.38:.77,.28,0,0,-a);
-  }
-  box(gold,0,3.36,-10.78,.69,.69,.20,0,0,Math.PI/4,true);
-  shape("spire",bronze,0,4.37,-11.09,.36,1.78,.36,0,Math.PI/4,0);
 }
-
-const drawRoom = {yard:drawYard,pumps:drawPumps,vault:drawVault,throne:drawThrone};
-
-export function createDescentRoom(THREE, stage, anisotropy=1){
-  const group=new THREE.Group();
-  const kit=createArchitecture(THREE);
-  const under=stage.key==="yard"?0x4a504e:stage.key==="pumps"?0x233d43:stage.key==="vault"?0x383840:0x283341;
-  kit.box(under,0,-.57,0,25.44,.99,17.28);
-  kit.box(steel,0,-.16,0,25.18,.22,17.05);
-  for(const side of [-1,1]){
-    kit.box(under,side*13.55,-1.36,0,2.16,.40,18.8);
-    kit.box(steel,side*12.60,-.16,0,.17,.29,17.47);
+function advanceLock(k,pit,group,THREE){
+  // The split lane clears a low pinion in a real well. The spindle is never a walkable cap.
+  const z=-.61;
+  k.cyl(soot,0,-pit*.54,z,.71,pit*.96);
+  for(let y=-pit+.81;y<-1.60;y+=.85)k.cyl(oxhide,0,y,z,.81,.17);
+  k.cyl(iron,0,-1.29,z,1.40,.74);
+  k.cyl(casting,0,-.88,z,1.57,.23);
+  const rotor=new THREE.Group(),v=architecture(THREE);
+  v.cyl(oxhide,0,0,0,1.30,.38);v.cyl(soot,0,.234,0,.90,.11);
+  v.shape("ring",aged,0,.29,0,.84,.84,.51,Math.PI/2);
+  for(let j=0;j<12;j++){
+    const a=j*TAU/12,x=Math.cos(a),zz=Math.sin(a);
+    v.box(aged,x*1.38,-.012,zz*1.38,.43,.29,.34,0,-a);
+    if(j%3===0)v.box(copper,x*.48,.31,zz*.48,.56,.09,.16,0,-a);
   }
-  const pit={yard:1.8,pumps:3.5,vault:5.3,throne:8.2}[stage.key];
-  kit.box(stage.key==="yard"?0x464c4a:0x17222b,0,-pit,0,66,.32,55);
+  v.shape("nut",rim,0,.34,0,.35,.16,.35);v.build(rotor);rotor.position.set(0,-.73,z);group.add(rotor);
+  group.userData.animate=t=>{rotor.rotation.y=.14*t;};
   for(const side of [-1,1]){
-    for(let z=-6.85;z<7.5;z+=3.80){
-      const x=side*12.87;
-      kit.box(under,x,-pit*.48,z,.51,pit,.70);
-      kit.wire(steel,[x,-.57,z+.4],[x,-pit+.35,z+2.95],.092);
+    // The rack teeth run into the underside of each independent side gallery.
+    const x=side*3.15;
+    k.box(iron,x,-1.30,z,3.75,.56,.95);k.box(copper,x,-.99,z,3.56,.13,.39);
+    for(let j=0;j<12;j++)k.box(casting,side*(1.47+j*.28),-.96,z+.28,.17,.17,.30);
+    const xx=side*6.55,zz=-8.35;
+    k.box(iron,xx,1.18,zz,1.68,3.34,1.43);
+    k.cyl(oxhide,xx,1.24,zz+.80,.61,.36,Math.PI/2);pressureWheel(k,xx,1.24,zz+1.06,.54);
+    k.box(aged,xx,2.77,zz,1.95,.24,1.61);
+    for(const d of [-.50,.5])k.cyl(rim,xx+d,1.15,zz+.82,.067,2.77);
+    k.box(iron,xx,-1.03,zz,2.05,1.08,1.91);
+    conduit(k,[[x,-1.62,z],[xx,-1.62,z],[xx,-1.62,zz],[xx,1.1,zz]],.235);
+  }
+  const x=1.50,zz=-10.35;
+  k.box(soot,x,1.13,zz,5.90,3.42,.95);
+  for(const side of [-1,1]){
+    const xx=x+side*1.38;
+    k.box(casting,xx,1.16,zz+.53,2.61,2.96,.24);
+    for(let j=0;j<7;j++){
+      const y=-.02+j*.39;
+      k.box(j%2?iron:0x414943,xx,y,zz+.68,2.46,.29,.12);
+      k.box(oxhide,x+side*(j%2?.09:.23),y,zz+.79,.41,.27,.12);
+    }
+    k.box(aged,x+side*2.86,1.28,zz+.50,.27,3.52,.57);
+    for(let j=0;j<4;j++)k.box(casting,x+side*2.84,.09+j*.78,zz+.82,.56,.13,.20);
+  }
+  k.box(iron,x,3.06,zz,6.39,.43,1.10);
+  workLamp(k,x,2.94,zz+.66,0xdfb27c);
+}
+function machineThrone(k,pit){
+  const skyIron=0x454c48,gild=0xa18a62;
+  // Two inclined heavy chords bring the freight lift rails to the winding drum above the seat.
+  for(const side of [-1,1]){
+    const x=side*4.58,z=-9.65;
+    column(k,x,z,-pit,3.78,.74);
+    k.beam(iron,[x,-.46,z],[side*2.35,4.60,-10.25],.56,.55);
+    k.beam(gild,[x,-.15,z+.33],[side*2.32,4.56,-9.97],.15,.12);
+    for(let i=0;i<3;i++){
+      const xx=side*(5.65+2.2*i),zz=-6.88-i*.63;
+      k.cyl(iron,xx,.32,zz,.67,1.56);
+      for(const y of [-.38,.22,.91])k.cyl(oxhide,xx,y,zz,.72,.10);
+      k.cyl(rim,xx,1.20,zz,.50,.36);k.cyl(soot,xx,1.44,zz,.59,.15);
+      k.cyl(0xe6b173,xx,1.53,zz,.34,.065,0,0,0,true);
+      conduit(k,[[xx,-.49,zz],[xx,-1.41,zz],[side*3.65,-1.41,-10.0]],.18);
+    }
+    // The stepped cuts on both shoulders reveal descending counterweights and their cables.
+    for(let i=0;i<3;i++){
+      const xx=side*(5.35+2.62*i),zz=6.02-2.08*i;
+      k.box(iron,xx,-3.12,zz,1.04,2.2,.98);
+      for(let j=0;j<5;j++)k.box(casting,xx,-3.92+j*.38,zz,1.23,.13,1.19);
+      for(const d of [-.31,.31])k.wire(oxhide,[xx+d,-2,zz],[xx+d,-.39,zz],.056);
+      k.cyl(aged,xx,-.59,zz,.38,.77,0,0,Math.PI/2);
     }
   }
-  drawRoom[stage.key](kit);
-  kit.build(group);
-  const deckMap=makeDeck(THREE,stage.key);
-  deckMap.anisotropy=anisotropy;
-  const deck=new THREE.Mesh(new THREE.PlaneGeometry(25,16.8),
-    new THREE.MeshStandardMaterial({map:deckMap,roughness:.84,metalness:.14}));
-  deck.rotation.x=-Math.PI/2;deck.position.y=.015;deck.receiveShadow=true;
-  group.add(deck);
+  const z=-9.72;
+  for(let j=0;j<4;j++){
+    k.box(j%2?iron:skyIron,0,-.32+j*.21,z-j*.14,6.45-j*.57,.31,2.45-j*.29);
+    k.box(aged,0,-.17+j*.21,z+1.23-j*.285,6.44-j*.58,.052,.083);
+  }
+  k.box(casting,0,.88,z+.26,2.04,.81,1.25);k.box(soot,0,2.14,z-.17,2.19,2.72,.51);
+  for(const side of [-1,1]){
+    const x=side*1.15;
+    k.box(gild,x,1.34,z+.47,.36,.24,1.18);k.box(iron,x,.93,z+.98,.29,.73,.31);
+    for(let j=0;j<3;j++){
+      const xx=side*(.50+.43*j),h=2.64-.42*j;
+      k.box(gild,xx,1.39+h*.5,z-.50,.18,h,.27,0,0,-side*.22);
+    }
+  }
+  const y=3.47,zz=-10.69;
+  k.cyl(soot,0,y,zz-.17,2.22,.62,Math.PI/2);
+  k.shape("ring",oxhide,0,y,zz+.21,2.15,2.15,.78);
+  k.shape("ring",gild,0,y,zz+.32,1.87,1.87,.57);
+  for(let i=0;i<16;i++){
+    const a=i*TAU/16,xx=Math.sin(a),yy=Math.cos(a);
+    k.box(i%4?casting:gild,xx*2.25,y+yy*2.25,zz+.10,.24,i%4?.41:.61,.48,0,0,-a);
+    if(i%2===0)k.box(oxhide,xx*.96,y+yy*.96,zz+.26,.14,1.49,.18,0,0,-a);
+  }
+  k.shape("nut",gild,0,y,zz+.39,.52,.29,.52,Math.PI/2);
+  k.cyl(0xf4c184,0,y,zz+.57,.20,.12,Math.PI/2,0,0,true);
+}
+const stations={yard:freight,pumps:cooling,furnace:smelter,vault:advanceLock,throne:machineThrone};
+
+export function createDescentRoom(THREE,stage,anisotropy=1){
+  const group=new THREE.Group(),kit=architecture(THREE);
+  const layout=arenaLayout(stage.wave),pit=wells[stage.key];
+  addDeck(THREE,group,kit,stage,layout,anisotropy,pit);
+  addServiceBed(THREE,group,pit);
+  shaftWorks(kit,pit);
+  stations[stage.key](kit,pit,group,THREE);
+  receivingLift(kit,stage,layout,pit);kit.build(group);
   return group;
 }
