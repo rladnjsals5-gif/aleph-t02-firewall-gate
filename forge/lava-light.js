@@ -1,6 +1,6 @@
 // Only the visible lava is animated in the lightweight renderer. Frames are sampled
 // from the live river shader, with its occluders intact; the full-resolution rocks stay sharp.
-import { backplateFrame } from "./descent.js";
+import { frameForStage } from "./descent.js";
 
 const frames=4,secondsPerFrame=1.35;
 export function createFlowBackplates(){
@@ -14,6 +14,7 @@ export function createFlowBackplates(){
     const atlas=images.get(stage.key);
     if(!atlas.complete||!atlas.naturalWidth)return;
     const sw=atlas.naturalWidth/frames,sh=atlas.naturalHeight;
+    const backplateFrame=frameForStage(stage);
     const w=backplateFrame.width*view.s,h=backplateFrame.height*view.s;
     const x=view.cx-w/2,y=view.cy-h*backplateFrame.horizon;
     // Advance through the downstream samples and dissolve the loop at its seam.

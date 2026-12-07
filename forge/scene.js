@@ -72,8 +72,17 @@ function telegraphMesh(THREE, scene) {
     const {x,z,angle,radius,length,width,type}=plan;
     const dirX=Math.sin(angle),dirZ=Math.cos(angle);
     const at=(side,forward)=>[x+Math.cos(angle)*side+dirX*forward,z-Math.sin(angle)*side+dirZ*forward];
-    const rim=type==="summon"?[.74,.28,.98]:[.98,.38+.18*pct,.13];
-    const fill=type==="summon"?[.060,.013,.085]:[.065+.037*pct,.014,.012];
+    const danger=plan.danger;
+    const rim=danger?[1.0,.052+.06*pct,.105]:type==="summon"?[.74,.28,.98]:[.98,.38+.18*pct,.13];
+    const fill=danger?[.25+.055*pct,.004,.017]:[.065+.037*pct,.014,.012];
+    for(const site of plan.summons??[]){
+      const r=site.kind==="guard"?.90:.60;
+      for(let j=0;j<24;j++){
+        const a=j*Math.PI/12,b=(j+1)*Math.PI/12;
+        edge([site.x+r*Math.sin(a),site.z+r*Math.cos(a)],[site.x+r*Math.sin(b),site.z+r*Math.cos(b)],.11,rim);
+      }
+      edge([site.x-r*.39,site.z],[site.x+r*.39,site.z],.075,[.92,.48,.36]);
+    }
     const inner=rim.map(v=>v*(.1+.22*pct));
     if(type==="leap"||type==="charge") {
       const h=Math.max(width,(enemy.radius||0)+.7);
@@ -90,11 +99,11 @@ function telegraphMesh(THREE, scene) {
       const mid=at(0,length*.5);
       for(let i=0;i<p.length;i++){
         tri(mid,p[i],p[(i+1)%p.length],fill);
-        edge(p[i],p[(i+1)%p.length],.078,rim);
+        edge(p[i],p[(i+1)%p.length],danger?.15:.078,rim);
       }
       for(let k=.40;k<length+.12;k+=.81){
-        edge(at(-h*.38,k-.22),at(0,k+.06),.056,k/length<=pct?rim:inner);
-        edge(at(0,k+.06),at(h*.38,k-.22),.056,k/length<=pct?rim:inner);
+        edge(at(-h*.38,k-.22),at(0,k+.06),.056,danger?[.94,.48,.36]:k/length<=pct?rim:inner);
+        edge(at(0,k+.06),at(h*.38,k-.22),.056,danger?[.94,.48,.36]:k/length<=pct?rim:inner);
       }
       return;
     }
@@ -104,7 +113,7 @@ function telegraphMesh(THREE, scene) {
     for(let i=0;i<n;i++){
       const a=-half+2*half*i/n,b=-half+2*half*(i+1)/n;
       const pa=ringPoint(a,radius),pb=ringPoint(b,radius);
-      tri(origin,pa,pb,fill);edge(pa,pb,.085,rim);
+      tri(origin,pa,pb,fill);edge(pa,pb,danger?.15:.085,rim);
       if(pct>.05)edge(ringPoint(a,radius*pct),ringPoint(b,radius*pct),.055,inner);
       if(i%4===0)edge(ringPoint(a,radius-.16),pa,.055,rim);
     }
@@ -180,7 +189,7 @@ export function createScene(canvas, THREE) {
   const base=new THREE.Vector3(0,17.25,19.45),look=new THREE.Vector3(0,.55,-1.05);
   cam.position.copy(base);cam.lookAt(look);cam.updateMatrixWorld(true);
   const battleRotation=cam.quaternion.clone();
-  const familyEye=new THREE.Vector3(4.1,4.9,2.6);
+  const familyEye=new THREE.Vector3(reunion.focus.x-.8,4.9,reunion.focus.z+8);
   const familyLook=new THREE.Vector3(reunion.focus.x,reunion.focus.y,reunion.focus.z);
   const shotLook=new THREE.Vector3();
   const lightRoom=createRoomLighting(THREE,scene);
@@ -362,6 +371,8 @@ export function createScene(canvas, THREE) {
           burst(x,.75,z,[0xffb84c,0xe0a965,0x95f2e2],reduced?4:14,1);
           break;
         case "spawn":shock(x,z,ev.kind==="boss"?2.1:.83,0xe98163,.55);break;
+        case "bossHeal":shock(x,z,3.8,0x91efad,.70);label(ev.amount?"+"+ev.amount+" 재생":"재생 소진",0xabf3bf,x,3.62,z,reduced);break;
+        case "snare":label("갈퀴 감속",0xffbd6b,x,2.08,z,reduced);break;
         case "enrage":shock(x,z,3.2,0xff8b45,.58);if(!reduced)shake=Math.max(shake,.15);break;
         case "attack":
           if(ev.attackType==="slam") {
@@ -458,7 +469,9 @@ export function createScene(canvas, THREE) {
     const aimTrackX=reduced?0:clamp(game.p.x*.16,-1.4,1.4),aimTrackZ=reduced?0:clamp((game.p.z-1)*.15,-.62,.75);
     const smoothing=fresh?1:1-Math.exp(-dt*4.5);
     trackX+=(aimTrackX-trackX)*smoothing;trackZ+=(aimTrackZ-trackZ)*smoothing;
-    cam.position.copy(base);cam.position.x+=trackX;cam.position.z+=trackZ;
+    cam.position.copy(base);
+    if(stage.key==="throne")cam.position.sub(look).multiplyScalar(1.41).add(look);
+    cam.position.x+=trackX;cam.position.z+=trackZ-(stage.key==="throne"?.78:0);
     cam.quaternion.copy(battleRotation);
     if(!reduced && settings.shake!==false && shake>.001){
       cam.position.x+=Math.sin(clock*93)*shake*.50;
@@ -520,12 +533,17 @@ export function createScene(canvas, THREE) {
       }
       const m=item.model;
       m.group.position.set(en.x,.016,en.z);m.group.rotation.y=en.angle||0;
-      m.group.scale.setScalar(en.kind==="hound"?1.12:en.kind==="guard"?1.06:bossSheets[en.throne?'king':'boss'].scale);
+      m.group.scale.setScalar(en.kind==="imp"||en.kind==="hound"?1.12:en.kind==="guard"?1.06:bossSheets[en.throne?'king':'boss'].scale);
       m.update(en,dt,clock);painter.add(m.group);
       const r=en.kind==="boss"?1.58:en.kind==="guard"?.93:.68;
       add(blobs,0x111722,en.x,.040,en.z+.065,r*2.14,r*1.62,1,-Math.PI/2);
       if(en.hp>0){
         warnings.draw(en);
+        if(en.phase==="awaken"){
+          halo(en.x,en.z,1.87,0xb5caff);
+          add(ring,0xbecaff,en.x,1.65,en.z,1.80,1.96,1,.05,0,.07);
+          add(ring,0x959deb,en.x,1.65,en.z,1.80,1.96,1,.05,1.06,-.11);
+        }
         if(en.kind==="boss"&&en.exposure){
           const side=en.exposure==="flank";
           const angle=en.angle||0;
@@ -537,7 +555,7 @@ export function createScene(canvas, THREE) {
           billboard(bars,c,x,y,z,.064,.32);
         }
         if(en.kind!=="boss"&&(en.hp<en.maxHp||en.phase==="windup")){
-          const y=en.kind==="guard"?2.26:1.20, w=en.kind==="guard"?1.12:.83;
+          const y=en.kind==="guard"?2.26:en.kind==="imp"?2.08:1.20, w=en.kind==="guard"?1.12:.83;
           billboard(bars,0x192431,en.x,y,en.z,w+.055,.11);
           const part=clamp(en.hp/en.maxHp,0,1);
           billboard(bars,en.kind==="guard"?0xd8ac78:0xff8c84,en.x-(1-part)*w*.5,y+.008,en.z+.008,w*part,.058);

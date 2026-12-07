@@ -23,6 +23,9 @@ function getLibrary(THREE) {
     brass: [0xb7844e, 0.54, 0.50],
     redPlate: [0x7d413c, 0.54, 0.53],
     slag: [0x3a2731, 0.30, 0.83],
+    basalt: [0x342537, .24, .62],
+    magmaShell: [0xd45d21, .31, .53],
+    emberEdge: [0xffb83d, .39, .47],
     rust: [0x995843, 0.46, 0.58],
   };
   const materials = Object.fromEntries(Object.entries(surfaces).map(([key, [color, metalness, roughness]]) =>
@@ -34,6 +37,7 @@ function getLibrary(THREE) {
   materials.guardGlow = new THREE.MeshStandardMaterial({
     color: 0x9ef3ff, emissive: 0x38a8ec, emissiveIntensity: 2.4, roughness: 0.54,
   });
+  materials.lava = new THREE.MeshStandardMaterial({color:0xffb14a, emissive:0xff5416, emissiveIntensity:1.15});
   const kit = {geometries, materials};
   libraries.set(THREE, kit);
   return kit;
@@ -139,6 +143,64 @@ function guardRig(group, {pivot, part}) {
   return {body, head, arms, legs};
 }
 
+// The jailer's runner has a low mantis stance and a divided obsidian claw on each wrist.
+function impRig(group,{pivot,part}) {
+  const body=pivot(group,0,.96,0), head=pivot(body,0,.41,.25);
+  part(body,"plate","basalt",[0,-.04,0],[.53,.46,.38]);
+  part(body,"plate","lava",[0,.10,.07],[.49,.29,.36]);
+  part(body,"plate","magmaShell",[0,-.22,.13],[.35,.32,.28]);
+  for(const side of [-1,1]){
+    part(body,"plate","magmaShell",[side*.23,.18,.19],[.31,.25,.28],[0,0,side*.25]);
+    for(let j=0;j<3;j++)part(body,"plate","basalt",[side*(.22-j*.025),-.04-j*.12,.28],[.18,.09,.10],[0,0,side*.35]);
+    part(head,"cone","emberEdge",[side*.20,.20,-.04],[.095,.43,.095],[-.68,0,-side*.55]);
+    part(head,"cone","basalt",[side*.27,.35,-.15],[.053,.22,.061],[-.81,0,-side*.52]);
+    part(head,"plate","lava",[side*.14,.04,.215],[.090,.028,.068],[0,0,side*.25]);
+    part(head,"plate","emberEdge",[side*.125,.10,.18],[.17,.082,.11],[0,0,side*.31]);
+    part(head,"cone","emberEdge",[side*.12,-.115,.255],[.044,.17,.05],[2.86,0,0]);
+  }
+  part(head,"plate","magmaShell",[0,.01,0],[.27,.25,.26]);
+  part(head,"plate","basalt",[0,-.12,.15],[.20,.10,.15]);
+  for(let j=0;j<4;j++)part(body,"cone",j===0?"emberEdge":"basalt",[0,.42-j*.095,-.10-j*.12],[.10,.32-j*.035,.11],[-.72,0,0]);
+  const arms=[],legs=[];
+  for(const side of [-1,1]){
+    const shoulder=pivot(body,side*.46,.18,.01),fore=pivot(shoulder,side*.13,-.39,.03);
+    part(shoulder,"plate","basalt",[side*.06,-.10,0],[.31,.31,.32]);
+    part(shoulder,"plate","emberEdge",[side*.10,.01,-.015],[.32,.16,.30],[0,0,side*.33]);
+    part(shoulder,"cone","magmaShell",[side*.23,.09,-.08],[.115,.45,.13],[-.42,0,-side*.70]);
+    part(fore,"plate","lava",[0,-.17,.09],[.19,.33,.25]);
+    part(fore,"plate","magmaShell",[side*.054,-.19,.025],[.22,.335,.24],[-.28,0,side*.08]);
+    for(let j=0;j<3;j++){
+      const x=(j-1)*.112;
+      part(fore,"cone","basalt",[x,-.46,.24+Math.abs(j-1)*.02],[.067,.34,.095],[2.41,0,x]);
+      part(fore,"cone","emberEdge",[x,-.55,.36],[.036,.19,.050],[1.65,0,x]);
+    }
+    arms.push({shoulder,fore,side});
+    const hip=pivot(body,side*.265,-.25,-.07),ankle=pivot(hip,0,-.37,.09);
+    part(hip,"plate","magmaShell",[0,-.17,.035],[.23,.25,.23]);
+    part(ankle,"plate","basalt",[0,-.13,-.05],[.145,.24,.16],[-.35,0,0]);
+    part(ankle,"plate","magmaShell",[0,-.27,.075],[.17,.10,.27]);
+    for(const x of [-.08,.08])part(ankle,"cone","emberEdge",[x,-.28,.25],[.045,.20,.05],[1.66,0,0]);
+    legs.push({hip,ankle,side});
+  }
+  return {body,head,arms,legs};
+}
+
+function poseImp(rig,p) {
+  const {body,head,arms,legs}=rig;
+  body.position.y=.98+p.breathing+.075*Math.abs(Math.sin(p.stride))*p.motion-.22*p.anticipation+.60*p.leap;
+  body.rotation.x=.18+.34*p.anticipation-.27*p.strike;
+  head.rotation.x=-body.rotation.x*.66;
+  for(const {shoulder,fore,side} of arms){
+    shoulder.rotation.z=side*(.31+.67*p.anticipation-.29*p.strike);
+    shoulder.rotation.x=-.27+side*.45*Math.sin(p.stride)*p.motion-1.18*p.strike;
+    fore.rotation.x=-.38-.66*p.anticipation+.43*p.strike;
+  }
+  for(const {hip,ankle,side} of legs){
+    hip.rotation.x=side*.67*Math.sin(p.stride)*p.motion-.42*p.anticipation+.37*p.strike;
+    ankle.rotation.x=.28+.46*p.anticipation;
+  }
+}
+
 function desiredPose(enemy, kind, time, stride, age, impact) {
   const hound = kind === "hound";
   const boss = kind === "boss";
@@ -156,7 +218,7 @@ function desiredPose(enemy, kind, time, stride, age, impact) {
   const hurt = Math.sin(impact * Math.PI) * impact + Math.min(0.25, enemy.recoil || 0);
   const type = enemy.plan?.type;
   return {boss, anticipation, strike, recover, motion, breathing, hurt, stride,
-    leap: hound && attack ? Math.sin(progress * Math.PI) : 0,
+    leap: (hound || kind === "imp") && attack ? Math.sin(progress * Math.PI) : 0,
     slam: boss && type === "slam", charge: boss && type === "charge",
     summon: boss && type === "summon", sweep: type === "sweep"};
 }
@@ -216,7 +278,7 @@ export function createMonster(THREE, kind, throne = false) {
   const builder = makeBuilder(THREE);
   const rig = kind === "hound" ? houndRig(model, builder)
     : kind === "boss" ? createBossRig(THREE,model,throne)
-      : guardRig(model, builder);
+      : kind === "imp" ? impRig(model,builder) : guardRig(model, builder);
   let lastPhase;
   let age = 0;
   let stride = 0;
@@ -233,9 +295,10 @@ export function createMonster(THREE, kind, throne = false) {
     if (lastHealth !== Infinity && enemy.hp < lastHealth) impact = 1;
     lastHealth = enemy.hp ?? lastHealth;
     impact = Math.max(0, impact - step * 4.5);
-    stride = (stride + step * (kind === "hound" ? 16 : kind === "guard" ? 8 : 6)) % TAU;
+    stride = (stride + step * (kind === "hound" ? 16 : kind === "imp" ? 13 : kind === "guard" ? 8 : 6)) % TAU;
     const pose = desiredPose(enemy, kind, time || 0, stride, age, impact);
     if (kind === "hound") poseHound(rig, pose, time || 0);
+    else if (kind === "imp") poseImp(rig,pose);
     else if (kind === "boss") {
       const exposure=enemy.exposure===undefined && enemy.phase==="recover" && enemy.plan?.type==="slam" ? "core" : enemy.exposure;
       poseBoss(rig,pose,time||0,(enemy.hp??1)/Math.max(1,enemy.maxHp||1),exposure);

@@ -7,7 +7,7 @@
   <meta name="description" content="아버지를 구하러 용암 감옥으로 내려가는 무기공 리벳의 3D 액션 RPG">
   <link rel="icon" type="image/webp" href="./assets/rivet-face.webp?foundry-whispers">
   <title>잔불의 성채 · 용암 감옥</title>
-  <link rel="stylesheet" href="./style.css?foundry-whispers">
+  <link rel="stylesheet" href="./style.css?hell-apse">
   <link rel="stylesheet" href="./aim.css">
 </head>
 <body>
@@ -86,6 +86,7 @@
         <div id="boss-hud" class="boss-hud" hidden>
           <div><strong id="boss-name">용광로 짐승</strong><span id="boss-phase"></span></div>
           <div id="boss-meter" class="meter boss-meter" role="progressbar" aria-label="보스 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="boss-fill"></i></div>
+          <p id="boss-regen" hidden></p>
           <p class="boss-hint" id="boss-hint" hidden></p>
         </div>
         <aside id="story-panel" aria-label="리벳이 새벽에 엿들은 이야기" hidden>
@@ -179,7 +180,8 @@
             <li><b>소환된 적부터 모두 처치하세요.</b> 사냥개가 모이면 Q로 대포를 꺼내고, 떨어진 파수꾼까지 처리하세요. 한 마리라도 남으면 측면 방패가 열리지 않습니다.</li>
             <li><b>휩쓸기 다음이 가장 쉬운 기회입니다.</b> 공격 범위 밖으로 빠져 보스의 옆을 잡으세요. 돌진 때는 진행선 가까이에서 옆으로 비켜 아슬아슬하게 피하면 또 한 번 열립니다.</li>
             <li><b>‘측면 개방’이 뜨면 옆이나 등 뒤에서 쏘세요.</b> 기준은 기계왕이 바라보는 방향입니다. 개방 시간은 평소 1.45초, 분노 후 1.10초입니다. 정면에서는 개방 중에도 피해가 0입니다.</li>
-            <li><b>내려찍기 때는 거리를 벌리세요.</b> 지옥에서는 가슴 핵이 열리지 않습니다. 공격 순서는 소환 → 휩쓸기 → 돌진 → 내려찍기의 반복입니다. 체력 ⅓부터는 예고가 사라지니 직전 공격이 끝날 때 다음 회피를 준비하세요.</li>
+            <li><b>내려찍기 때는 거리를 벌리세요.</b> 지옥에서는 가슴 핵이 열리지 않습니다. 공격 순서는 소환 → 휩쓸기 → 돌진 → 내려찍기의 반복입니다. 각성할 때 1초간 무적입니다. 분노 2단계에서도 모든 기술은 최소 0.65초 동안 붉은 경고를 먼저 표시합니다.</li>
+            <li><b>90초에 한 번만 재생합니다.</b> 보스방에 들어온 뒤 전투 시간 1분 30초에 최대 체력의 30%를 회복합니다. 잿불갈퀴의 옆구리 도약은 붉은 길에서 벗어나 피하세요. 대시는 감속 중에도 제 속도입니다.</li>
           </ol>
         </details>
         <p class="small-note">미니건은 한 적에게 연사를 집중할 때, 대포는 적이 한곳에 몰렸을 때 유리합니다. 용광로 짐승을 처치하고 남은 적을 정리하면 2구역에 진입합니다. 기계왕과 지원병을 쓰러뜨리면 승리하고, 리벳의 체력이 0이 되면 패배합니다.</p>
@@ -224,6 +226,6 @@
     </dialog>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
-  <script type="module" src="./main.js?foundry-whispers"></script>
+  <script type="module" src="./main.js?hell-apse"></script>
 </body>
 </html>

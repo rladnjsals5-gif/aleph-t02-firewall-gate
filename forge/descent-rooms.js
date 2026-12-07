@@ -30,6 +30,7 @@ export function createRoomLighting(THREE,scene){
 function architecture(THREE) {
   const geo={
     box:new THREE.BoxGeometry(1,1,1),cylinder:new THREE.CylinderGeometry(1,1,1,16),
+    flame:new THREE.ConeGeometry(1,1,6),
     ring:new THREE.TorusGeometry(1,.10,7,32),nut:new THREE.CylinderGeometry(1,1,1,8),
   };
   const metal=new THREE.MeshStandardMaterial({roughness:.75,metalness:.25});
@@ -294,7 +295,7 @@ function advanceLock(k,pit,group,THREE){
   k.box(iron,x,3.06,zz,6.39,.43,1.10);
   workLamp(k,x,2.94,zz+.66,0xdfb27c);
 }
-function machineThrone(k,pit){
+function throneSeat(k,pit){
   const skyIron=0x454c48,gild=0xa18a62;
   // Two inclined heavy chords bring the freight lift rails to the winding drum above the seat.
   for(const side of [-1,1]){
@@ -345,6 +346,132 @@ function machineThrone(k,pit){
   k.shape("nut",gild,0,y,zz+.39,.52,.29,.52,Math.PI/2);
   k.cyl(0xf4c184,0,y,zz+.57,.20,.12,Math.PI/2,0,0,true);
 }
+function roseGlass(THREE,group,depth) {
+  // Radially cut glass, with individual lead seams and streaks inside each coloured pane.
+  const c=document.createElement("canvas");c.width=c.height=640;
+  const g=c.getContext("2d");g.translate(320,320);g.scale(302,302);
+  g.fillStyle="#261f36";g.beginPath();g.arc(0,0,1,0,TAU);g.fill();
+  const at=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r];
+  function pane(points,stops){
+    const grad=g.createLinearGradient(...points[0],...points[2]);grad.addColorStop(0,stops[0]);grad.addColorStop(.61,stops[1]);grad.addColorStop(1,stops[2]);
+    g.beginPath();g.moveTo(...points[0]);for(const xy of points.slice(1))g.lineTo(...xy);
+    g.closePath();g.fillStyle=grad;g.fill();g.strokeStyle="#472c37";g.lineWidth=.014;g.stroke();
+  }
+  const ruby=["#67293d","#ee5c53","#ffba68"],amber=["#98482d","#ffd38a","#fff0ad"],ice=["#4b526f","#8dbdd3","#d3e8e4"];
+  for(let n=0;n<16;n++){
+    const a=n*TAU/16,d=TAU/32;
+    pane([at(a,.12),at(a-d*.82,.37),at(a,.71),at(a+d*.82,.37)],n%4?ruby:amber);
+    pane([at(a+d,.42),at(a+d*.13,.72),at(a+d,.90),at(a+d*1.87,.72)],n%2?ice:ruby);
+    pane([at(a-d,.88),at(a,.79),at(a+d,.88),at(a+d,.96),at(a-d,.96)],n%4?amber:ice);
+  }
+  for(const [r,col,w] of [[.10,"#ffe3a5",.03],[.73,"#c8a088",.012],[.97,"#f4c687",.022],[.994,"#79565a",.015]]){
+    g.beginPath();g.arc(0,0,r,0,TAU);g.strokeStyle=col;g.lineWidth=w;g.stroke();
+  }
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(6.40,6.40),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,toneMapped:false}));
+  mesh.name="ThroneRoseGlass";mesh.position.set(0,4.94,depth);group.add(mesh);
+}
+
+// Light falls through the broken crown of the vault; its ground reflection stays north of combat.
+function apseLight(THREE,group) {
+  const c=document.createElement("canvas");c.width=256;c.height=512;
+  const g=c.getContext("2d"),haze=g.createLinearGradient(0,0,c.width,0);
+  for(const [off,ink] of [[0,"#45548800"],[.22,"#747fc713"],[.41,"#87bdf26b"],[.54,"#d9e4f3a6"],[.62,"#89b4e553"],[.82,"#676faf16"],[1,"#52659800"]])haze.addColorStop(off,ink);
+  g.fillStyle=haze;g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation="destination-in";const fade=g.createLinearGradient(0,0,0,512);
+  fade.addColorStop(0,"#fff0");fade.addColorStop(.08,"#fff");fade.addColorStop(.57,"#fffb");fade.addColorStop(1,"#fff0");
+  g.fillStyle=fade;g.fillRect(0,0,256,512);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+  const mat=new THREE.MeshBasicMaterial({map:tex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:.49,toneMapped:false});
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute([-1.0,11.4,-11.9,.8,11.4,-11.9,-3.0,.12,-4.0,2.3,.12,-4.0],3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute([0,1,1,1,0,0,1,0],2));geo.setIndex([0,2,1,1,2,3]);
+  group.add(new THREE.Mesh(geo,mat));
+}
+
+function machineThrone(k,pit,group,THREE) {
+  const plum=0x422c3a,dark=0x282431,bronze=0xb28b60,red=0x74283b;
+  const back=-13.05;
+  // The old winding throne remains embedded in the base of the apse.
+  const seat=architecture(THREE),dias=new THREE.Group();throneSeat(seat,pit);seat.build(dias);
+  dias.position.set(0,.35,-2.19);group.add(dias);
+  k.box(plum,0,4.45,back-.55,8.9,10.2,.98);
+  k.cyl(dark,0,4.94,back-.11,3.39,.38,Math.PI/2);
+  roseGlass(THREE,group,back+.14);
+  apseLight(THREE,group);
+  // Velvet, brass ribs and the coronet pick out the empty seat under the rose.
+  k.box(0x5e2439,0,2.17,-11.88,1.53,2.06,.25);
+  for(let j=0;j<3;j++)for(const side of [-1,1]){
+    const y=1.48+j*.46;
+    k.beam(bronze,[0,y,-11.705],[side*.61,y+.56,-11.705],.050,.052);
+    k.box(0xd29b60,side*.64,y+.52,-11.70,.10,.10,.07,0,0,.785);
+  }
+  for(const [radius,mat] of [[3.22,bronze],[3.47,plum],[3.59,bronze]])k.shape("ring",mat,0,4.94,back+.19,radius,radius,1.17);
+  for(let n=0;n<20;n++){
+    const a=n*TAU/20;
+    k.box(n%5?bronze:0xffcc91,3.55*Math.sin(a),4.94+3.55*Math.cos(a),back+.24,.11,n%5?.26:.50,.20,0,0,-a,n%5===0);
+  }
+  // Ribbed piers and lancet windows curve around the rear of the arena.
+  const piers=[[-17.1,4],[-17.1,-2.7],[-15.1,-8.15],[-11.35,-11.75],[-7.62,-13.15],[-3.88,-13.43],[3.88,-13.43],[7.62,-13.15],[11.35,-11.75],[15.1,-8.15],[17.1,-2.7],[17.1,4]];
+  for(const [x,z] of piers){
+    const h=Math.abs(x)>16?6.9:8.1;
+    k.shape("nut",plum,x,1.0,z,1.0,5.0,1.0);
+    k.shape("nut",dark,x,h*.49,z,.68,h,.68);
+    for(let j=0;j<8;j++){
+      const a=j*TAU/8;
+      k.cyl(j%2?0x6c4850:0x99765c,x+.57*Math.cos(a),h*.49,z+.57*Math.sin(a),.117,h);
+    }
+    for(const y of [.32,.58,2.60,h-.58,h-.32,h]){
+      const r=y===2.60?.71:.91;k.shape("nut",y===2.60?bronze:plum,x,y,z,r,.22,r);
+      k.shape("nut",bronze,x,y+.13,z,r*.97,.058,r*.97);
+    }
+  }
+  for(let i=0;i<piers.length-1;i++){
+    if(i===5)continue;
+    const [x,z]=piers[i],[xx,zz]=piers[i+1],dx=xx-x,dz=zz-z,len=Math.hypot(dx,dz),rot=-Math.atan2(dz,dx);
+    const mid=[(xx+x)/2,(zz+z)/2],nx=-dz/len,nz=dx/len;
+    const loc=(t,y,off=0)=>[x+dx*t+nx*off,y,z+dz*t+nz*off];
+    k.box(plum,mid[0]-nx*.37,2.28,mid[1]-nz*.37,len,6.30,.58,0,rot);
+    for(const t of [.25,.50,.75]){
+      const point=loc(t,2.74,.04);k.box(red,...point,.61,3.6,.14,0,rot);
+      const bar=loc(t,3.0,.15);k.box(t===.5?0xee9f66:0xb35c59,...bar,.105,2.55,.089,0,rot,0,true);
+    }
+    for(const side of [-1,1]){
+      let prev=loc(.5+side*.48,4.35);
+      for(let j=1;j<=8;j++){
+        const t=j/8,end=loc(.5+side*.48*(1-t*t),4.35+2.96*t);
+        k.beam(bronze,prev,end,.29,.27);prev=end;
+      }
+    }
+    // Pennants hang in the side chapels; a split tail and an inlaid chevron give them a readable silhouette.
+    const flag=loc(.5,4.77,.29);
+    k.box(0x822039,...flag,.90,2.80,.115,0,rot);
+    k.beam(0xa34550,loc(.5-.27/len,3.38,.28),loc(.5-.27/len,3.02,.28),.35,.15);
+    k.beam(0xa34550,loc(.5+.27/len,3.38,.28),loc(.5+.27/len,3.02,.28),.35,.15);
+    for(const side of [-1,1])k.beam(bronze,loc(.5+side*.29/len,5.03,.40),loc(.5,4.60,.40),.083,.072);
+    k.beam(plum,loc(0,7.45),loc(1,7.45),.48,.50);
+    k.beam(bronze,loc(0,7.74),loc(1,7.74),.13,.33);
+  }
+  for(const side of [-1,1]){
+    for(const [span,z,h] of [[4.8,-11.8,2.55],[11.2,-8.55,1.9],[15.35,-5.35,1.4],[14.7,3.12,.80],[7.8,8.0,.58]]){
+      const x=side*span;
+      k.shape("nut",plum,x,-.18,z,.80,1.05,.80);k.cyl(bronze,x,h*.47,z,.34,h);
+      k.shape("nut",dark,x,h,z,.74,.22,.74);k.cyl(0xfc6a31,x,h+.15,z,.54,.07,0,0,0,true);
+      for(let j=0;j<5;j++){
+        const a=j*TAU/5;
+        k.shape("flame",j%2?0xff8a38:0xffc456,x+.26*Math.cos(a),h+.45,z+.26*Math.sin(a),.19,.75+j%2*.24,.18,0,0,.2*Math.cos(a),true);
+      }
+      k.shape("flame",0xffe6a1,x,h+.57,z,.22,1.08,.22,0,0,0,true);
+    }
+    const x=side*5.1;
+    k.box(red,x,4.65,back+.57,.99,4.1,.13);
+    k.box(bronze,x,6.76,back+.59,1.20,.12,.19);
+    k.box(0xbd8059,x,4.59,back+.66,.085,3.64,.039);
+    k.box(0xbd8059,x,4.88,back+.70,.42,.42,.045,0,0,.785);
+    for(let n=0;n<4;n++)k.beam(0x69505c,[side*(4.42+n*3.23),6.9,back-1.9],[side*(3.05+n*2.20),11.1,back-4.8],.23,.49);
+  }
+}
+
 const stations={yard:freight,pumps:cooling,furnace:smelter,vault:advanceLock,throne:machineThrone};
 
 export function createDescentRoom(THREE,stage,anisotropy=1){
@@ -353,7 +480,9 @@ export function createDescentRoom(THREE,stage,anisotropy=1){
   addDeck(THREE,group,kit,stage,layout,anisotropy,pit);
   stations[stage.key](kit,pit,group,THREE);
   receivingLift(kit,stage,layout,pit);kit.build(group);
-  const stationMotion=group.userData.animate,flow=addLavaCavern(THREE,group,stage);
+  const cavern=new THREE.Group();group.add(cavern);
+  if(stage.key==="throne")cavern.scale.set(1.37,1,1.33);
+  const stationMotion=group.userData.animate,flow=addLavaCavern(THREE,cavern,stage);
   group.userData.animate=t=>{flow(t);stationMotion?.(t);};
   return group;
 }

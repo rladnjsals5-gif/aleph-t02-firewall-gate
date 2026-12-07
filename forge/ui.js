@@ -65,7 +65,7 @@ const captions = {
 
 const bossPhases = {
   windup: "공격 준비", charge: "돌진", attack: "공격 중", recover: "냉각 중",
-  rage: "과열", enraged: "과열",
+  awaken:"각성 · 무적", rage: "과열", enraged: "과열",
 };
 const growthById = new Map(growth.map(item => [item.id, item]));
 const bossTells = {
@@ -496,6 +496,16 @@ export function createUI(actions) {
         else if (boss.plan?.type === "slam") guidance = "내려찍기 · 거리를 벌리고 다음 소환에 대비";
         else guidance = "휩쓸기가 끝나면 측면 개방 · 미리 옆으로 이동";
       }
+      if(boss.phase==="awaken") guidance="1초 무적 · 다음 공격을 피할 자리로 이동";
+      else if(boss.phase==="windup" && bossTells[boss.plan?.type]) guidance=bossTells[boss.plan.type];
+      const regen=byId("boss-regen");
+      visible(regen,Boolean(game.hell));
+      byId("boss-hud").classList.toggle("awakening",boss.phase==="awaken");
+      if(game.hell){
+        const left=Math.max(0,Math.ceil(boss.healAt-game.elapsed-1e-8));
+        nodeText(regen,boss.healUsed ? "재생 소진" : `체력 30% 재생까지 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`);
+        regen.classList.toggle("imminent",!boss.healUsed && left<=10);
+      }
       const phase = bossPhases[boss.phase] ?? "";
       nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? [`분노 ${boss.rage}단계`, phase] : [phase]).filter(Boolean).join(" · "));
       const bossHint = byId("boss-hint");
@@ -520,7 +530,7 @@ export function createUI(actions) {
     const lessonAction = touchControls.hidden ? lesson?.action : lesson?.touchAction;
     const cue = lessonAction || (game.portal
       ? (game.portal.armed === false ? "승강기에서 한 걸음 물러났다가 다시 들어오세요" : "승강기 포탈로 이동하세요")
-      : taunt);
+      : game.elapsed < game.p.snaredUntil ? "잿불갈퀴에 붙잡혔다 · 대시로 이탈" : taunt);
     visible(fields["battle-message"], Boolean(cue) && !storyOpen && name === "playing");
     if (cue) nodeText(fields["lesson-action"], cue);
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));

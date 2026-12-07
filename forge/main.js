@@ -2,9 +2,9 @@ import {growthName} from "./growth.js";
 import {aimAt, makeReticle} from "./aim.js";
 import {constrainToArena, waypointInArena} from "./arena-layout.js";
 import {ForgeGame, PLAYER_RADIUS} from "./sim.js";
-import {createUI} from "./ui.js?foundry-whispers";
+import {createUI} from "./ui.js?hell-apse";
 import {Soundstage} from "./audio.js";
-import {openSave, exportRuns, VERSION} from "./save.js?foundry-whispers";
+import {openSave, exportRuns, VERSION} from "./save.js?hell-apse";
 import {advanceRescue, beginRescue, RESCUE_SECONDS} from "./rescue-story.js";
 
 const arena=document.getElementById("arena");
@@ -12,7 +12,7 @@ const reticle=makeReticle(arena.parentElement,arena);
 let mousePoint=null,lastMark=-10;
 const startButton=document.querySelector("#title-screen [data-action=start]");
 const held=new Set();
-const enemiesKo={hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"보스"};
+const enemiesKo={imp:"잿불갈퀴",hound:"재갈퀴 사냥개",guard:"철갑 파수꾼",boss:"보스"};
 
 let ui, notice="", game=new ForgeGame(), activeView, viewKind="", webView, lightView, lightCanvas;
 let viewRequest=0, loading=false, contextLost=false, finished=false, runId="", lastHit="";
@@ -70,7 +70,7 @@ async function selectView(forceLight=false) {
   let useLight=forceLight||storage.settings.light||contextLost;
   if(!useLight && !webView){
     try {
-      const [THREE,mod]=await Promise.all([import("./vendor/three.module.min.js"),import("./scene.js")]);
+      const [THREE,mod]=await Promise.all([import("./vendor/three.module.min.js"),import("./scene.js?hell-apse")]);
       if(entry!==viewRequest) return;
       webView=mod.createScene(arena,THREE);
     } catch {
@@ -79,7 +79,7 @@ async function selectView(forceLight=false) {
     }
   }
   if(useLight&&!lightView){
-    const mod=await import("./light.js");
+    const mod=await import("./light.js?hell-apse");
     if(entry!==viewRequest) return;
     lightView=mod.createLight(createLightCanvas());
   }

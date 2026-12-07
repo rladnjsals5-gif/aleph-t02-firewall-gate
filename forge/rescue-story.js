@@ -3,9 +3,9 @@ import {PLAYER_RADIUS} from "./sim.js";
 
 export const RESCUE_SECONDS = 4.6;
 export const reunion = {
-  father: {x:5.18, z:-4.92},
-  rivet: {x:4.38, z:-4.22},
-  focus: {x:4.9, y:1.16, z:-5.4},
+  father: {x:6.93, z:-8.57},
+  rivet: {x:6.13, z:-7.87},
+  focus: {x:6.65, y:1.16, z:-9.05},
 };
 
 const arrivals = [

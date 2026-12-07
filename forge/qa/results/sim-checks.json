@@ -6,7 +6,7 @@
       "passed": true,
       "facts": {
         "miniDamage": 13,
-        "cannonNearbyDamage": 38,
+        "cannonNearbyDamage": 36,
         "outsideDamage": 0,
         "shotsDuringSwap": 0
       }
@@ -15,7 +15,7 @@
       "name": "사냥개 공격 예고 및 파수꾼 정면 방어",
       "passed": true,
       "facts": {
-        "warningSeconds": 0.6,
+        "warningSeconds": 0.6779999999999999,
         "houndDamage": 10,
         "guardFrontDamage": 3,
         "guardBackDamage": 13

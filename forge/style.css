@@ -449,3 +449,15 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
 
 .rivet-link { display:inline-flex; align-items:center; gap:.6rem; color:#ffe2ba; }
 .rivet-link img { border-radius:50%; object-fit:cover; border:1px solid #a77d54; }
+
+#boss-regen { margin:.18rem 0 0; color:#b8d3bd; font-size:.62rem; text-align:center; font-variant-numeric:tabular-nums; }
+#boss-regen.imminent { color:#ffcc7d; font-weight:700; }
+.boss-hud.awakening { border-color:#b2baf2; }
+.boss-hud.awakening .boss-meter i { background:#bac8ff; }
+
+@media (min-width:651px) {
+  .boss-hud { top:6.1rem; left:.85rem; width:clamp(10rem,21vw,16.5rem); transform:none; }
+}
+@media (max-width:650px) {
+  .boss-hud { top:2.65rem; left:auto; right:.35rem; width:min(41%,11rem); transform:none; }
+}

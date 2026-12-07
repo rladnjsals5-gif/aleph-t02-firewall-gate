@@ -5,7 +5,7 @@ export const prisonCells = [
   [{key:'cooling', x:7.4, z:-6.6, crew:['driller'], phase:.8}],
   [{key:'west', x:-8.1, z:-7.75, crew:['rigger'], phase:2.6},
    {key:'east', x:7.1, z:-7.55, crew:['welder'], phase:1.3}],
-  [{key:'father', x:5.7, z:-7.25, crew:['father'], phase:0}],
+  [{key:'father', x:7.45, z:-10.9, crew:['father'], phase:0}],
 ];
 export const prisonFrames = {size:272, span:5.8, horizon:.62, columns:6, idle:12, escape:12, free:6, period:3.2, duration:2.65};
 export const prisonAt = wave => prisonCells[wave - 1] ?? [];

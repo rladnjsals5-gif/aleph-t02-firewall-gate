@@ -1,6 +1,6 @@
 // Painted orthographic arena for devices without WebGL. Sprite sheets are baked
 // from the same rigs as the real-time scene; all combat still uses ForgeGame.
-import { backplateFrame, descentStage } from "./descent.js";
+import { frameForStage, descentStage } from "./descent.js";
 import { createFlowBackplates } from "./lava-light.js";
 import { arenaLayout } from "./arena-layout.js";
 import { portalFace } from "./portal.js";
@@ -18,6 +18,7 @@ const HERO_SCALE = 1.30;
 const sheets = {
   hero: { file: 'hero', cell: 112, span: 2.85, anchor: .68 },
   hound: { file: 'hound', cell: 96, span: 3.0, anchor: .55 },
+  imp: {file:'imp',cell:112,span:3.15,anchor:.64,scale:1.12},
   guard: { file: 'guard', cell: 112, span: 3.35, anchor: .68 },
   ...bossSheets,
 };
@@ -116,6 +117,7 @@ export function createLight(canvas) {
     bg.fillStyle="#"+stage.sky.toString(16).padStart(6,"0");
     bg.fillRect(0,0,view.w,view.h);
     if(plate.naturalWidth){
+      const backplateFrame=frameForStage(stage);
       const w=backplateFrame.width*view.s, h=backplateFrame.height*view.s;
       bg.drawImage(plate,view.cx-w*.5,view.cy-h*backplateFrame.horizon,w,h);
     }else{
@@ -139,9 +141,10 @@ export function createLight(canvas) {
     if(rect.width<2 || rect.height<2)return;
     const ratio=Math.min(1.5,globalThis.devicePixelRatio||1);
     const w=Math.round(rect.width*ratio),h=Math.round(rect.height*ratio);
-    if(w===view.w&&h===view.h)return;
+    const throne=currentStage?.key==="throne";
+    if(w===view.w&&h===view.h&&throne===view.throne)return;
     canvas.width=back.width=w;canvas.height=back.height=h;
-    view={w,h,s:Math.min(w/27.55,h/12.75),cx:w*.5,cy:h*.567};
+    view={w,h,throne,s:throne?Math.min(w/34,h/22.7):Math.min(w/27.55,h/12.75),cx:w*.5,cy:h*(throne?.68:.567)};
     backgroundDirty=true;
   }
   function project(x,z,y=0){return {x:view.cx+x*view.s,y:view.cy+(z*DEPTH-y*ELEVATION)*view.s};}
@@ -152,8 +155,9 @@ export function createLight(canvas) {
   function drawForecast(enemy,progress,isActive=false){
     const plan=enemy.plan;
     if(!plan)return;
-    const saturated=isActive?'#ffe5a9':'#ffb287';
-    const fill=isActive?'#ff7a5633':'rgba(253,104,74,'+(.08+.09*progress)+')';
+    const danger=plan.danger;
+    const saturated=isActive?'#ffe5a9':danger?'#ff5967':'#ffb287';
+    const fill=isActive?'#ff7a5633':danger?'rgba(247,29,61,'+(.29+.10*progress)+')':'rgba(253,104,74,'+(.08+.09*progress)+')';
     const transform=(side,forward)=>{
       const x=plan.x+side*Math.cos(plan.angle)+forward*Math.sin(plan.angle);
       const z=plan.z-side*Math.sin(plan.angle)+forward*Math.cos(plan.angle);
@@ -172,10 +176,13 @@ export function createLight(canvas) {
         const angle=Math.PI/2+Math.PI*i/14;
         pts.push(transform(Math.sin(angle)*r,Math.cos(angle)*r));
       }
-      poly(ctx,pts,fill,saturated,Math.max(1.25,view.s*.034));
+      poly(ctx,pts,fill,saturated,Math.max(1.25,view.s*(danger?.088:.034)));
       for(let f=.8;f<len;f+=1.1){
         const tip=transform(0,f),rear=transform(0,f-.26);
-        stroke(ctx,tip,rear,'#ffd5ad',Math.max(.95,view.s*.032));
+        if(danger){
+          stroke(ctx,transform(-r*.33,f-.35),tip,'#ffd2b4',Math.max(1.3,view.s*.055));
+          stroke(ctx,tip,transform(r*.33,f-.35),'#ffd2b4',Math.max(1.3,view.s*.055));
+        }else stroke(ctx,tip,rear,'#ffd5ad',Math.max(.95,view.s*.032));
       }
     }else if(plan.type==='sweep'){
       const at=project(plan.x,plan.z);pts=[[at.x,at.y]];
@@ -183,12 +190,17 @@ export function createLight(canvas) {
         const a=-plan.arc+2*plan.arc*i/22;
         pts.push(transform(Math.sin(a)*plan.radius,Math.cos(a)*plan.radius));
       }
-      poly(ctx,pts,fill,saturated,Math.max(1.25,view.s*.034));
+      poly(ctx,pts,fill,saturated,Math.max(1.25,view.s*(danger?.088:.034)));
     }else{
       const p=project(plan.x,plan.z),r=view.s*plan.radius;
-      const color=plan.type==='summon'?'#d69df7':saturated;
+      const color=plan.type==='summon'&&!danger?'#d69df7':saturated;
+      for(const site of plan.summons??[]){
+        const q=project(site.x,site.z),rr=view.s*(site.kind==="guard"?.9:.60);
+        oval(ctx,q.x,q.y,rr,rr*DEPTH,"#c827493e",saturated,Math.max(1.8,view.s*.06));
+        stroke(ctx,[q.x-rr*.4,q.y],[q.x+rr*.4,q.y],"#ffd5a9",1.5);
+      }
       ctx.setLineDash(plan.type==='summon'?[7,5]:[]);
-      oval(ctx,p.x,p.y,r,r*DEPTH,fill,color,Math.max(1.25,view.s*.037));
+      oval(ctx,p.x,p.y,r,r*DEPTH,fill,color,Math.max(1.25,view.s*(danger?.088:.037)));
       ctx.setLineDash([]);
       if(progress>0)oval(ctx,p.x,p.y,r*progress,r*progress*DEPTH,null,'#ffd7a185',1.3);
     }
@@ -213,7 +225,7 @@ export function createLight(canvas) {
     }else{
       // Short local silhouette while a sprite sheet decodes on a slow device.
       const h=(hero?1.87:kind==='boss'?3.55:kind==='guard'?2.2:1.1)*s*.8,w=(hero?.4:rad*1.48)*s;
-      const body=hero?'#dfcba8':kind==='boss'?'#996553':kind==='guard'?'#8ea4aa':'#a16c80';
+      const body=hero?'#dfcba8':kind==='boss'?'#996553':kind==='guard'?'#8ea4aa':kind==='imp'?'#f2973f':'#a16c80';
       poly(ctx,[[xx-w*.3,yy],[xx-w*.7,yy-h*.48],[xx-w*.9,yy-h*.72],[xx,yy-h],[xx+w*.72,yy-h*.65],[xx+w*.40,yy]],body,'#18232a',.9);
       const end=hero?spriteMuzzle(e,time):{x:e.x+Math.sin(e.angle)*.5,z:e.z+Math.cos(e.angle)*.5,y:.65};
       const tip=project(end.x,end.z,end.y);
@@ -222,6 +234,11 @@ export function createLight(canvas) {
     }
     ctx.restore();
     if(dd<1)return;
+    if(e.phase==="awaken"){
+      const q=project(e.x,e.z,1.60);
+      oval(ctx,q.x,q.y,s*1.76,s*1.88,"#9fa8ff21","#c4caff",Math.max(2,s*.075));
+      oval(ctx,xx,yy,s*1.80,s*1.8*DEPTH,null,"#a2baff",Math.max(1.4,s*.056));
+    }
     if(kind==='boss' && e.exposure){
       const flank=e.exposure==='flank',direction=flank?-.58:.70;
       const at=project(e.x+Math.sin(e.angle)*direction,e.z+Math.cos(e.angle)*direction,e.throne?(flank?2.45:2.66):(flank?1.94:2.06));
@@ -231,7 +248,7 @@ export function createLight(canvas) {
       stroke(ctx,[at.x,at.y-size*.48],[at.x,at.y+size*.48],color,1.5);
     }
     if(!hero && e.hp<e.maxHp && e.kind!=='boss'){
-      const p=project(e.x,e.z,e.kind==='guard'?2.44:1.47),width=s*(e.kind==='guard'?1.03:.78);
+      const p=project(e.x,e.z,e.kind==='guard'?2.44:e.kind==='imp'?2.18:1.47),width=s*(e.kind==='guard'?1.03:.78);
       ctx.fillStyle='#10161eef';ctx.fillRect(p.x-width*.5,p.y,width,Math.max(3,s*.073));
       ctx.fillStyle=e.kind==='guard'?'#efaf79':'#dc8499';ctx.fillRect(p.x-width*.5+1,p.y+1,Math.max(0,(width-2)*e.hp/e.maxHp),Math.max(1,s*.073-2));
     }
@@ -245,8 +262,8 @@ export function createLight(canvas) {
       if(!Number.isFinite(ev.x)||!Number.isFinite(ev.z))continue;
       if(ev.type==='playerHit')shake=Math.max(shake,.18);
       if(ev.type==='explode')shake=Math.max(shake,.095);
-      if(ev.type==='explode'||ev.type==='playerHit'||ev.type==='dash'||ev.type==='spawn'||ev.type==='kill'||ev.type==='hit'||ev.type==='shot'||ev.type==='proc'||ev.type==='exposure'){
-        const max=ev.type==='proc'||ev.type==='exposure'?.50:ev.type==='hit'||ev.type==='playerHit'?.46:ev.type==='shot'?.085:ev.type==='spawn'?.37:.4;
+      if(ev.type==='explode'||ev.type==='playerHit'||ev.type==='dash'||ev.type==='spawn'||ev.type==='kill'||ev.type==='hit'||ev.type==='shot'||ev.type==='proc'||ev.type==='exposure'||ev.type==='snare'||ev.type==='bossHeal'){
+        const max=ev.type==='snare'||ev.type==='bossHeal'?.95:ev.type==='proc'||ev.type==='exposure'?.50:ev.type==='hit'||ev.type==='playerHit'?.46:ev.type==='shot'?.085:ev.type==='spawn'?.37:.4;
         const muzzle=ev.type==='shot'?spriteMuzzle(game.p,time):null;
         if(muzzle)recordMuzzle(tracerPaths,game.shots||[],ev,muzzle);
         fx.push({ev,t:0,max,muzzle});
@@ -287,6 +304,9 @@ export function createLight(canvas) {
       }
       const text={pierce:'관통',chain:'연쇄',shield:'흡수',recovery:'+'+ev.amount}[ev.kind];
       drawCue(text,ink,project(ev.x,ev.z,ev.kind==='recovery'?2.23:1.68),s);
+    }else if(ev.type==='bossHeal'||ev.type==='snare'){
+      const healed=ev.type==='bossHeal';
+      drawCue(healed?(ev.amount?'+'+ev.amount+' 재생':'재생 소진'):'갈퀴 감속',healed?'#9cf6b6':'#ffbd6b',project(ev.x,ev.z,healed?3.62:2.05),s);
     }else if(ev.type==='exposure'){
       const core=ev.kind==='core';
       drawCue(core?'핵 노출':'측면 개방',core?'#ffe59b':'#adf6ed',project(ev.x,ev.z,3.55),s);
@@ -332,7 +352,7 @@ export function createLight(canvas) {
     previousTime=game.elapsed;
     const stage=descentStage(game.wave);
     if(stage!==currentStage){
-      currentStage=stage;backgroundDirty=true;cellSheets.clear();
+      currentStage=stage;resize();backgroundDirty=true;cellSheets.clear();
       if(game.wave>0 && game.wave<5)backplate(descentStage(game.wave+1));
     }
     if(backgroundDirty){paintBackground(stage);backgroundDirty=false;}

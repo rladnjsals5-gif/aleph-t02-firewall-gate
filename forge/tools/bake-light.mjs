@@ -1,7 +1,7 @@
 // Rebuild a lightweight sprite sheet from the game's own animated 3D models.
 // Use Node 22.12+ with sharp 0.35.5 installed locally or on NODE_PATH.
 // From the repository root: node forge/tools/bake-light.mjs hero
-// Accepted names: hero, hound, guard, boss, king. Each command rebuilds one sheet.
+// Accepted names: hero, hound, imp, guard, boss, king. Each command rebuilds one sheet.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
@@ -16,6 +16,7 @@ const sharp = require('sharp');
 const specs = {
   hero: {cell:112, span:2.85, anchor:.68, rows:1+Math.max(...Object.values(heroSwapRows).flat(),...heroReunionRows)},
   hound: {cell:96, span:3, anchor:.55, rows:8},
+  imp: {cell:112,span:3.15,anchor:.64,rows:8},
   guard: {cell:112, span:3.35, anchor:.68, rows:8},
   boss: {...bossSheets.boss,rows:bossFrameCount},
   king: {...bossSheets.king,rows:bossFrameCount},
@@ -152,7 +153,7 @@ function pose(kind,row) {
     frames=12+(action>=1&&action<=4?(action-1)*3:0);
   } else {
     let phase=['idle','chase','chase','chase','chase','windup','attack','recover'][row];
-    let type=kind==='hound'?'leap':'sweep';
+    let type=(kind==='hound'||kind==='imp')?'leap':'sweep';
     let exposure=null;
     if(boss) ({phase,type,exposure}=bakedBossPose(row));
     state={id:1,kind:boss?'boss':kind,throne:kind==='king',phase,exposure,hp:500,maxHp:500,moving:phase==='chase',
@@ -164,7 +165,7 @@ function pose(kind,row) {
 }
 
 async function bake(kind) {
-  if (!Object.hasOwn(specs,kind)) throw new Error('Select one rig: hero, hound, guard, boss, king');
+  if (!Object.hasOwn(specs,kind)) throw new Error('Select one rig: hero, hound, imp, guard, boss, king');
   const spec=specs[kind], {cell, rows}=spec, dimension=cell*2;
   const width=cell*directions, height=cell*rows;
   const atlas=Buffer.alloc(width*height*4);

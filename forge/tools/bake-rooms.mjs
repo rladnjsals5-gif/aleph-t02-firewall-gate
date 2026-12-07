@@ -19,14 +19,16 @@ try{
   const page=await browser.newPage();
   await page.route("**/__backplate__",route=>route.fulfill({contentType:"text/html",body:"<!doctype html><meta charset=utf-8>"}));
   await page.goto("http://127.0.0.1:"+port+"/__backplate__");
-  for(const wave of [1,2,3,4,5]){
+  const waves=process.argv.slice(2).map(Number);
+  for(const wave of waves.length ? waves : [1,2,3,4,5]){
+    if(!Number.isInteger(wave)||wave<1||wave>5)throw new Error("Choose a room from 1 to 5.");
     const {key,image,flow}=await page.evaluate(async wave=>{
       const THREE=await import("/forge/vendor/three.module.min.js");
       const {createRoomLighting,createDescentRoom}=await import("/forge/descent-rooms.js");
-      const {descentStage,backplateFrame:f}=await import("/forge/descent.js");
-      const stage=descentStage(wave);
+      const {descentStage,frameForStage}=await import("/forge/descent.js");
+      const stage=descentStage(wave),f=frameForStage(stage);
       const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-      renderer.setSize(f.width*40,f.height*40,false);
+      renderer.setSize(Math.round(f.width*40),Math.round(f.height*40),false);
       renderer.outputColorSpace=THREE.SRGBColorSpace;
       renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
       const scene=new THREE.Scene();

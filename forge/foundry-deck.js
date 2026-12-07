@@ -1,7 +1,7 @@
 // The collision contour is also the cut line for the steel plate, its fascia and the pit.
 const TAU = Math.PI * 2;
 const PX = 57;
-const W = 26, H = 18;
+const deckSize = stage => stage.key === "throne" ? [34,23] : [26,18];
 
 export function seeded(seed) {
   return () => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296);
@@ -68,6 +68,7 @@ function paintBasalt(g,w,h,rand,key){
   }
 }
 function paintDeck(THREE, stage, layout) {
+  const [W,H]=deckSize(stage);
   const c=document.createElement("canvas");
   c.width=W*PX; c.height=H*PX;
   const g=c.getContext("2d"), rand=seeded(2801);
@@ -175,6 +176,28 @@ function paintDeck(THREE, stage, layout) {
     }
   }
   if(key==="throne"){
+    // Deep wine-coloured carpet runners stop at the medallion, framing the exposed fighting floor.
+    for(const [start,end] of [[4.85,10.15],[-10.4,-6.33]]){
+      fill(-1.48,start,2.96,end-start,"#593742");
+      for(const side of [-1,1]){
+        fill(side*1.38-.05,start,.10,end-start,"#a28360");
+        fill(side*1.25-.028,start,.056,end-start,"#795b53");
+      }
+      for(let z=start+.20;z<end-.10;z+=.18)line([[-1.15,z],[1.15,z]],"rgba(200,142,139,.09)",.03);
+    }
+    // A brass sunburst is set flush into the stone. Muted metal keeps danger markings legible.
+    for(const r of [4.58,4.7,5.5,5.58])ring(0,-.75,r,"#72685b",.055);
+    for(let j=0;j<24;j++){
+      const a=j*TAU/24, at=(r,b)=>[r*Math.cos(b),-.75+r*Math.sin(b)];
+      const shard=[at(3.72,a),at(4.68,a-.10),at(j%3?5.06:5.43,a),at(4.68,a+.10)];
+      loop(g,shard);g.fillStyle=j%3?"#56515a":"#665957";g.fill();
+      line([...shard,shard[0]],"#86775f",.044);
+    }
+    for(const side of [-1,1])for(const z of [-4.4,.1,4.25]){
+      const x=side*(z>4?8.1:10.5);
+      line([[x-1.25,z],[x,z-.89],[x+1.25,z],[x,z+.89],[x-1.25,z]],"#786959",.085);
+      ring(x,z,.43,"#88765d",.065);
+    }
     for(const side of [-1,1]){
       line([[side*2.20,8.8],[side*2.20,3.2],[side*3.05,1.9],[side*3.05,-1.5],[side*2.10,-3.2],[side*2.10,-8]],"#918369",.078);
       for(let z=-7.6;z<8.5;z+=.58)line([[side*2.42,z],[side*2.69,z-.13]],"#827965",.037);
@@ -252,7 +275,8 @@ function paintDeck(THREE, stage, layout) {
   const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return texture;
 }
 
-function makeContour(THREE, layout) {
+function makeContour(THREE, layout, stage) {
+  const [W,H]=deckSize(stage);
   function makeLoop(points,clockwise) {
     const vs=points.map(([x,z])=>new THREE.Vector2(x,-z));
     if(THREE.ShapeUtils.isClockWise(vs)!==clockwise)vs.reverse();
@@ -267,7 +291,7 @@ function makeContour(THREE, layout) {
 }
 export function addDeck(THREE,group,kit,stage,layout,anisotropy,pit) {
   const deckMap=paintDeck(THREE,stage,layout);deckMap.anisotropy=anisotropy;
-  const surface=new THREE.Mesh(makeContour(THREE,layout),new THREE.MeshStandardMaterial({map:deckMap,roughness:.80,metalness:.14}));
+  const surface=new THREE.Mesh(makeContour(THREE,layout,stage),new THREE.MeshStandardMaterial({map:deckMap,roughness:.80,metalness:.14}));
   surface.position.y=.014;surface.receiveShadow=true;surface.name="WalkableDeck";group.add(surface);
   // Edge panels, cast iron webbing, three-quarter brackets and the drop stay below the plate.
   for(const [k,rim] of [layout.outline,...layout.holes].entries()){
