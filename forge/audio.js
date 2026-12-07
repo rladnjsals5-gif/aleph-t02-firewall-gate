@@ -1,3 +1,5 @@
+import { TutorialScore } from "./tutorial-score.js";
+
 const DEFAULTS = { sound: true, music: true, sfxVolume: 65, musicVolume: 40 };
 const MUSIC = [
   [0, null, 0, 7, null, 3, null, 10],
@@ -46,6 +48,7 @@ export class Soundstage {
         };
         this.effects = channel();
         this.music = channel();
+        this.tutorial = new TutorialScore(ctx, this.music);
         this.cellSound = ctx.createStereoPanner?.() ?? this.effects;
         if (this.cellSound !== this.effects) this.cellSound.connect(this.effects);
         this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * .30), ctx.sampleRate);
@@ -65,11 +68,21 @@ export class Soundstage {
     this.applyVolume();
   }
 
+  beginRun(training) {
+    this.tutorial?.reset();
+    this.wave = 0;
+    this.beat = 0;
+    this.nextBeat = 0;
+    this.enraged = false;
+    if (training && this.settings.music && volume(this.settings.musicVolume)) this.tutorial?.prepare();
+  }
+
   suspend() {
     this.paused = true;
     this.audible = false;
     this.musicActive = false;
     this.applyVolume();
+    this.tutorial?.pause();
     for (const source of this.voices) {
       try { source.stop(); } catch {}
     }
@@ -128,14 +141,15 @@ export class Soundstage {
     this.play(source, bus, this.ctx.currentTime + delay, length, strength, filter);
   }
 
-  update(game, events = []) {
+  update(game, events = [], readingRadio = false) {
     if (!this.ctx || this.paused || this.ctx.state !== 'running') return;
     const state = game?.state;
     if (state === 'paused') {
       this.suspend();
       return;
     }
-    const musicActive = state === 'playing' && Boolean(this.settings.music) && volume(this.settings.musicVolume) > 0;
+    const tutorial = Boolean(game?.training) && (state === 'playing' || state === 'shop' || state === 'upgrade');
+    const musicActive = (state === 'playing' || tutorial) && Boolean(this.settings.music) && volume(this.settings.musicVolume) > 0;
     const audible = state === 'playing' || state === 'upgrade' || state === 'shop' || state === 'victory' || state === 'defeat';
     if (this.audible !== audible || this.musicActive !== musicActive) {
       this.audible = audible;
@@ -155,8 +169,14 @@ export class Soundstage {
         if (!game.training) this.prisonSound(event, game.wave);
       }
     }
-    if (musicActive) this.rhythm();
-    else this.nextBeat = 0;
+    if (musicActive && tutorial) {
+      this.nextBeat = 0;
+      this.tutorial.update(game.training, readingRadio || state !== 'playing');
+    } else {
+      this.tutorial.pause();
+      if (musicActive) this.rhythm();
+      else this.nextBeat = 0;
+    }
   }
 
   prisonSound(event, wave) {

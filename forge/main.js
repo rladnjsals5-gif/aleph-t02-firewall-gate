@@ -93,7 +93,7 @@ async function selectView(forceLight=false) {
 }
 async function start(training=false){
   if(loading) return;
-  loading=true; audio.unlock();
+  loading=true; audio.unlock();audio.beginRun(training);
   const label=startButton.innerHTML;
   if(!activeView){startButton.disabled=true;startButton.textContent="전장 준비 중…";}
   try{
@@ -246,7 +246,14 @@ function input(){
   swapRequest=false;dashRequest=false;skillRequest=false;return controls;
 }
 window.addEventListener("blur",()=>{pause();forgetInputs();audio.suspend();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){pause();forgetInputs();audio.suspend();}});
+function resumeRewardMusic(){
+  if(!document.hidden && game.training && (game.state==="shop" || game.state==="upgrade")) audio.unlock();
+}
+window.addEventListener("focus",resumeRewardMusic);
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){pause();forgetInputs();audio.suspend();}
+  else resumeRewardMusic();
+});
 window.addEventListener("resize",()=>{needsFrame=true;});
 arena.addEventListener("webglcontextlost",e=>{
   e.preventDefault();contextLost=true;pause();ui.toast("그래픽 연결을 복구해 가벼운 화면으로 전환합니다.");
@@ -269,7 +276,7 @@ function frame(now) {
     activeView.render(game,oldState==="playing"||rescuing?dt:0,storage.settings,events);
     needsFrame=false;
   }
-  if(game.state!=="title")audio.update(game,events);
+  if(game.state!=="title")audio.update(game,events,storyOpen());
   if((game.state!=="title" && now-lastUI>85) || game.state!==oldState || events.some(e=>e.type==="swapEnd")){
     renderUI();lastUI=now;
   }

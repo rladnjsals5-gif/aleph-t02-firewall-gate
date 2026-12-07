@@ -74,6 +74,7 @@ kbd { display: inline-grid; min-width: 1.6rem; min-height: 1.55rem; padding: .08
 .title-content h1 { margin-block: .9rem 1.15rem; color: #f6eee2; font-size: clamp(4rem, 8vw, 8rem); font-weight: 940; line-height: .96; letter-spacing: -.115em; text-shadow: 0 7px 22px #000a; word-break: keep-all; }
 .title-content h1 em { color: #ffbd83; font-style: normal; }
 .title-summary { max-width: 23rem; color: #c0cbd3; font-size: clamp(.92rem, 1.4vw, 1.02rem); line-height: 1.75; word-break: keep-all; }
+.title-summary strong { display: block; margin-bottom: .38rem; color: #f3e3ce; font-weight: 650; }
 .title-actions, .state-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1.5rem; }
 .primary, .secondary, .danger { display: inline-flex; min-height: 2.65rem; align-items: center; justify-content: center; gap: .9rem; padding: .55rem 1rem; border: 1px solid; border-radius: 3px; font-size: .85rem; font-weight: 750; }
 .primary { border-color: #ffd5ae; background: #e9aa77; color: #201208; }
@@ -282,6 +283,23 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
 .fire-button { width: 3.25rem; min-height: 3.25rem; border-color: #e6b07b; background: #603e29; }
 
 #game-shell:fullscreen { overflow: auto; background: var(--night); }
+@media (max-width: 650px) and (orientation: portrait) {
+  .title-cover { background: #090e14; }
+  .title-cover .title-top { order: 0; background: #090e14; }
+  .title-cover .title-art {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+    order: 1;
+    flex: none;
+    height: clamp(14rem, 68vw, 23rem);
+    object-position: 76% 50%;
+    mask-image: linear-gradient(#000 86%, transparent);
+  }
+  .title-cover::after { display: none; }
+  .title-cover .title-content { order: 2; justify-content: center; padding-block: .55rem 1.5rem; }
+  .title-cover .title-foot { order: 3; }
+}
 @media (max-width: 650px) {
   .title-art { object-position: 75% center; }
   .title-cover::after { background: linear-gradient(0deg, #070d15 2%, #070d15e6 25%, #070d157a 47%, transparent 70%); }
@@ -332,7 +350,7 @@ th { position: sticky; top: 0; background: #162431; color: #a1b4c2; font-weight:
   .weapon-card { gap: .08rem; }
 }
 
-.operator-mark { background: #173139 url("./assets/rivet-face.webp?last-signal") center / cover no-repeat; }
+.operator-mark { background: #173139 url("./assets/rivet-face.webp?fathers-warning") center / cover no-repeat; }
 .result-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem .6rem; }
 .result-build { margin-top: .42rem; color: #e7c9a9; font-size: .72rem; }
 .records-best { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .6rem; }

@@ -543,7 +543,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"“리벳, 구리선을 따라와. 그 끝에…” 철문이 덜컹하고 무전이 끊겼다. 리벳이 송신 버튼을 한 번 더 눌렀다. “아빠, 내가 갈게.”");
+        nodeText(fields["state-copy"],"“리벳, 아빠 찾으러 오지 마. 성채가 안 보일 때까지 멀리 도망가.” 철문이 덜컹하고 무전이 끊겼다. 리벳이 송신 버튼을 한 번 더 눌렀다. “아빠, 내가 갈게.”");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');
