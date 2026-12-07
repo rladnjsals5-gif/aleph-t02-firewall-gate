@@ -2,13 +2,44 @@ const rageLines = {
   beast: ["화로를 더 열어라! 아직 배가 고프다!", "재가 될 때까지 쫓아가 주마!"],
   king: ["내 감방을 열고 다닌 게 너였구나. 마지막 열쇠는 여기 있다.", "왕좌가 녹아도 좋다. 저 문만은 닫아라!"],
 };
+const witnesses = { baker: "빵집 주인", carter: "수레꾼" };
 const tutorialLines = {
-  move: ["아버지", "리벳, 들리니? 왕좌 아래 감방에 갇혔다. 간수가 돌아오기 전에 잘 들어.", "WASD 또는 방향키로 이동하세요."],
-  shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "미니건은 한 적에게 연사를 집중해요. J를 누르고 있으면 가까운 적을 5초간 자동조준해 쏩니다. 이후 5초 동안은 표적을 직접 좌클릭하세요."],
-  swap: ["아버지", "네 대포 소리는 내가 알지. 공장에서 몰래 시험하던 날도 온 동네가 들었단다.", "Q를 눌러 대포로 바꾸세요."],
-  blast: ["리벳", "그날 모른 척해 준 거였어? 돌아가면 따질 거야. 조금만 기다려.", "대포는 탄이 터진 자리에 모인 적을 함께 맞혀요. 가운데 표적을 겨냥해 쏘세요."],
-  pulse: ["아버지", "네 등 뒤까지 붙으면 총을 돌릴 시간이 없어. 손목에 달아 준 방출기, 기억하지?", "표적 바로 옆까지 다가가 E를 누르세요. 주변 적에게 피해를 주고 일반 적을 잠시 느리게 합니다."],
-  dodge: ["아버지", "잠깐, 발밑을 봐! 붉은 선이야. 저 파수꾼도 내가 고쳐 봐서 알아.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
+  move: {
+    speaker: "baker",
+    line: "저 집, 밤새 불이 켜져 있었어. 리벳이 문턱에 앉아 있길래 빵을 놓고 왔는데, 아직도 그대로야.",
+    action: "WASD 또는 방향키로 이동하세요.",
+    touchAction: "왼쪽 이동 스틱을 밀어 연습장을 걸어 보세요.",
+  },
+  shoot: {
+    speaker: "carter",
+    line: "어젯밤 간수들이 내 수레를 세웠어. 밀가루 자루를 길에 내던지고 그 자리에 사람들을 태우더라고.",
+    action: "미니건은 한 적에게 연사를 집중해요. J를 누르고 있으면 가까운 적을 5초간 자동조준해 쏩니다. 이후 5초 동안은 표적을 직접 좌클릭하세요.",
+    touchAction: "사격 버튼을 길게 눌러 가까운 표적에 연사하세요. 자동조준 충전 중에는 표적을 직접 길게 눌러도 됩니다.",
+  },
+  swap: {
+    speaker: "baker",
+    line: "그래서 바퀴 자국이 온통 하얬구나. …그 수레에 리벳 아버지도 있었어?",
+    action: "Q를 눌러 대포로 바꾸세요.",
+    touchAction: "오른쪽의 Q 버튼을 눌러 대포로 바꾸세요.",
+  },
+  blast: {
+    speaker: "carter",
+    line: "얼굴은 못 봤어. 노란 목도리가 바퀴에 걸려서 빼 줬는데, 끝을 파란 실로 기웠더라.",
+    action: "대포는 탄이 터진 자리에 모인 적을 함께 맞혀요. 가운데 표적을 겨냥해 쏘세요.",
+    touchAction: "가운데 표적을 길게 눌러 대포 한 발로 모여 있는 적을 맞히세요.",
+  },
+  pulse: {
+    speaker: "baker",
+    line: "파란 실? 내 앞치마 기우고 남은 거야. 리벳이 아버지 목도리 꿰맨다고 한 뼘 얻어 갔거든.",
+    action: "표적 바로 옆까지 다가가 E를 누르세요. 주변 적에게 피해를 주고 일반 적을 잠시 느리게 합니다.",
+    touchAction: "이동 스틱으로 표적 옆까지 다가가 전격 버튼을 누르세요.",
+  },
+  dodge: {
+    speaker: "carter",
+    line: "쉿, 발소리. …소각로 승강기까지 따라갔어. 다시 올라왔을 땐 내 수레만 덩그러니 있더라고.",
+    action: "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요.",
+    touchAction: "붉은 선이 보이면 이동 스틱을 옆으로 밀면서 회피 버튼을 누르세요.",
+  },
 };
 
 import {growth, MAX_LEVEL} from "./growth.js";
@@ -441,8 +472,8 @@ export function createUI(actions) {
     const stage = game.campaign?.[wave-1];
     const groupLabel = stage?.boss ? " · 보스" : ` · 교전 ${group}/${stage?.groups ?? 5}`;
     nodeText(fields["wave-label"], `구역 ${stage?.area ?? 1}/2 · 웨이브 ${wave}/${total}${groupLabel}`);
-    nodeText(fields["battle-zone"], game.training ? "튜토리얼" : stage?.name ?? "소각로 입구");
-    nodeText(fields["battle-depth"], game.training ? "성문 앞" : descentStage(wave).depth);
+    nodeText(fields["battle-zone"], game.training ? "대장간 연습장" : stage?.name ?? "소각로 입구");
+    nodeText(fields["battle-depth"], game.training ? "성문 밖" : descentStage(wave).depth);
     const destination = game.portal && game.campaign?.[wave];
     visible(fields["portal-destination"], Boolean(destination));
     if (destination) nodeText(fields["portal-destination"], `다음 층 · ${descentStage(wave + 1).depth} · ${destination.name}`);
@@ -486,15 +517,18 @@ export function createUI(actions) {
     visible(fields["story-panel"], Boolean(lesson) && storyOpen);
     const taunt = boss?.rage && game.elapsed - boss.rageAt < 3.5
       ? rageLines[boss.throne ? "king" : "beast"][boss.rage-1] : "";
-    const cue = lesson?.[2] || (game.portal
+    const lessonAction = touchControls.hidden ? lesson?.action : lesson?.touchAction;
+    const cue = lessonAction || (game.portal
       ? (game.portal.armed === false ? "승강기에서 한 걸음 물러났다가 다시 들어오세요" : "승강기 포탈로 이동하세요")
       : taunt);
     visible(fields["battle-message"], Boolean(cue) && !storyOpen && name === "playing");
     if (cue) nodeText(fields["lesson-action"], cue);
     fields["state-copy"].classList.toggle("tutorial-copy", Boolean(game.training));
     if (lesson) {
-      nodeText(fields["story-speaker"], lesson[0]);
-      nodeText(fields["lesson-story"], lesson[1]);
+      const panel = fields["story-panel"];
+      if (panel.dataset.speaker !== lesson.speaker) panel.dataset.speaker = lesson.speaker;
+      nodeText(fields["story-speaker"], witnesses[lesson.speaker]);
+      nodeText(fields["lesson-story"], lesson.line);
     }
 
     if (name === "shop") {
@@ -503,14 +537,15 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], "준비되면 다음 교전으로 넘어가세요.");
     }
     if (name === "shop" && game.training) {
-      nodeText(stateTitle,"튜토리얼 웨이브 클리어");
-      nodeText(fields["state-copy"],"G를 눌러 증강 카드를 여세요.");
+      nodeText(fields["state-kicker"],"출발 전 · 대장간");
+      nodeText(stateTitle,"마지막 정비");
+      nodeText(fields["state-copy"],"문밖의 말소리가 잦아들었다. 떠나기 전, 증강 카드를 열어 장비를 챙기세요.");
       if (!stateActions.querySelector('[data-action="training-growth"]')) {
         stateActions.replaceChildren(makeButton("training-growth","증강 카드 열기 · G","primary"));
       }
     }
     if (name === "upgrade") {
-      nodeText(fields["state-kicker"], `웨이브 ${wave}/${total} 완료`);
+      nodeText(fields["state-kicker"], game.training ? "출발 전 · 대장간" : `웨이브 ${wave}/${total} 완료`);
       setChoices(game.choices);
       if (rerollButton.dataset.state !== game.rerollState) {
         rerollButton.dataset.state = game.rerollState;
@@ -524,7 +559,7 @@ export function createUI(actions) {
       }
       visible(shopPanel,!game.training);
       if (!game.training) setShop(game);
-      else nodeText(fields["state-copy"],"왕좌까지 버티려면 장비를 손봐야 해요. S·A·B 추천 등급을 보고 증강 한 장을 고르세요.");
+      else nodeText(fields["state-copy"],"소각로에 가져갈 증강 한 장을 고르세요. 카드마다 추천 등급과 효과가 표시됩니다.");
     }
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -542,8 +577,9 @@ export function createUI(actions) {
       nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "증강 미선택"}`);
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
-        nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"“리벳, 아빠 찾으러 오지 마. 성채가 안 보일 때까지 멀리 도망가.” 철문이 덜컹하고 무전이 끊겼다. 리벳이 송신 버튼을 한 번 더 눌렀다. “아빠, 내가 갈게.”");
+        nodeText(fields["state-kicker"],"튜토리얼 완료");
+        nodeText(stateTitle,"빵 두 개");
+        nodeText(fields["state-copy"],"리벳이 빗장을 걷었다. “그 목도리, 제가 기웠어요.” 빵집 주인은 아무 말 없이 따뜻한 빵을 두 개 건넸다. 리벳은 둘 다 챙겨 소각로로 향했다.");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');

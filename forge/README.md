@@ -1,6 +1,6 @@
 # 잔불의 성채 · 용암 감옥
 
-왕좌 밑 감방에서 아버지의 마지막 무전이 들어옵니다. 무기공 리벳은 용암 협곡 위에 지은 성채를 내려가며 갇힌 사람들을 풀어 줍니다. 바닥의 구리선을 따라 다섯 층을 공략하는 싱글 플레이 액션 RPG입니다.
+아버지가 돌아오지 않은 새벽, 대장간 밖에서 빵집 주인과 수레꾼이 목소리를 낮춥니다. 수레바퀴에 걸린 노란 목도리 이야기를 들은 무기공 리벳은 소각로로 향합니다. 용암 협곡 위에 세운 성채를 다섯 층 내려가며 갇힌 사람들을 풀어 주는 싱글 플레이 액션 RPG입니다.
 
 [게임 열기](https://firewall-gate-game.pages.dev/) · [증강 티어](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/#augment-tiers) · [용광로 짐승 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=beast) · [기계왕 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=king) · [리벳의 대포 자세](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=rivet&weapon=cannon)
 
@@ -53,8 +53,8 @@ P 또는 Esc로 정지·재개합니다. 다른 창으로 이동하면 전투와
 
 - 미니건은 오른쪽 허리 패드에 기대고, 대포는 오른쪽 어깨 받침에 올린 채 왼손으로 앞쪽을 받칩니다. 작업장에서 모형을 돌리거나 **손잡이 확대**와 사격을 선택하면 두 무기의 지지점과 반동을 가까이서 볼 수 있습니다. 경량 그래픽도 같은 모형에서 렌더링한 자세와 교체 동작을 사용합니다.
 - 용광로, 바닥 재질, 경고 표식, 발사와 피격 효과는 게임 안에서 그립니다. `assets/light-*.webp`는 같은 모델을 여러 자세와 각도로 렌더링한 경량판 그래픽입니다.
-- 타이틀에서 아버지는 성채가 보이지 않을 때까지 도망가라고 무전합니다. 리벳은 눈물을 흘리며 이를 악물고 작업대에서 미니건을 들어 올립니다. 이 게임을 위해 만든 일러스트에서 전투 초상화도 잘라 냈습니다.
-- 튜토리얼 행진곡은 80 BPM의 8마디 곡입니다. 이동과 첫 사격에는 저음 현악과 큰북이, 대포 전환부터는 호른이, 전격과 회피에서는 높은 현악과 추가 타악기가 들립니다. 무전을 읽거나 증강을 고를 때에는 반주가 잦아들고 계속하기를 누르면 같은 박자에서 다시 커집니다. [후반부 음악 듣기](./assets/tutorial-full.mp3)
+- 타이틀에서 리벳은 미니건 손잡이를 움켜쥐고 성문을 응시합니다. 시작 일러스트에서 전투 초상화를 잘라 냈습니다. 튜토리얼 대사 옆에는 빵집 주인과 수레꾼 중 지금 말하는 사람의 얼굴이 나타납니다. [실제 시작 화면과 두 이웃의 대화](./qa/town-whispers.webp)
+- 튜토리얼 행진곡은 80 BPM의 8마디 곡입니다. 이동과 첫 사격에는 저음 현악과 큰북이, 대포 전환부터는 호른이, 전격과 회피에서는 높은 현악과 추가 타악기가 들립니다. 이웃들의 대사를 읽거나 증강을 고를 때에는 반주가 잦아들고 계속하기를 누르면 같은 박자에서 다시 커집니다. [후반부 음악 듣기](./assets/tutorial-full.mp3)
 - `tools/compose-tutorial.py`에는 직접 쓴 악보와 큰북 합성 코드가 들어 있습니다. 관현악 음색은 Tim Brechbill과 David Bolton의 TimGM6mb 음원을 FluidSynth로 연주했습니다. `tutorial-score.js`는 브라우저에서 같은 마디 위치로 편곡을 전환합니다. 본편의 전투 음악과 효과음은 `audio.js`에서 합성합니다.
 - 배포에 동봉한 렌더링 라이브러리는 Three.js 0.168.0입니다. 저작권 및 MIT 라이선스는 [Three.js 라이선스](./vendor/THREE-LICENSE.txt)에 있습니다.
 

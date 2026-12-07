@@ -141,7 +141,7 @@ export class Soundstage {
     this.play(source, bus, this.ctx.currentTime + delay, length, strength, filter);
   }
 
-  update(game, events = [], readingRadio = false) {
+  update(game, events = [], readingStory = false) {
     if (!this.ctx || this.paused || this.ctx.state !== 'running') return;
     const state = game?.state;
     if (state === 'paused') {
@@ -171,7 +171,7 @@ export class Soundstage {
     }
     if (musicActive && tutorial) {
       this.nextBeat = 0;
-      this.tutorial.update(game.training, readingRadio || state !== 'playing');
+      this.tutorial.update(game.training, readingStory || state !== 'playing');
     } else {
       this.tutorial.pause();
       if (musicActive) this.rhythm();
