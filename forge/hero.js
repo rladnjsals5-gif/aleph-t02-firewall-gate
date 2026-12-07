@@ -1,6 +1,6 @@
 import { createRivetHair } from "./rivet-hair.js";
 
-/* Rivet's original procedural rig. Model space uses +Y up and +Z forward. */
+/* Rivet faces +Z with +Y up. Her anatomical right is the rig's −X side. */
 export function createHero(THREE) {
   const { Group, Mesh, MeshStandardMaterial, SphereGeometry, BoxGeometry,
     CylinderGeometry, LatheGeometry, TubeGeometry, CatmullRomCurve3,
@@ -140,7 +140,7 @@ export function createHero(THREE) {
       [side*.112,.453,-.094],[side*.054,.302,-.129]],.015);
     line(torso,bronze,[[side*.050,.253,.139],[side*.100,.267,.132],[side*.140,.292,.096]],.0039);
   }
-  // The short right-side jacket panel wraps from the pauldron around the ribs.
+  // The short jacket panel wraps from the pauldron around the ribs.
   const jacketRows = [[.245,.162,.143],[.292,.180,.153],[.355,.201,.170],
     [.425,.221,.164],[.484,.193,.136],[.523,.139,.103]];
   {
@@ -211,6 +211,10 @@ export function createHero(THREE) {
   ball(waist, leather, 0,.05,-.009,.190,.044,.151);
   box(waist, bronze, 0,.052,.145,.078,.057,.024).name = "BeltBuckle";
   box(waist, black, 0,.052,.160,.052,.028,.010);
+  const hipPad = ball(waist, darkLeather, -.180,-.087,.046,.050,.107,.070);
+  hipPad.name = "RightHipPad";
+  box(waist, leather, -.179,.000,.045,.033,.124,.044).rotation.z = -.22;
+  ball(waist, bronze, -.206,.018,.041,.010,.012,.012);
   for (const side of [-1,1]) {
     const beltPouch = node(waist, side*.165,0,-.034);
     box(beltPouch, leather, 0,0,0,.080,.123,.104);
@@ -425,7 +429,7 @@ export function createHero(THREE) {
     line(knee, seam, [[side*.061,-.135,.037],[side*.062,-.218,.038],[side*.048,-.311,.047]],.004);
     ball(shoe, black, 0,-.098,.028,.082,.068,.124);
     ball(shoe, leather, 0,-.077,.071,.078,.061,.093);
-    box(shoe, steel, 0,-.143,.039,.137,.025,.192).name = side > 0 ? "RightSole" : "LeftSole";
+    box(shoe, steel, 0,-.143,.039,.137,.025,.192).name = side < 0 ? "RightSole" : "LeftSole";
     box(shoe, copper, 0,-.093,.145,.092,.026,.024);
     for (let i=0; i<4; i++) {
       const y=-.012-i*.021, z=.065+i*.018;
@@ -436,12 +440,12 @@ export function createHero(THREE) {
     return { hip, knee, shoe, side };
   });
 
-  const gun = node(torso);
+  const gun = node(rig);
   gun.name = "HipWeapon";
-  // The receiver hangs under a pair of bridge grips, leaving room above it for the wrists.
-  const rearHook = v(.106,.147,-.111);
-  const miniFrontHook = v(-.128,.195,.028);
-  const cannonFrontHook = v(-.152,.204,.059);
+  // The right hand stays on the outside grip. The left crosses to the forward, inboard grip.
+  const rearHook = v(-.071,.145,-.105);
+  const miniFrontHook = v(.142,.151,.120);
+  const cannonFrontHook = v(.152,.195,.059);
   const muzzle = node(gun, 0,0,.640);
   const mini = stageMinigun();
   const cannon = stageCannon();
@@ -473,7 +477,8 @@ export function createHero(THREE) {
     band(root, copper, .010,-.073,.062,.112,.027);
     band(root, leather, .010,-.073,.081,.083,.022);
     for (const side of [-1,1]) {
-      box(root, copper, side*.087,.027,-.115,.024,.118,.111);
+      const cheek = box(root, copper, side*.087,.027,-.115,.024,.118,.111);
+      if (side > 0) cheek.name = "InboardReceiver";
       box(root, iron, side*.096,.019,-.030,.016,.074,.104);
       for (let i=0; i<3; i++) box(root, energy, side*.105,.020,-.060+i*.023,.008,.023,.008);
     }
@@ -526,7 +531,7 @@ export function createHero(THREE) {
   }
 
   const arms = [-1, 1].map((side) => {
-    const limb = side > 0 ? "Right" : "Left";
+    const limb = side < 0 ? "Right" : "Left";
     const shoulder = v(side*.208,.434,.012);
     const pad = node(torso, shoulder.x,shoulder.y,shoulder.z);
     pad.name = limb+"Shoulder";
@@ -581,6 +586,7 @@ export function createHero(THREE) {
     weapon: "mini", shown: "mini", barrelSpin: 0, ready: 0 };
   const upperLength = .318, foreLength = .291;
   const wrist = v(), axis = v(), pole = v(), elbow = v(), cuffStart = v();
+  const gunToTorso = new THREE.Matrix4();
   const duration = .44;
   function ease(t) {
     return t*t*(3 - 2*t);
@@ -607,6 +613,8 @@ export function createHero(THREE) {
       pose.shown = switchProgress > .45 && p.swapT > 0 ?
         (p.nextWeapon === "cannon" ? "cannon" : "mini") : request;
     } else if (switchProgress > .45) pose.shown = pose.weapon;
+    const destination = isSimPose && p.swapT > 0 ? p.nextWeapon : request;
+    const miniCarry = destination === "mini" ? ease(switchProgress) : 1-ease(switchProgress);
     const switching = Math.sin(switchProgress*Math.PI);
     const offhand = ease(clamp(Math.sin(switchProgress*Math.PI)*1.23-.16,0,1));
     const recoilTarget = Number.isFinite(p.recoil) ?
@@ -620,21 +628,22 @@ export function createHero(THREE) {
     rig.position.y = Math.abs(gait)*.029 + inhale;
     rig.rotation.x = pose.moving*.045 + dash*.27;
     rig.rotation.z = dying ? 1.15 : gait*.031;
-    torso.rotation.x = .018 + pose.moving*.12 - kick*.17;
-    torso.rotation.y = gait*.105 + switching*.29;
-    torso.rotation.z = -gait*.046 + switching*.11;
+    torso.rotation.x = .018 + miniCarry*.035 + pose.moving*.12 - kick*.17;
+    torso.rotation.y = -.29*miniCarry + gait*.105 - switching*.18;
+    torso.rotation.z = .080*miniCarry - gait*.046 - switching*.08;
     waist.rotation.y = -gait*.104;
-    head.rotation.y = -gait*.060 - switching*.115;
-    head.rotation.z = gait*.034 - Math.sin(t*1.3)*.023;
+    head.rotation.y = .25*miniCarry - gait*.060 + switching*.115;
+    head.rotation.z = -.06*miniCarry + gait*.034 - Math.sin(t*1.3)*.023;
     const blink = Math.pow(Math.max(0,Math.cos(t*1.35+1.9)), 160);
     for (const eye of eyes) eye.scale.y = .83*Math.max(.08,1-blink*.92);
     for (const leg of legs) {
       const step = gait * leg.side;
-      leg.hip.rotation.z = leg.side*(.080+switching*(leg.side > 0 ? -.14 : .042));
-      // Carry-side foot stays slightly back; the free leg takes the longer stride.
-      leg.hip.rotation.x = leg.side > 0
+      leg.hip.rotation.z = leg.side*(.080+.046*miniCarry+switching*(leg.side < 0 ? -.14 : .042));
+      leg.hip.rotation.y = leg.side*.070*miniCarry;
+      // Set the right foot back to take the load; the other leg leads.
+      leg.hip.rotation.x = leg.side < 0
         ? .20-.38*Math.min(0,step)-.18*Math.max(0,step)+dash*.13+switching*.23
-        : -step*.55-pose.moving*.055-dash*.25;
+        : -.055*miniCarry-step*.55-pose.moving*.055-dash*.25;
       leg.knee.rotation.x = Math.max(0, step)*.88 + .042;
       leg.shoe.rotation.x = -leg.hip.rotation.x*.8-leg.knee.rotation.x*.86;
     }
@@ -648,41 +657,44 @@ export function createHero(THREE) {
     cannon.root.visible = !mini.root.visible;
     const heavy = cannon.root.visible ? 1 : 0;
     const firing = recoilTarget > .04 || p.spin > .08 || p.fireT > .035;
-    pose.ready = mix(pose.ready, firing ? 1 : 0, Math.min(1,tick*(firing ? 18 : 5)));
-    const cradle = .18+.045*heavy;
-    gun.position.set(.135 + switching*.035 + gait*.007,
-      -.197-.009*heavy-switching*.021-kick*.068 + inhale*.28 + Math.abs(gait)*.006,
-      .338-kick*.050+switching*.050);
-    // Level the barrel from the hip when the torso leans or braces to fire.
-    gun.rotation.set(cradle*(1-pose.ready)-torso.rotation.x-rig.rotation.x+dash*.20+switching*.16-kick*.042,
-      -torso.rotation.y-.07*(1-pose.ready)+switching*.09,
-      -.045-gait*.029-switching*.13);
+    pose.ready = firing ? 1 : mix(pose.ready,0,Math.min(1,tick*5));
+    // Rest the close, inboard face of the minigun against the right hip pad.
+    // The larger cannon extends out in front. Move between rests during the hand-off.
+    gun.position.set(mix(-.106,-.306,miniCarry) - switching*.028 + gait*.007,
+      mix(.727,.742,miniCarry) - switching*.021 - kick*.032 + inhale*.28 + Math.abs(gait)*.006,
+      mix(.328,.150,miniCarry) - kick*.048 + switching*.025);
+    gun.rotation.set((.20+.025*heavy)*(1-pose.ready)-rig.rotation.x+dash*.20+switching*.16-kick*.025,
+      .038*(1-pose.ready)-switching*.075,
+      .035+gait*.022+switching*.10);
     muzzle.position.z = mini.root.visible ? .637 : .654;
     pose.barrelSpin = (pose.barrelSpin + tick*(recoilTarget*28+pose.recoil*14+(p.spin||0)*20)) % (2*Math.PI);
     mini.rotor.rotation.z = pose.barrelSpin;
     gun.updateMatrix();
+    torso.updateMatrix();
+    gunToTorso.copy(torso.matrix).invert().multiply(gun.matrix);
     for (const arm of arms) {
       const { side, shoulder, pad, upper, lower, cuff, elbowCap, hand, fingers, thumb, wristSocket } = arm;
-      shoulder.z = .012+(side > 0 ? switching*.038 : 0);
+      const support = side > 0;
+      shoulder.z = .012+(support ? .028*miniCarry : switching*.022);
       pad.position.copy(shoulder);
-      const hook = side > 0 ? rearHook : heavy ? cannonFrontHook : miniFrontHook;
+      const hook = support ? (heavy ? cannonFrontHook : miniFrontHook) : rearHook;
       hand.position.copy(hook);
-      if (side < 0) {
-        hand.position.x -= offhand*.099;
+      if (support) {
+        hand.position.x += offhand*.099;
         hand.position.y += offhand*.091;
         hand.position.z -= offhand*.040;
       }
-      hand.rotation.z = side < 0 ? -.14-.20*offhand : .09+.05*switching;
+      hand.rotation.z = support ? .14+.20*offhand : -.09-.05*switching;
       fingers.forEach((finger, i) => {
-        finger.rotation.y = side*(side < 0 ? offhand : switching*.09)*(.75-i*.12);
+        finger.rotation.y = side*(support ? offhand : switching*.09)*(.75-i*.12);
       });
-      thumb.rotation.x = side < 0 ? -offhand*.59 : 0;
+      thumb.rotation.x = support ? -offhand*.59 : 0;
       hand.updateMatrix();
-      wrist.copy(wristSocket).applyMatrix4(hand.matrix).applyMatrix4(gun.matrix);
+      wrist.copy(wristSocket).applyMatrix4(hand.matrix).applyMatrix4(gunToTorso);
       axis.subVectors(wrist,shoulder);
       const span = axis.length();
       axis.divideScalar(span);
-      pole.set(side*.84,-.52,-.51);
+      pole.set(side*(support ? .76 : .62),-.52,support ? -.18 : -.71);
       pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       const along = (upperLength**2-foreLength**2+span**2)/(2*span);
       const height = Math.sqrt(Math.max(0,upperLength**2-along**2));

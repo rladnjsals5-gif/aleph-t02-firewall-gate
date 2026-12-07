@@ -39,6 +39,7 @@ function renderUI() {
 }
 function processEvents(events) {
   for(const e of events) {
+    if(e.type==="wave") target=null;
     if(e.type==="hit")lastMark=game.elapsed;
     if(e.type==="playerHit") lastHit=(e.kind==="boss" ? game.campaign[game.wave-1]?.boss : enemiesKo[e.kind])??"성채의 열기";
   }

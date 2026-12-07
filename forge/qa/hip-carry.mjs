@@ -14,6 +14,9 @@ function required(parent, name) {
 }
 
 const buckle = required(hero.group, "BeltBuckle");
+const hipPad = required(hero.group, "RightHipPad");
+const receiver = required(hero.group, "InboardReceiver");
+receiver.geometry.computeBoundingBox();
 const soles = ["LeftSole", "RightSole"].map(name => required(hero.group, name));
 const carrier = required(hero.group, "HipWeapon");
 const rearHand = required(carrier, "RightHand");
@@ -57,10 +60,13 @@ const stats = {
   largestHeldFrontGripError: 0,
   largestWristGap: 0,
   largestArmLengthDrift: 0,
+  smallestRightOffset: Infinity,
+  smallestFiringAlignment: Infinity,
 };
 const bounds = new THREE.Box3();
 
 function sample(label, pose, allowFrontRelease = false) {
+  hero.group.rotation.y = Math.sin(stats.frames * .023) * Math.PI;
   hero.update(pose, step, step * stats.frames++);
   hero.group.updateMatrixWorld(true);
   const visible = weapons.filter(weapon => weapon.body.visible);
@@ -86,6 +92,23 @@ function sample(label, pose, allowFrontRelease = false) {
   );
   const rearError = gripDistance(rearHand, gun.rear);
   const frontError = gripDistance(frontHand, gun.front);
+
+  if (gun.body.name === "Minigun" && !pose.swapT) {
+    const localBelt = hero.group.worldToLocal(buckle.getWorldPosition(point()));
+    const localGun = hero.group.worldToLocal(carrier.getWorldPosition(point()));
+    const rightOffset = localBelt.x - localGun.x;
+    assert(rightOffset > .19 * beltHeight, `${label}: minigun left the right hip`);
+    stats.smallestRightOffset = Math.min(stats.smallestRightOffset, rightOffset);
+    // The closest point on the receiver must touch the ellipsoidal pad's unit sphere.
+    const contact = receiver.worldToLocal(hipPad.getWorldPosition(point()));
+    receiver.geometry.boundingBox.clampPoint(contact, contact);
+    assert(hipPad.worldToLocal(receiver.localToWorld(contact)).length() <= 1, `${label}: receiver lost hip contact`);
+  }
+  if (pose.recoil && !pose.swapT && !pose.dashT) {
+    const alignment = hero.muzzle.getWorldDirection(point()).dot(hero.group.getWorldDirection(point()));
+    assert(alignment > .998, `${label}: muzzle pointed away from aim`);
+    stats.smallestFiringAlignment = Math.min(stats.smallestFiringAlignment, alignment);
+  }
 
   assert(barrelClearance > .015 * beltHeight, `${label}: barrel rose to belt height (${barrelClearance})`);
   assert(gripClearance > 0, `${label}: grip center rose to belt height (${gripClearance})`);

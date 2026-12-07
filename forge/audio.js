@@ -238,8 +238,15 @@ export class Soundstage {
         this.tone(kind === 'repair' || event.id === 'repair' ? 410 : 560,740,.18,.13,'sine');
         break;
       case 'group':
+        this.tone(235, 140, .17, .14, 'triangle');
+        break;
       case 'wave':
-        this.tone(type === 'wave' ? 165 : 235, 140, .17, .14, 'triangle');
+        if (event.wave > 1) {
+          const landing = frequency(47 - event.wave * 2);
+          this.grit(670, .23, .09);
+          this.tone(landing * 2, landing, .38, .18, 'sine');
+          this.tone(landing, landing * .75, .26, .12, 'triangle', this.effects, .15);
+        } else this.tone(165, 140, .17, .14, 'triangle');
         break;
       case 'upgrade':
       case 'victory':

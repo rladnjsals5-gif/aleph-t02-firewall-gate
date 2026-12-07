@@ -2,7 +2,7 @@ import {createHero} from "./hero.js";
 import {createMonster} from "./monsters.js";
 
 const actors=[
-  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 미니건을 허리 아래에 들고 연사합니다. 대포로 바꿀 때는 왼손을 앞으로 옮겨 묵직한 총몸을 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
+  {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 오른쪽 허리 패드에 미니건을 기대고 연사합니다. 대포로 바꿀 때는 왼손을 옮겨 앞으로 내민 총몸을 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
   {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
   {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
   {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144},
@@ -32,7 +32,7 @@ function selectActor(i) {
   ["label1","value1","label2","value2"].forEach((id,j)=>{ids(id).textContent=a.notes[j]});
   ids("action").textContent=a.commands[0];ids("secondary").textContent=a.commands[1];
   tabs.forEach((t,j)=>t.setAttribute("aria-pressed",Number(t.dataset.i)===current?"true":"false"));
-  angle=current===0?.48:current===1?-.98:.64;pitch=current===0?.16:.22;
+  angle=current===0?.28:current===1?-.98:.64;pitch=current===0?.25:.22;
   portrait=false;zoom=false;updateZoom();
   actionType="";actionAge=0;attackIndex=0;stale=true;
   setStatus(current===0?"현재 무기 · "+(weapon==="mini"?"미니건":"대포"):"대기 자세");
@@ -141,11 +141,13 @@ function stage3D(T) {
       if(a.kind==="hero"){
         // Frame the two resting grips so recoil and the reaching hand move inside a steady shot.
         for(const [key,name] of [["mini","Minigun"],["cannon","Cannon"]]){
+          instance.update({weapon:key,swapMax:.52,swapT:0},0,0);
           const gun=instance.group.getObjectByName(name);
           const rear=gun.getObjectByName("RearGrip").getWorldPosition(new T.Vector3());
           const front=gun.getObjectByName("FrontGrip").getWorldPosition(new T.Vector3());
           gripCenters[key]=rear.lerp(front,.5);
         }
+        instance.update({weapon,swapMax:.52,swapT:0},0,0);
       }
     }
     model=cache.get(a);model.group.visible=true;
@@ -211,7 +213,7 @@ function toggleView(face){
   portrait=face&&!closing;zoom=!face&&!closing;
   if(closing){angle=fullAngle;pitch=fullPitch;}
   else if(portrait){angle=.31;pitch=.06;}
-  else if(current===0){angle=.90;pitch=.15;}
+  else if(current===0){angle=.14;pitch=.40;}
   updateZoom();
 }
 ids("zoom").onclick=()=>toggleView(false);

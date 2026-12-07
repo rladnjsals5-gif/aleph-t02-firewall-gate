@@ -1,5 +1,7 @@
 // Painted orthographic arena for devices without WebGL. Sprite sheets are baked
 // from the same rigs as the real-time scene; all combat still uses ForgeGame.
+import { backplateFrame, descentStage } from "./descent.js";
+import { portalFace } from "./portal.js";
 import { lightMuzzles } from "./assets/light-muzzles.js";
 import { recordMuzzle, tracerSegment } from "./tracers.js";
 
@@ -212,6 +214,36 @@ export function createLight(canvas) {
   }
   let view={w:0,h:0,s:1,cx:0,cy:0}, lastWave=0, previousTime=0;
   let fx=[], clock=0, shake=0;
+  let backgroundDirty=true, currentStage;
+  const backplates=new Map();
+  function backplate(stage){
+    if(stage.key==="furnace")return null;
+    if(!backplates.has(stage.key)){
+      const image=new Image();
+      image.onload=()=>{if(currentStage===stage)backgroundDirty=true;};
+      image.src=new URL("./assets/light-room-"+stage.key+".webp",import.meta.url).href;
+      backplates.set(stage.key,image);
+    }
+    return backplates.get(stage.key);
+  }
+  function paintBackground(stage){
+    const plate=backplate(stage);
+    if(!plate){scenery(bg,view);return;}
+    bg.fillStyle="#"+stage.sky.toString(16).padStart(6,"0");
+    bg.fillRect(0,0,view.w,view.h);
+    if(plate.naturalWidth){
+      const w=backplateFrame.width*view.s, h=backplateFrame.height*view.s;
+      bg.drawImage(plate,view.cx-w*.5,view.cy-h*backplateFrame.horizon,w,h);
+    }else{
+      // A matching field underfoot while the first room image decodes.
+      const x=view.cx-12*view.s,y=view.cy-8*DEPTH*view.s;
+      bg.fillStyle="#34434a";
+      bg.fillRect(x,y,24*view.s,16*DEPTH*view.s);
+      bg.strokeStyle="#91a5a3";
+      bg.strokeRect(x,y,24*view.s,16*DEPTH*view.s);
+    }
+  }
+  backplate(descentStage(1));
   function resize(){
     const rect=canvas.getBoundingClientRect();
     if(rect.width<2 || rect.height<2)return;
@@ -220,7 +252,7 @@ export function createLight(canvas) {
     if(w===view.w&&h===view.h)return;
     canvas.width=back.width=w;canvas.height=back.height=h;
     view={w,h,s:Math.min(w/27.55,h/12.75),cx:w*.5,cy:h*.567};
-    scenery(bg,view);
+    backgroundDirty=true;
   }
   function project(x,z,y=0){return {x:view.cx+x*view.s,y:view.cy+(z*DEPTH-y*ELEVATION)*view.s};}
   function pick(cx,cy,height=0){
@@ -409,8 +441,14 @@ export function createLight(canvas) {
   function render(game,dt=0,settings={},events=[]) {
     resize();
     if(!view.w || !game?.p)return;
-    if(game.elapsed<previousTime||game.wave!==lastWave){fx=[];lastWave=game.wave;}
+    if(game.elapsed<previousTime||game.wave!==lastWave){fx=[];shake=0;lastWave=game.wave;}
     previousTime=game.elapsed;
+    const stage=descentStage(game.wave);
+    if(stage!==currentStage){
+      currentStage=stage;backgroundDirty=true;
+      if(game.wave>0 && game.wave<5)backplate(descentStage(game.wave+1));
+    }
+    if(backgroundDirty){paintBackground(stage);backgroundDirty=false;}
     const active=game.state==='playing', delta=active?Math.min(.2,Math.max(0,dt)):0;
     const time=game.elapsed||0;clock+=delta;
     addFx(events||[],game,time);
@@ -420,24 +458,24 @@ export function createLight(canvas) {
     }
     shake=Math.max(0,shake-delta);
     ctx.drawImage(back,0,0);
-    if(game.wave>=4){
-      ctx.fillStyle="#793baa26";
-      ctx.fillRect(0,0,view.w,view.h);
-    }
     if(settings.motion!==false){
+      ctx.fillStyle="#"+stage.dust.toString(16);
       for(let k=0;k<18;k++){
         const x=(k*4771.13)%view.w;
         const y=((k*313.56-clock*(6+k%5))%(view.h*.95)+view.h*.95)%(view.h*.95);
         const alpha=.18+.25*(.5+.5*Math.sin(k+clock));
-        ctx.fillStyle='rgba(244,167,94,'+alpha+')';ctx.fillRect(x+Math.sin(k+clock*.5)*4,y,1.3,1.9);
+        ctx.globalAlpha=alpha;ctx.fillRect(x+Math.sin(k+clock*.5)*4,y,1.3,1.9);
       }
+      ctx.globalAlpha=1;
     }
     for(const e of game.enemies)if(e.phase==='windup'||e.phase==='attack'){
       drawForecast(e,clamp(1-e.t/(e.phaseTime||1),0,1),e.phase==='attack');
     }
     if(game.portal){
       const at=project(game.portal.x,game.portal.z,1.75),s=view.s;
-      oval(ctx,at.x,at.y,1.25*s,1.75*ELEVATION*s,'#36bfc869','#abfff1',Math.max(2,.12*s));
+      const rx=1.25*s,ry=1.75*ELEVATION*s;
+      ctx.drawImage(portalFace(descentStage(game.wave+1).gate),at.x-rx,at.y-ry,2*rx,2*ry);
+      oval(ctx,at.x,at.y,rx,ry,null,'#abfff1',Math.max(2,.10*s));
     }
     // Nearer bodies cover muzzle flashes and projectiles fired away from the camera.
     const layers=[...game.enemies,game.p].map(actor=>({z:actor.z,actor}));

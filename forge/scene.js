@@ -1,4 +1,7 @@
 // The furnace is built in world space. Gameplay always uses X/Z, including cursor picking.
+import { descentStage } from "./descent.js";
+import { portalFace } from "./portal.js";
+import { createDescentRoom, createArchitecture, createRoomLighting } from "./descent-rooms.js";
 import { createHero } from "./hero.js";
 import { createMonster } from "./monsters.js";
 import { recordMuzzle, tracerSegment } from "./tracers.js";
@@ -148,32 +151,7 @@ function plateTexture(THREE) {
 }
 
 function buildFoundry(THREE, scene) {
-  const geo = {
-    box:new THREE.BoxGeometry(1,1,1),
-    pipe:new THREE.CylinderGeometry(1,1,1,12),
-    ring:new THREE.TorusGeometry(1,.115,7,32),
-    cog:new THREE.CylinderGeometry(1,1,1,10),
-    rock:new THREE.DodecahedronGeometry(1,0),
-  };
-  const stock = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.78,metalness:.24});
-  const lamp = new THREE.MeshBasicMaterial({color:0xffffff});
-  const banks = new Map();
-  const dummy = new THREE.Object3D();
-  function shape(key, colour, x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,glow=false) {
-    const name=key+(glow?"!":"");
-    if(!banks.has(name)) banks.set(name,{geometry:geo[key],material:glow?lamp:stock,items:[]});
-    dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
-    banks.get(name).items.push([dummy.matrix.clone(), new THREE.Color(colour)]);
-  }
-  const box=(c,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,g=false)=>shape("box",c,x,y,z,sx,sy,sz,rx,ry,rz,g);
-  const cyl=(c,x,y,z,r,h,rx=0,ry=0,rz=0,glow=false)=>shape("pipe",c,x,y,z,r,h,r,rx,ry,rz,glow);
-  const wire=(c,a,b,r)=>{
-    const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),delta=to.clone().sub(from);
-    dummy.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
-    const e=new THREE.Euler().setFromQuaternion(dummy.quaternion);
-    const mid=from.add(to).multiplyScalar(.5);
-    cyl(c,mid.x,mid.y,mid.z,r,delta.length(),e.x,e.y,e.z);
-  };
+  const {box,cyl,wire,shape,build} = createArchitecture(THREE);
   const iron=0x283242, gun=0x46505c, border=0x6e7275, rust=0x845744,
     copper=0xb8804c, dark=0x151e29, cyan=0x79ddd6;
   box(0x222b36,0,-.86,0,26.5,1.26,17.9);
@@ -342,11 +320,7 @@ function buildFoundry(THREE, scene) {
     shape("rock",i%4?0x394450:0x6e5148,x,-1.08,z,r,r*.73,r*1.3,rand(),rand());
   }
   box(0x131e2b,0,-1.48,0,57,.25,49);
-  for(const bank of banks.values()) {
-    const mesh=new THREE.InstancedMesh(bank.geometry,bank.material,bank.items.length);
-    bank.items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m); mesh.setColorAt(i,c);});
-    mesh.computeBoundingSphere();mesh.castShadow=bank.material===stock;mesh.receiveShadow=bank.material===stock;scene.add(mesh);
-  }
+  build(scene);
 
   // A slow-moving emissive clinker pattern in the channels.
   const moltenMat=new THREE.ShaderMaterial({
@@ -523,16 +497,29 @@ export function createScene(canvas, THREE) {
   const cam=new THREE.PerspectiveCamera(37,1.7,.15,125);
   const base=new THREE.Vector3(0,17.25,19.45),look=new THREE.Vector3(0,.55,-1.05);
   cam.position.copy(base);cam.lookAt(look);cam.updateMatrixWorld(true);
-  const hemi=new THREE.HemisphereLight(0xc9e5fc,0x9a796c,1.32);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(0xffdab0,2.50);sun.position.set(-9,15,-10);scene.add(sun);
-  sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
-  Object.assign(sun.shadow.camera,{left:-20,right:20,top:18,bottom:-18,far:66});
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.025;sun.shadow.bias=-.00035;
-  const edgeLight=new THREE.DirectionalLight(0x83d6ef,1.24);edgeLight.position.set(7,6,6);scene.add(edgeLight);
-  const gateLight=new THREE.PointLight(0xff8849,115,16,2);gateLight.position.set(0,2.7,-9.15);scene.add(gateLight);
-  const coolantLight=new THREE.PointLight(0x5fd7e6,46,14,2);coolantLight.position.set(-10,1.55,-1.1);scene.add(coolantLight);
-  const foundry=buildFoundry(THREE,scene);
-  foundry.plate.anisotropy=Math.min(6,renderer.capabilities.getMaxAnisotropy());
+  const lightRoom=createRoomLighting(THREE,scene);
+  // Stage-specific scenery is built on arrival and cached across retries.
+  const aniso=Math.min(6,renderer.capabilities.getMaxAnisotropy());
+  const furnaceRoom=new THREE.Group();
+  const rooms=new Map([["furnace",furnaceRoom]]);
+  furnaceRoom.visible=false;
+  scene.add(furnaceRoom);
+  let foundry, activeStage, activeRoom;
+  function enterRoom(stage){
+    if(activeRoom)activeRoom.visible=false;
+    activeStage=stage;
+    if(stage.key==="furnace" && !foundry){
+      foundry=buildFoundry(THREE,furnaceRoom);foundry.plate.anisotropy=aniso;
+    }
+    if(!rooms.has(stage.key)){
+      const room=createDescentRoom(THREE,stage,aniso);
+      rooms.set(stage.key,room);scene.add(room);
+    }
+    activeRoom=rooms.get(stage.key);
+    activeRoom.visible=true;
+    lightRoom(stage);
+    renderer.shadowMap.needsUpdate=true;
+  }
   const soft=texture(THREE,64,64,(g)=>{
     const gradient=g.createRadialGradient(32,32,1,32,32,31);
     gradient.addColorStop(0,"rgba(255,255,255,.95)");
@@ -548,19 +535,21 @@ export function createScene(canvas, THREE) {
   // Each light decal is attached to the floor and cannot conceal a hazard or an actor.
   function lightPool(x,z,w,h,c,op) {
     const mesh=new THREE.Mesh(plane,basic({map:soft,color:c,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
-    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);mesh.scale.set(w,h,1);mesh.renderOrder=0;scene.add(mesh);
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.025,z);mesh.scale.set(w,h,1);mesh.renderOrder=0;furnaceRoom.add(mesh);
   }
   lightPool(0,-6.93,12,5.7,0xff8743,.26);
   lightPool(-10.8,-1.8,3.3,9.8,0x639dba,.17);
   lightPool(10.8,2.1,3.1,9.8,0x74b2c2,.17);
   const exitGate = new THREE.Group();
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1,.075,8,64),basic({color:0x90fff0}));
-  const veil = new THREE.Mesh(new THREE.CircleGeometry(.97,64),basic({color:0x37d5da,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}));
+  const shaft=new THREE.CanvasTexture(portalFace(descentStage(2).gate));
+  shaft.colorSpace=THREE.SRGBColorSpace;
+  const veil = new THREE.Mesh(new THREE.CircleGeometry(.99,64),basic({map:shaft,side:THREE.DoubleSide}));
   exitGate.add(rim,veil);
   exitGate.scale.set(1.25,1.75,1);
   scene.add(exitGate);
   const gateHalo=new THREE.Mesh(plane,basic({map:soft,color:0xff783c,transparent:true,opacity:.36,blending:THREE.AdditiveBlending,depthWrite:false}));
-  gateHalo.position.set(0,2.4,-11.01);gateHalo.scale.set(5.8,5.8,1);scene.add(gateHalo);
+  gateHalo.position.set(0,2.4,-11.01);gateHalo.scale.set(5.8,5.8,1);furnaceRoom.add(gateHalo);
   // Overlapping soot-soft steam puffs live behind the rail, never in front of actors.
   const vapor=texture(THREE,96,96,(g)=>{
     const r=noise(1573);
@@ -575,7 +564,7 @@ export function createScene(canvas, THREE) {
   for(const [x,y,z,dir] of [[-6.0,3.61,-12.4,-1],[9.25,4.41,-12.4,1],[-9.25,4.41,-12.4,-1]]){
     for(let i=0;i<4;i++){
       const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:vapor,color:dir<0?0xb2cbd1:0xb5aaa0,transparent:true,opacity:0,depthWrite:false,rotation:.52*i,toneMapped:false}));
-      scene.add(sp);steam.push({sp,x,y,z,dir,index:i});
+      furnaceRoom.add(sp);steam.push({sp,x,y,z,dir,index:i});
     }
   }
   const painter=rigLayer(THREE,scene);
@@ -797,7 +786,10 @@ export function createScene(canvas, THREE) {
     const state=String(game.state||"title").toLowerCase(),active=state==="playing";
     const changed=resize(),fresh=state!==lastState || (game.elapsed||0)+.001<sinceReset;
     if((state==="title"&&lastState!=="title") || (active&&(game.elapsed||0)+.001<sinceReset))clearTransient();
-    if(!active&&!fresh&&!changed)return;
+    const stage=descentStage(game.wave);
+    const entered=stage!==activeStage;
+    if(!active&&!fresh&&!changed&&!entered)return;
+    if(entered){clearTransient();enterRoom(stage);}
     const t=clamp(Number(realDt)||0,0,.1), dt=active?t:0;
     const reduced=settings.reduceMotion===true||settings.reducedMotion===true||settings.motion===false;
     const flashes=settings.flash!==false && settings.flashes!==false;
@@ -820,14 +812,13 @@ export function createScene(canvas, THREE) {
     exitGate.visible=Boolean(game.portal);
     if(game.portal){
       exitGate.position.set(game.portal.x,1.75,game.portal.z);
-      veil.material.opacity=reduced?.38:.38+.12*Math.sin(clock*3);
+      const face=portalFace(descentStage(game.wave+1).gate);
+      if(shaft.image!==face){shaft.image=face;shaft.needsUpdate=true;}
+      const glow=reduced?1:.98+.025*Math.sin(clock*2.8);
+      rim.scale.set(glow,glow,1);
     }
-    const throne=game.wave>=4;
-    scene.background.setHex(throne?0x21192d:0x182a38);
-    scene.fog.color.setHex(throne?0x452d53:0x273948);
-    edgeLight.color.setHex(throne?0xc59dfb:0x83d6ef);
-    foundry.update(reduced?0:clock,game.wave);
-    for(const puff of steam){
+    if(stage.key==="furnace") foundry.update(reduced?0:clock,game.wave);
+    if(stage.key==="furnace") for(const puff of steam){
       const u=((reduced?.7:clock*.19)+puff.index*.25+(puff.dir>0?.16:0))%1;
       const size=.42+1.4*u;
       puff.sp.position.set(puff.x+puff.dir*(u*u*1.13+Math.sin(u*5)*.12),puff.y+u*2.38,puff.z);
@@ -903,7 +894,7 @@ export function createScene(canvas, THREE) {
     if(!reduced)for(const s of ashSeeds){
       const u=(clock*s.rate+s.t)%3.0;
       const f=Math.sin(Math.PI*u/3),r=(.021+s.rate*.016)*f;
-      add(motes,0xffb36b,s.x+Math.sin(s.t+u)*u*.11,-.43+u*.86,s.z,r,r*1.75,r);
+      add(motes,stage.dust,s.x+Math.sin(s.t+u)*u*.11,-.43+u*.86,s.z,r,r*1.75,r);
     }
     painter.flush();for(const b of [blobs,ring,trails,motes,bars])b.flush();
     warnings.flush();renderer.render(scene,cam);

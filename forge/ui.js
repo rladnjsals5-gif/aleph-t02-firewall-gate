@@ -11,8 +11,9 @@ const tutorialLines = {
   dodge: ["아버지", "잠깐, 발밑을 봐! 붉은 선이야. 저 파수꾼도 내가 고쳐 봐서 알아.", "붉은 선이 보이면 방향키와 Space로 옆으로 피하세요."],
 };
 
-import {growth, growthName, MAX_LEVEL} from "./growth.js";
+import {growth, MAX_LEVEL} from "./growth.js";
 import {FIELD_PATCH, quoteShop, weaponTuningPercent} from "./shop.js";
+import {descentStage} from "./descent.js";
 const time = seconds => {
   const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
@@ -22,7 +23,7 @@ const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
 
 const captions = {
   paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
-  upgrade: ["전투 보상", "웨이브 클리어", "능력치 하나를 고르면 전방에 포탈이 열립니다. 포탈에 들어가 다음 웨이브로 이동하세요. 정비가 필요하면 먼저 고철을 사용하세요."],
+  upgrade: ["전투 보상", "증강 선택", "S·A·B는 처음 고를 때의 추천 순서예요. 필요하면 고철로 먼저 정비하세요. 증강 하나를 고르면 포탈이 열려요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
   victory: ["투기장 돌파", "둘이서 돌아가는 길", "기계왕이 쓰러지자 수리실의 빗장이 풀렸다. 아버지는 리벳의 대포부터 들여다봤다. “이 손잡이, 아직도 흔들리네.” 리벳이 웃으며 아버지 손에 공구함을 쥐여 줬다. “그럼 집에 가서 같이 고쳐.”"],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
@@ -112,7 +113,7 @@ export function createUI(actions) {
     "wave-label", "level-label", "health-label", "elapsed-label", "kill-label", "gold-label", "boss-name",
     "boss-phase", "battle-message", "lesson-story", "lesson-action", "story-panel", "story-speaker", "swap-label", "dash-label", "state-kicker", "state-copy",
     "result-time", "result-kills", "result-gold", "result-score", "result-best", "result-build",
-    "records-best-score", "battle-zone", "sfx-label", "music-label",
+    "records-best-score", "battle-zone", "battle-depth", "portal-destination", "sfx-label", "music-label",
   ].map(id => [id, byId(id)]));
   const meters = Object.fromEntries(["health", "experience", "boss"].map(kind => [kind, {
     meter: byId(`${kind}-meter`), fill: byId(`${kind}-fill`), last: -1,
@@ -226,16 +227,26 @@ export function createUI(actions) {
 
   function setChoices(list) {
     const visibleChoices = list.slice(0, 3);
-    const key = JSON.stringify(visibleChoices.map(item => [item?.id, item?.name, item?.rank, item?.description, item?.label, item?.title, item?.desc]));
+    const key = JSON.stringify(visibleChoices.map(item => [item?.id, item?.name, item?.tier, item?.rank, item?.description, item?.label, item?.title, item?.desc]));
     if (key === currentChoiceKey) return;
     currentChoiceKey = key;
     const buttons = visibleChoices.map((item, index) => {
       const button = makeButton("choose", "", "choice");
       button.dataset.index = String(index);
       const label = document.createElement("b");
+      label.className = "choice-heading";
       label.textContent = item?.name ?? item?.title ?? item?.label ?? (typeof item === "string" ? item : "강화");
+      if (item?.tier) {
+        button.dataset.tier = item.tier;
+        const badge = document.createElement("span");
+        badge.className = "choice-tier";
+        badge.textContent = `${item.tier}등급`;
+        label.prepend(badge);
+      }
       const shortcut = document.createElement("kbd");
       shortcut.textContent = String(index + 1);
+      shortcut.setAttribute("aria-hidden", "true");
+      button.setAttribute("aria-keyshortcuts", shortcut.textContent);
       const detail = document.createElement("small");
       detail.textContent = item?.description ?? item?.desc ?? item?.text ?? "";
       visible(detail, Boolean(detail.textContent));
@@ -396,7 +407,12 @@ export function createUI(actions) {
     const stage = game.campaign?.[wave-1];
     const groupLabel = stage?.boss ? " · 보스" : ` · 교전 ${group}/${stage?.groups ?? 5}`;
     nodeText(fields["wave-label"], `구역 ${stage?.area ?? 1}/2 · 웨이브 ${wave}/${total}${groupLabel}`);
-    nodeText(fields["battle-zone"], game.portal ? "전방의 청록색 포탈로 이동하세요" : stage?.name ?? "소각로 입구");
+    nodeText(fields["battle-zone"], game.training ? "튜토리얼" : stage?.name ?? "소각로 입구");
+    nodeText(fields["battle-depth"], game.training ? "성문 앞" : descentStage(wave).depth);
+    const destination = game.portal && game.campaign?.[wave];
+    visible(fields["portal-destination"], Boolean(destination));
+    if (destination) nodeText(fields["portal-destination"], `다음 층 · ${descentStage(wave + 1).depth} · ${destination.name}`);
+    battle.classList.toggle("is-descending", name === "playing" && wave > 1 && elapsed - game.waveStartedAt < .7);
     const dashCooldown = player.dashCooldown ?? player.dashCd ?? 0;
     const switchCooldown = player.switchCooldown ?? player.swapT ?? player.swapCd ?? player.switchCd ?? 0;
     nodeText(fields["dash-label"], dashCooldown > 0 ? `${dashCooldown.toFixed(1)}초` : "회피");
@@ -424,7 +440,6 @@ export function createUI(actions) {
     }
     const lesson = tutorialLines[game.training];
     if (game.training) {
-      nodeText(fields["battle-zone"],"튜토리얼");
       nodeText(fields["wave-label"],"출격 준비");
     }
     visible(fields["story-panel"], Boolean(lesson) && storyOpen);
@@ -446,9 +461,9 @@ export function createUI(actions) {
     }
     if (name === "shop" && game.training) {
       nodeText(stateTitle,"튜토리얼 웨이브 클리어");
-      nodeText(fields["state-copy"],"G를 눌러 강화 카드를 여세요.");
+      nodeText(fields["state-copy"],"G를 눌러 증강 카드를 여세요.");
       if (!stateActions.querySelector('[data-action="training-growth"]')) {
-        stateActions.replaceChildren(makeButton("training-growth","강화 카드 열기 · G","primary"));
+        stateActions.replaceChildren(makeButton("training-growth","증강 카드 열기 · G","primary"));
       }
     }
     if (name === "upgrade") {
@@ -456,7 +471,7 @@ export function createUI(actions) {
       setChoices(game.choices);
       visible(shopPanel,!game.training);
       if (!game.training) setShop(game);
-      else nodeText(fields["state-copy"],"왕좌까지 버티려면 장비를 손봐야 한다. 강화 카드 한 장을 고르세요.");
+      else nodeText(fields["state-copy"],"왕좌까지 버티려면 장비를 손봐야 해요. S·A·B 추천 등급을 보고 증강 한 장을 고르세요.");
     }
     if (name === "victory" || name === "defeat") {
       nodeText(fields["result-time"], time(elapsed));
@@ -465,10 +480,13 @@ export function createUI(actions) {
       const score = scoreNumber(game.score);
       nodeText(fields["result-score"], formatScore(score));
       nodeText(fields["result-best"], formatScore(Math.max(bestScore, score)));
-      const upgrades = Object.entries(game.ranks ?? {}).map(([id, rank]) => `${growthName.get(id)} ×${rank}`);
+      const upgrades = Object.entries(game.ranks ?? {}).map(([id, rank]) => {
+        const card = growthById.get(id);
+        return card ? `${card.tier}등급 ${card.name} ×${rank}` : `${id} ×${rank}`;
+      });
       const services = game.goldSpent
         ? ` · 정비 고철 ${game.goldSpent}${tuning ? ` · 튜닝 +${tuning}%` : ""}` : "";
-      nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "강화 미선택"}`);
+      nodeText(fields["result-build"], `최종 Lv. ${level}${services} · ${upgrades.length ? upgrades.join(", ") : "증강 미선택"}`);
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");

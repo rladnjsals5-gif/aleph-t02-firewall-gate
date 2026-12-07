@@ -224,6 +224,7 @@ export class ForgeGame {
   enterWave(wave) {
     this.portal = null;
     this.wave = wave;
+    this.waveStartedAt = this.elapsed;
     this.waveClearT = null;
     this.shots = [];
     this.enemies = [];

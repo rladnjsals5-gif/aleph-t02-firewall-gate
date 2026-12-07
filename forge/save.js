@@ -1,4 +1,4 @@
-export const VERSION = "forge-rpg-1.2";
+export const VERSION = "forge-rpg-1.3";
 export const RECORD_KEY = "aleph.t02.forge.rpg.runs.v1";
 export const PREF_KEY = "aleph.t02.forge.rpg.settings.v1";
 
