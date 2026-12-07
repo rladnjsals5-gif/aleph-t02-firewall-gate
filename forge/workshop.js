@@ -1,18 +1,20 @@
 import {createHero} from "./hero.js";
 import {createMonster} from "./monsters.js";
+import {bossSheets,bossSpriteRow} from "./boss-frames.js";
 import {heroSpriteAnchor,heroSwapRow} from "./hero-sprites.js";
 
 const actors=[
   {kind:"hero",name:"리벳",category:"성채 무기공",summary:"리벳은 미니건을 오른쪽 허리에 기대고 연사합니다. 대포는 오른쪽 어깨에 올리고 왼손으로 앞 손잡이를 받칩니다.",notes:["기본 무기","회전식 미니건","교체 무기","범위 충격 대포"],commands:["무기 바꾸기","사격 동작"],height:1.9,radius:.95,cell:112},
   {kind:"hound",name:"재갈퀴 사냥개",category:"추격형 괴물",summary:"턱을 벌리고 뒷다리를 웅크리면 곧 튀어 오릅니다. 몸을 낮추는 순간이 옆으로 피할 때입니다.",notes:["공격","짧은 도약","빈틈","착지 뒤 자세를 회복하는 시간"],commands:["도약 보기","걸음 보기"],height:1.2,radius:1.35,cell:96},
   {kind:"guard",name:"철갑 파수꾼",category:"방어형 괴물",summary:"몸을 돌려 철퇴를 크게 휘두릅니다. 정면의 방패가 내려간 뒤에 옆구리를 노릴 수 있습니다.",notes:["공격","철퇴 휘두르기","빈틈","방패를 내린 옆과 뒤"],commands:["휘두르기 보기","걸음 보기"],height:2.2,radius:1.25,cell:112},
-  {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"두 팔을 치켜든 뒤 바닥을 내리찍습니다. 열기를 식히는 동안 가슴 장갑이 벌어지고, 안쪽의 핵이 드러납니다.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],height:3.6,radius:1.85,cell:144},
-  {kind:"boss",throne:true,name:"기계왕",category:"기계 왕좌 · 최종 보스",summary:"약점 보기를 누르면 휩쓸기가 끝난 순간에 멈춥니다. 모형을 돌려 열린 측면 장갑과 바닥의 청록색 사격 구역을 확인하세요.",notes:["지옥 방패","소환된 적을 모두 처치해야 열립니다.","사격 위치","휩쓸기 직후 옆이나 뒤에서 사격 · 평소 1.45초, 분노 후 1.10초"],commands:["약점 보기","휩쓸기 다시 보기"],height:3.8,radius:1.95,cell:144}
+  {kind:"boss",name:"용광로 짐승",category:"투기장 우두머리",summary:"낮게 휘어진 뿔 아래로 무거운 앞팔을 들어 바닥을 내리칩니다. 양쪽 가슴 갑각이 벌어지면 그 안의 밝은 용광로 핵을 노리세요.",notes:["공격","내려찍기 · 돌진 · 소환","약점","냉각 중에 드러나는 용광로 핵"],commands:["공격 보기","다른 공격"],...bossSheets.boss},
+  {kind:"boss",throne:true,name:"기계왕",category:"기계 왕좌 · 최종 보스",summary:"왕관처럼 솟은 뿔과 사슬 갑옷을 두른 기계왕입니다. 약점 보기를 누르고 모형을 돌리면 휩쓸기 직후 열린 청록색 측면 통풍구를 확인할 수 있습니다.",notes:["지옥 방패","소환된 적을 모두 처치해야 열립니다.","사격 위치","휩쓸기 직후 옆이나 뒤에서 사격 · 평소 1.45초, 분노 후 1.10초"],commands:["약점 보기","휩쓸기 다시 보기"],...bossSheets.king}
 ];
 const ids=id=>document.getElementById(id);
 const viewport=ids("viewport"),pref=matchMedia("(prefers-reduced-motion: reduce)");
 const query=new URLSearchParams(location.search);
-const heroView=query.get("view")==="rivet";
+const requestedView=query.get("view");
+const heroView=requestedView==="rivet";
 if(heroView){
   document.querySelector("h1").textContent="리벳 살펴보기";
   document.title="리벳 살펴보기 · 잔불의 성채";
@@ -70,7 +72,7 @@ function startAction(secondary=false) {
 }
 function pose(dt) {
   actionAge+=dt;
-  const a=actors[current],e={kind:a.kind,phase:"idle",phaseTime:1,t:1,moving:false,hp:100,maxHp:100,weapon,recoil:0,spin:0,swapMax:.52,swapT:0,angle:0,plan:null};
+  const a=actors[current],e={kind:a.kind,throne:Boolean(a.throne),phase:"idle",phaseTime:1,t:1,moving:false,hp:100,maxHp:100,weapon,recoil:0,spin:0,swapMax:.52,swapT:0,angle:0,plan:null};
   if(current===0) {
     if(actionType==="swap") {
       e.nextWeapon=nextWeapon;e.swapT=Math.max(0,.52-actionAge);
@@ -94,7 +96,7 @@ function pose(dt) {
       setStatus("측면 개방 · 정지 장면 | 청록색 구역에서 보스를 향해 사격");
     } else if(actionAge<windup){e.phase="windup";e.phaseTime=windup;e.t=windup-actionAge;setStatus(attackNames[actionType]+" · 공격 준비");}
     else if(actionAge<windup+strike){e.phase="attack";e.phaseTime=strike;e.t=windup+strike-actionAge;setStatus(attackNames[actionType]+" · 공격");}
-    else if(actionAge<windup+strike+recover){e.phase="recover";e.phaseTime=recover;e.t=windup+strike+recover-actionAge;setStatus(current===3&&actionType!=="charge"?"냉각 중 · 핵 노출":"회복 중");}
+    else if(actionAge<windup+strike+recover){e.phase="recover";e.phaseTime=recover;e.t=windup+strike+recover-actionAge;e.exposure=current===3&&actionType==="slam"?"core":null;setStatus(e.exposure?"냉각 중 · 핵 노출":"회복 중");}
     else {actionType="";setStatus("대기 자세");}
   } else setStatus("대기 자세");
   return e;
@@ -175,8 +177,8 @@ function stage3D(T) {
       target.lerpVectors(gripCenters.mini,gripCenters.cannon,raised);target.y+=-.07+raised*.12;target.z+=.07;
       dist=Math.max(1.75,1.86/camera.aspect);
     }else{
-      target.set(0,a.height*(zoom?.58:current===0?.5:.43),current===0?.10:.04);
-      dist=fit*(zoom?.55:current===0?.91:1);
+      target.set(0,a.height*(zoom?.58:current===0||a.kind==="boss"?.5:.43),current===0?.10:.04);
+      dist=fit*(zoom?.55:current===0?.91:a.kind==="boss"?.82:1);
     }
     camera.position.set(Math.sin(angle)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(angle)*Math.cos(pitch)*dist).add(target);
     arc.visible=e.exposure==="flank";
@@ -187,28 +189,30 @@ function stage3D(T) {
 function flatView(){
   const old=ids("model"),canvas=document.createElement("canvas");canvas.id="model";old.replaceWith(canvas);
   const g=canvas.getContext("2d"),sprites={};ids("mode").textContent="회전 모형";
-  for(const a of actors){const im=new Image();im.onload=()=>{stale=true};im.src="./assets/light-"+a.kind+".webp";sprites[a.kind]=im;}
+  for(const a of actors){const key=a.file??a.kind;const im=new Image();im.onload=()=>{stale=true};im.src="./assets/light-"+key+".webp";sprites[key]=im;}
   return (a,e)=>{
     const w=viewport.clientWidth,h=viewport.clientHeight;const px=Math.min(1.5,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*px)||canvas.height!==Math.round(h*px)){canvas.width=Math.round(w*px);canvas.height=Math.round(h*px);}
     g.setTransform(px,0,0,px,0,0);g.clearRect(0,0,w,h);
     const gripView=zoom&&current===0;
-    const span=Math.min(w*.87,h*1.1)*(gripView?2.15:zoom?1.55:1);
+    const boss=a.kind==="boss";
+    const span=(boss?Math.min(w*1.36,h*(a.throne?1.29:1.42)):Math.min(w*.87,h*1.1))*(gripView?2.15:zoom?1.55:1);
     const floorY=gripView?h*.45+span*(.22+.20*shoulderWeight(e)):h*(zoom?1.01:.78);
-    g.beginPath();g.ellipse(w/2,floorY,span*.37,span*.10,0,0,Math.PI*2);g.fillStyle="#27393c";g.fill();g.strokeStyle="#789088";g.stroke();
+    g.beginPath();g.ellipse(w/2,floorY,span*(boss?.26:.37),span*(boss?.075:.10),0,0,Math.PI*2);g.fillStyle="#27393c";g.fill();g.strokeStyle="#789088";g.stroke();
     let row=0;
     if(current===0) row=e.swapT>0 ? heroSwapRow(weapon,e.swapT,e.swapMax) : (weapon==="cannon"?8:0)+(e.recoil>.12?5:0);
+    else if(a.kind==="boss")row=bossSpriteRow(e,time);
     else if(e.phase==="chase")row=1+Math.floor(time*8)%4;
-    else if(e.phase==="windup")row=current===3?({slam:5,charge:6,summon:7}[actionType]??5):5;
-    else if(e.phase==="attack")row=current===3?({slam:8,charge:9,summon:10}[actionType]??8):6;
-    else if(e.phase==="recover")row=a.kind==="boss"?11:7;
+    else if(e.phase==="windup")row=5;
+    else if(e.phase==="attack")row=6;
+    else if(e.phase==="recover")row=7;
     if(a.throne && e.exposure==="flank"){
       g.save();g.translate(w/2,floorY);g.scale(1,.27);g.beginPath();
       g.arc(0,0,span*.36,1.36-angle+Math.PI/2,2*Math.PI-1.36-angle+Math.PI/2);
       g.strokeStyle="#59f6df";g.lineWidth=6;g.stroke();g.restore();
     }
-    const img=sprites[a.kind];const col=((Math.round(-angle*4/Math.PI)%8)+8)%8;
-    const anchor=current===0?heroSpriteAnchor(row):current===1?.55:.68;
+    const img=sprites[a.file??a.kind];const col=((Math.round(-angle*4/Math.PI)%8)+8)%8;
+    const anchor=current===0?heroSpriteAnchor(row):a.anchor??(current===1?.55:.68);
     if(img?.complete&&img.naturalWidth>0)g.drawImage(img,col*a.cell,row*a.cell,a.cell,a.cell,(w-span)/2,floorY-span*anchor,span,span);
   };
 }
@@ -236,7 +240,7 @@ viewport.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)retu
 viewport.addEventListener("lostpointercapture",()=>{drag=null;});viewport.addEventListener("pointerup",()=>{drag=null;});
 new ResizeObserver(()=>{stale=true;}).observe(viewport);
 pref.addEventListener("change",()=>{stale=true;});
-selectActor(heroView?0:1);
+selectActor(heroView?0:requestedView==="king"?4:["beast","boss"].includes(requestedView)?3:1);
 try{renderer=stage3D(await import("./vendor/three.module.min.js"));renderer.select(actors[current]);
   ids("model").addEventListener("webglcontextlost",e=>{
     e.preventDefault();renderer=null;drawSprite=flatView();

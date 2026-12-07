@@ -12,6 +12,61 @@ function trace(g, points) {
 }
 function loop(g, points) { trace(g,points); g.closePath(); }
 
+// Fracture the cooled lava table into irregular slabs. Matching edges and shared veins
+// keep the darker walks visibly solid while the surrounding river carries the light.
+function paintBasalt(g,w,h,rand,key){
+  const seeds=[],spacing=1.62;
+  for(let j=-1;j<Math.ceil(h/spacing)+1;j++)for(let i=-1;i<Math.ceil(w/spacing)+1;i++){
+    seeds.push({x:-w/2+(i+.5+(rand()-.5)*.82)*spacing,z:-h/2+(j+.5+(rand()-.5)*.82)*spacing*.94});
+  }
+  g.fillStyle="#302d39";g.fillRect(-w/2,-h/2,w,h);
+  for(const site of seeds){
+    let poly=[[-w/2-1,-h/2-1],[w/2+1,-h/2-1],[w/2+1,h/2+1],[-w/2-1,h/2+1]];
+    for(const other of seeds){
+      const nx=other.x-site.x,nz=other.z-site.z;
+      if(other===site||Math.abs(nx)>spacing*3.0||Math.abs(nz)>spacing*3.0)continue;
+      const limit=(other.x**2+other.z**2-site.x**2-site.z**2)/2,prev=poly;poly=[];
+      for(let n=0;n<prev.length;n++){
+        const a=prev[n],b=prev[(n+1)%prev.length],fa=nx*a[0]+nz*a[1]-limit,fb=nx*b[0]+nz*b[1]-limit;
+        if(fa<=0)poly.push(a);
+        if((fa<0)!==(fb<0)){
+          const f=fa/(fa-fb);poly.push([a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+        }
+      }
+    }
+    if(poly.length<3)continue;
+    // Use the same kink for both neighbouring slabs, so fracture lines interlock.
+    const outline=[];
+    for(let j=0;j<poly.length;j++){
+      const a=poly[j],b=poly[(j+1)%poly.length],x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
+      const ripple=.07*Math.sin(x*23.64+z*71.72);
+      outline.push(a,[x+ripple,z+.68*ripple]);
+    }
+    const value=Math.round(71+rand()*19),warm=key==="furnace"?6:key==="throne"?2:0;
+    const shade=g.createLinearGradient(site.x-.7,site.z-.8,site.x+.7,site.z+.8);
+    const rgb=(r,g,b)=>'rgb('+r+','+g+','+b+')';
+    shade.addColorStop(0,rgb(value+warm+6,value+3,value+10));
+    shade.addColorStop(1,rgb(value+warm-9,value-11,value-4));
+    loop(g,outline);g.fillStyle=shade;g.fill();
+    g.lineJoin="bevel";g.strokeStyle="#30303a";g.lineWidth=.058;g.stroke();
+    const j=Math.floor(rand()*poly.length)*2,corner=outline[j],mid=outline[j+1];
+    const center=[site.x+.15*(rand()-.5),site.z+.12*(rand()-.5)];
+    trace(g,[mid,center,outline[(j+2)%outline.length],mid]);g.fillStyle="rgba(197,175,168,.053)";g.fill();
+    trace(g,[corner,mid]);g.strokeStyle="rgba(169,156,147,.24)";g.lineWidth=.027;g.stroke();
+    if(rand()<.61){
+      const tip=[center[0]*.49+mid[0]*.51,center[1]*.49+mid[1]*.51];
+      const pivot=[mid[0]*.62+tip[0]*.38+.08,mid[1]*.62+tip[1]*.38-.06];
+      trace(g,[mid,pivot,tip]);g.strokeStyle="rgba(37,35,43,.43)";g.lineWidth=.024;g.stroke();
+    }
+    const heat=Math.sin(site.x*.84+site.z*.62)+Math.sin(site.z*.95-site.x*.41);
+    if(heat>1.0){
+      const edge=outline[(j+2)%outline.length];
+      trace(g,[corner,mid,edge]);g.strokeStyle="#80574b";g.lineWidth=.070;g.stroke();
+      trace(g,[[mid[0]*.65+corner[0]*.35,mid[1]*.65+corner[1]*.35],mid,[mid[0]*.56+edge[0]*.44,mid[1]*.56+edge[1]*.44]]);
+      g.strokeStyle=heat>1.55?"#bf8059":"#946853";g.lineWidth=.037;g.stroke();
+    }
+  }
+}
 function paintDeck(THREE, stage, layout) {
   const c=document.createElement("canvas");
   c.width=W*PX; c.height=H*PX;
@@ -40,11 +95,19 @@ function paintDeck(THREE, stage, layout) {
     furnace:["#56544f","#4e504e","#646159"],vault:["#505252","#484c4d","#5b605b"],
     throne:["#505354","#494e50","#5d605c"],
   }[stage.key];
-  fill(-W/2,-H/2,W,H,"#323736");
+  paintBasalt(g,W,H,rand,stage.key);
   const tileW=stage.key==="vault"?2.85:2.15,tileH=stage.key==="throne"?1.28:1.63;
   for(let j=0;j*tileH<H;j++){
     const z=-H/2+j*tileH;
     for(let x=-W/2-(j%2)*tileW/2;x<W/2;x+=tileW){
+      const cx=x+tileW/2,cz=z+tileH/2,key=stage.key;
+      // Dressed rock gives way to bolted plate only where a railway or machine bears on it.
+      const reinforced=key==="yard" ? Math.abs(cx+5.9)<1.05||Math.abs(cx-5.85)<1.05 :
+        key==="pumps" ? Math.abs(cx+5.4)<.83||Math.abs(cx-3.7)<.83 :
+        key==="furnace" ? Math.abs(Math.hypot(cx,cz)-5.42)<.62 :
+        key==="vault" ? Math.abs(Math.abs(cx)-5.23)<.92 : Math.abs(cx)<1.68;
+      if(!reinforced)continue;
+      fill(x,z,tileW,tileH,"#373b3f");
       const shade=g.createLinearGradient(x,z,x+tileW,z+tileH);
       shade.addColorStop(0,rand()>.73?plateTints[2]:plateTints[0]);shade.addColorStop(1,plateTints[1]);
       fill(x+.024,z+.019,tileW-.048,tileH-.038,shade);

@@ -1,5 +1,6 @@
 import { arenaLayout } from "./arena-layout.js";
-import { addDeck, seeded } from "./foundry-deck.js";
+import { addDeck } from "./foundry-deck.js";
+import { addLavaCavern } from "./lava-cavern.js";
 
 const TAU=Math.PI*2;
 // The depot and its underground works use the same castings. Copper is the live feeder.
@@ -105,89 +106,6 @@ function pressureWheel(k,x,y,z,r){
   for(let j=0;j<3;j++)k.box(oxhide,x,y,z+.025,r*1.81,.075,.09,0,0,j*Math.PI/3);
   k.cyl(copper,x,y,z+.10,r*.22,.19,Math.PI/2);
 }
-function addServiceBed(THREE,group,pit){
-  const c=document.createElement("canvas");c.width=c.height=384;
-  const g=c.getContext("2d"),rand=seeded(927);
-  g.fillStyle="#1d2525";g.fillRect(0,0,384,384);
-  for(let j=0;j<4;j++)for(let i=0;i<3;i++){
-    const x=i*128,z=j*96,gradient=g.createLinearGradient(x,z,x+128,z+96);
-    gradient.addColorStop(0,(i+j)%3?"#252d2c":"#2a302d");gradient.addColorStop(1,"#242b2b");
-    g.fillStyle=gradient;g.fillRect(x+1,z+1,126,94);
-    g.fillStyle="#373d37";g.fillRect(x+2,z+93,124,1);
-    for(const d of [5,121]){g.fillStyle="#4b4a3c";g.fillRect(x+d,z+6,1.8,1.8);}
-  }
-  for(let i=0;i<1600;i++){
-    g.fillStyle=i%2?"rgba(112,113,89,.11)":"rgba(6,16,19,.15)";
-    g.fillRect(rand()*384,rand()*384,rand()*5.3+1,.7+rand());
-  }
-  for(const side of [0,1]){
-    const x=78+side*190;g.fillStyle="#161e20";g.fillRect(x,0,13,384);
-    for(let y=0;y<384;y+=6){
-      g.fillStyle="#43473d";g.fillRect(x+1,y,11,1.85);g.fillStyle="#303933";g.fillRect(x+1,y+2,11,1.3);
-    }
-  }
-  for(let n=0;n<15;n++){
-    const x=rand()*384,y=rand()*384,r=rand()*38+8;
-    const pool=g.createRadialGradient(x,y,0,x,y,r);pool.addColorStop(0,"rgba(11,20,22,.36)");pool.addColorStop(1,"rgba(10,19,21,0)");
-    g.fillStyle=pool;g.fillRect(x-r,y-r,r*2,r*2);
-  }
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
-  map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(90/8,70/8);
-  const bed=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({map,roughness:.88,metalness:.09}));
-  bed.rotation.x=-Math.PI/2;bed.position.set(0,-pit-.062,-3);bed.receiveShadow=true;group.add(bed);
-}
-function shaftWorks(k,pit){
-  // Lower freight galleries pass under the same structural bents on every level.
-  // The low-lit track bed is several metres below the playable steel, including in cutouts.
-  for(const x of [-14.70,-8.3,8.3,14.70]){
-    for(const d of [-.84,.84]){
-      k.box(0x414946,x+d,-pit+.08,-1,.11,.16,41);
-      k.box(0x5a5f55,x+d,-pit+.169,-1,.071,.023,41);
-    }
-    for(let z=-19;z<17;z+=1.15)k.box(0x373d3b,x,-pit+.012,z,2.30,.13,.21);
-  }
-  for(const s of [-1,1]){
-    for(const z of [-13.0,-8.4,-3.8,.8,5.4,10]){
-      const x=s*14.1;
-      column(k,x,z,-pit,-1.85,.39);
-      k.beam(0x414844,[x,-pit+.43,z],[x,-2.04,z+3.98],.12,.14);
-      k.box(0x545950,x,-2.0,z,.32,.24,4.66);
-      if(z<7)k.box(0xb19871,x-s*.19,-2.27,z,.065,.08,.39,0,0,0,true);
-    }
-    conduit(k,[[s*14.8,-2.55,-18],[s*14.8,-2.55,13]],.22,0x595146);
-    conduit(k,[[s*15.3,-2.98,-18],[s*15.3,-2.98,13]],.11,0x434b46);
-  }
-  // Pipeline inspection galleries hang between the deep tracks and the elevated return pipes.
-  for(const side of [-1,1]){
-    const x=side*12.25;
-    for(const z of [-9.5,-4.35,.8,5.95]){
-      const y=-pit*.64;
-      k.box(iron,x,y,z,1.10,.21,4.52);
-      for(let j=-6;j<=6;j++)k.box(casting,x,y+.13,z+j*.34,1.07,.066,.12);
-      for(const a of [-1.59,1.59])k.box(oxhide,x+side*.56,y+.44,z+a,.077,.86,.097);
-      k.box(aged,x+side*.56,y+.79,z,.073,.067,4.34);
-      k.beam(0x424a43,[x+side*.42,y-.14,z],[side*14.1,y-.95,z],.12,.14);
-    }
-  }
-  k.box(iron,0,-.81,-16.13,49,.33,2.34);
-  for(let x=-23;x<24;x+=2.1){
-    k.box(casting,x,-.47,-15.10,.14,.74,.14);
-    if(Math.abs(x)%4<2)k.box(0xa6916e,x,-.97,-14.92,.48,.082,.06,0,0,0,true);
-  }
-  k.box(oxhide,0,-.11,-15.10,49,.082,.084);
-  // Gaps between the rear bays show the next level of steelwork through the haze.
-  for(let j=-3;j<=3;j++){
-    const x=j*6.5,z=-16.5-(Math.abs(j)%2)*.90;
-    column(k,x,z,-pit,3.60+(j%2)*.35,.54);
-    k.beam(0x414644,[x,-2.70,z],[x+3.65,.72,z],.20,.25);
-    for(let n=0;n<3;n++){
-      k.box(iron,x+2.72,.40+n*.67,z-1.32,4.62,.14,.21);
-      if(n===0)workLamp(k,x+1.1,-.48,z-.88,0xb79769);
-    }
-  }
-  truss(k,-25,25,2.84,-16.8,.84,2.6,0x444b45);
-  conduit(k,[[-27,1.72,-16.4],[27,1.72,-16.4]],.24,0x665647);
-}
 function receivingLift(k,stage,layout,pit){
   // Every landing docks to the same hydraulic freight lift. The final apse feeds the throne.
   const {x,z}=layout.exit, apron=stage.key==="throne";
@@ -237,7 +155,7 @@ function freight(k,pit){
       k.box(copper,x-.13,y+.58,z+t+.26,1.74,.056,.10);
     }
   }
-  wagon(-9.65,-5.52,4.55,-1.23);wagon(10.10,4.45,4.78,-2.0);
+  wagon(-9.65,-5.52,4.55,-1.23);wagon(13.38,7.35,3.85,-1.45);
   for(const x of [-9.64,10.12])for(const d of [-.95,.95])k.box(casting,x+d,-2.26,-2,.12,.19,19);
   for(let j=0;j<5;j++){
     const x=-14.1+j*5.65,z=-19.0-(j%2)*1.8,h=2.5+(j%3)*.93;
@@ -251,7 +169,7 @@ function cooling(k,pit,group,THREE){
   // Intake, heat exchanger and return headers are plumbed together around the dogleg.
   const enamel=0x566d64, pale=0x829184, green=0x94caba;
   const hubs=[];
-  for(const [x,z,dir] of [[-5.1,-10.65,1],[6.7,-5.05,-1]]){
+  for(const [x,z,dir] of [[-5.1,-10.65,1],[8.97,-10.45,-1]]){
     const y=dir>0?1.22:-.34,r=dir>0?1.73:1.41;
     k.box(soot,x,y,z-.53,r*2.44,r*2.46,.64);
     k.box(enamel,x,y,z-.14,r*2.26,r*2.31,.38);
@@ -287,31 +205,7 @@ function cooling(k,pit,group,THREE){
   group.userData.animate=t=>hubs.forEach((r,i)=>{r.rotation.z=t*(i?-.54:.42);});
 }
 
-function hotRace(THREE,group){
-  const c=document.createElement("canvas");c.width=c.height=640;
-  const g=c.getContext("2d"),image=g.createImageData(c.width,c.height);
-  const rand=seeded(319),n=48,noise=Array.from({length:n*n},rand);
-  function sm(x,y){
-    const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
-    const ux=u*u*(3-2*u),vy=v*v*(3-2*v),at=(x,y)=>noise[((x%n+n)%n)+n*((y%n+n)%n)];
-    return (at(i,j)*(1-ux)+at(i+1,j)*ux)*(1-vy)+(at(i,j+1)*(1-ux)+at(i+1,j+1)*ux)*vy;
-  }
-  for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){
-    const dx=x-320,dy=y-320,r=Math.hypot(dx,dy)/320;
-    if(r<.76||r>1.02)continue;
-    const a=Math.atan2(dy,dx),flow=sm(dx/16+23,dy/16+17)*.71+sm(dx/5+4,dy/5+11)*.29;
-    const vein=Math.exp(-7*Math.abs(Math.sin(r*72+flow*5+3*Math.cos(6*a))));
-    const heat=.26+flow*.39+vein*.33+Math.sin(a*4)*.06;
-    const i=4*(x+y*640);
-    image.data[i]=107+heat*139;image.data[i+1]=44+heat*108;image.data[i+2]=27+heat*38;image.data[i+3]=255;
-  }
-  g.putImageData(image,0,0);
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
-  const ring=new THREE.Mesh(new THREE.RingGeometry(8.09,9.8,96),new THREE.MeshBasicMaterial({map,color:0xdfb599}));
-  ring.rotation.x=-Math.PI/2;ring.position.y=-1.16;group.add(ring);
-}
 function smelter(k,pit,group,THREE){
-  hotRace(THREE,group);
   // The deck is the tapping turntable. A refractory ring catches run-off all the way round.
   for(let j=0;j<48;j++){
     const a=j*TAU/48,x=Math.cos(a),z=Math.sin(a);
@@ -376,7 +270,7 @@ function advanceLock(k,pit,group,THREE){
     const x=side*3.15;
     k.box(iron,x,-1.30,z,3.75,.56,.95);k.box(copper,x,-.99,z,3.56,.13,.39);
     for(let j=0;j<12;j++)k.box(casting,side*(1.47+j*.28),-.96,z+.28,.17,.17,.30);
-    const xx=side*6.55,zz=-8.35;
+    const xx=side*9.7,zz=-10.3;
     k.box(iron,xx,1.18,zz,1.68,3.34,1.43);
     k.cyl(oxhide,xx,1.24,zz+.80,.61,.36,Math.PI/2);pressureWheel(k,xx,1.24,zz+1.06,.54);
     k.box(aged,xx,2.77,zz,1.95,.24,1.61);
@@ -409,7 +303,7 @@ function machineThrone(k,pit){
     k.beam(iron,[x,-.46,z],[side*2.35,4.60,-10.25],.56,.55);
     k.beam(gild,[x,-.15,z+.33],[side*2.32,4.56,-9.97],.15,.12);
     for(let i=0;i<3;i++){
-      const xx=side*(5.65+2.2*i),zz=-6.88-i*.63;
+      const xx=side*(6.65+2.0*i),zz=-10.2-i*.43;
       k.cyl(iron,xx,.32,zz,.67,1.56);
       for(const y of [-.38,.22,.91])k.cyl(oxhide,xx,y,zz,.72,.10);
       k.cyl(rim,xx,1.20,zz,.50,.36);k.cyl(soot,xx,1.44,zz,.59,.15);
@@ -457,9 +351,9 @@ export function createDescentRoom(THREE,stage,anisotropy=1){
   const group=new THREE.Group(),kit=architecture(THREE);
   const layout=arenaLayout(stage.wave),pit=wells[stage.key];
   addDeck(THREE,group,kit,stage,layout,anisotropy,pit);
-  addServiceBed(THREE,group,pit);
-  shaftWorks(kit,pit);
   stations[stage.key](kit,pit,group,THREE);
   receivingLift(kit,stage,layout,pit);kit.build(group);
+  const stationMotion=group.userData.animate,flow=addLavaCavern(THREE,group,stage);
+  group.userData.animate=t=>{flow(t);stationMotion?.(t);};
   return group;
 }

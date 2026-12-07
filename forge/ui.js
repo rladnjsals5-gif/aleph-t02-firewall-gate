@@ -1,9 +1,9 @@
 const rageLines = {
   beast: ["화로를 더 열어라! 아직 배가 고프다!", "재가 될 때까지 쫓아가 주마!"],
-  king: ["압력 제한 해제. 내 앞에서 얼마나 버티나 보자.", "왕좌가 녹아도 좋다. 전 출력을 저 침입자에게!"],
+  king: ["내 감방을 열고 다닌 게 너였구나. 마지막 열쇠는 여기 있다.", "왕좌가 녹아도 좋다. 저 문만은 닫아라!"],
 };
 const tutorialLines = {
-  move: ["아버지", "리벳, 들리니? 왕좌 아래 작업대 뒤에 숨어 있다. 순찰이 돌아오기 전에 잘 들어.", "WASD 또는 방향키로 이동하세요."],
+  move: ["아버지", "리벳, 들리니? 왕좌 아래 감방에 갇혔다. 간수가 돌아오기 전에 잘 들어.", "WASD 또는 방향키로 이동하세요."],
   shoot: ["리벳", "들려. 아빠 작업복 주머니에 있던 예비 무전기야. 지금 성문 앞이야.", "미니건은 한 적에게 연사를 집중해요. J를 누르고 있으면 가까운 적을 5초간 자동조준해 쏩니다. 이후 5초 동안은 표적을 직접 좌클릭하세요."],
   swap: ["아버지", "네 대포 소리는 내가 알지. 공장에서 몰래 시험하던 날도 온 동네가 들었단다.", "Q를 눌러 대포로 바꾸세요."],
   blast: ["리벳", "그날 모른 척해 준 거였어? 돌아가면 따질 거야. 조금만 기다려.", "대포는 탄이 터진 자리에 모인 적을 함께 맞혀요. 가운데 표적을 겨냥해 쏘세요."],
@@ -14,6 +14,7 @@ const tutorialLines = {
 import {growth, MAX_LEVEL} from "./growth.js";
 import {FIELD_PATCH, quoteShop, weaponTuningPercent} from "./shop.js";
 import {descentStage} from "./descent.js";
+import {sceneCaption, RESCUE_SECONDS} from "./rescue-story.js";
 const time = seconds => {
   const elapsed = Math.max(0, Math.floor(Number(seconds) || 0));
   return `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
@@ -22,10 +23,10 @@ const time = seconds => {
 const bound = (n, max = 100) => Math.max(0, Math.min(max, Number(n) || 0));
 
 const captions = {
-  paused: ["전투 중단", "일시정지", "리벳은 투기장에서 기다리고 있습니다."],
+  paused: ["전투 중단", "일시정지", "계속하기를 누르면 전투로 돌아갑니다."],
   upgrade: ["전투 보상", "증강 선택", "S·A·B는 처음 고를 때의 추천 순서예요. 필요하면 고철로 먼저 정비하세요. 증강 하나를 고르면 포탈이 열려요."],
   shop: ["웨이브 완료", "정비소", "고철로 체력을 회복하거나 무기를 튜닝할 수 있습니다. 정비소마다 한 가지만 구매할 수 있습니다."],
-  victory: ["투기장 돌파", "둘이서 돌아가는 길", "기계왕이 쓰러지자 수리실의 빗장이 풀렸다. 아버지는 리벳의 대포부터 들여다봤다. “이 손잡이, 아직도 흔들리네.” 리벳이 웃으며 아버지 손에 공구함을 쥐여 줬다. “그럼 집에 가서 같이 고쳐.”"],
+  victory: ["아버지 구출", "철창 밖으로", "아버지가 리벳의 손을 잡았다. 위층에서는 먼저 풀려난 광부들이 승강기를 붙들고 있었다. “천천히 와요! 문 잡고 있을게요.” 두 사람은 함께 불빛 쪽으로 걸었다."],
   defeat: ["전투 종료", "성채에 쓰러졌다", "전투 기록을 남겼습니다. 다시 도전할 수 있습니다."],
 };
 
@@ -114,6 +115,7 @@ export function createUI(actions) {
     "boss-phase", "battle-message", "lesson-story", "lesson-action", "story-panel", "story-speaker", "swap-label", "dash-label", "state-kicker", "state-copy",
     "result-time", "result-kills", "result-gold", "result-score", "result-best", "result-build",
     "records-best-score", "battle-zone", "battle-depth", "portal-destination", "sfx-label", "music-label",
+    "scene-caption", "scene-speaker", "scene-line",
   ].map(id => [id, byId(id)]));
   const meters = Object.fromEntries(["health", "experience", "boss"].map(kind => [kind, {
     meter: byId(`${kind}-meter`), fill: byId(`${kind}-fill`), last: -1,
@@ -186,6 +188,7 @@ export function createUI(actions) {
     visible(title, name === "title");
     visible(battle, name !== "title");
     visible(overlay, Boolean(captions[name]));
+    battle.classList.toggle("is-rescuing", name === "rescuing");
     showTouch();
     if (name !== "playing") resetTouch();
 
@@ -353,7 +356,8 @@ export function createUI(actions) {
   }
 
   function render(game = {}, settings = {}, records = [], storyOpen = false) {
-    const name = stateType(game.state ?? "title");
+    const rescuePlaying = game.state === "victory" && game.rescue && game.rescue.elapsed < RESCUE_SECONDS;
+    const name = rescuePlaying ? "rescuing" : stateType(game.state ?? "title");
     if (name !== currentState) repaintState(name);
     setSettings(settings);
     setRecords(records);
@@ -439,6 +443,13 @@ export function createUI(actions) {
       updateMeter("boss", boss.hp ?? boss.health, boss.maxHp ?? boss.hpMax ?? boss.maxHealth ?? 100);
     }
     const lesson = tutorialLines[game.training];
+    const caption = sceneCaption(game);
+    visible(fields["scene-caption"], Boolean(caption));
+    battle.classList.toggle("has-scene-caption", Boolean(caption));
+    if (caption) {
+      nodeText(fields["scene-speaker"], caption[0]);
+      nodeText(fields["scene-line"], caption[1]);
+    }
     if (game.training) {
       nodeText(fields["wave-label"],"출격 준비");
     }
@@ -492,7 +503,7 @@ export function createUI(actions) {
       nodeText(fields["state-copy"], name === "victory" ? captions.victory[2] : game.reason || captions.defeat[2]);
       if (game.training) {
         nodeText(stateTitle,"튜토리얼 완료");
-        nodeText(fields["state-copy"],"“리벳, 성문을 지나면…” 아버지의 목소리 뒤로 발소리가 멎었다. “여기다! 저 무전기 뺏고 수리실에 가둬.” 무전기가 바닥에 부딪혔다. 리벳은 한참 송신 버튼을 누르고 있었다. “아빠, 내가 갈게.”");
+        nodeText(fields["state-copy"],"“리벳, 구리선을 따라와. 그 끝에…” 철문이 덜컹하고 무전이 끊겼다. 리벳이 송신 버튼을 한 번 더 눌렀다. “아빠, 내가 갈게.”");
         visible(byId("result-stats"),false);
         visible(fields["result-build"],false);
         const retry = stateActions.querySelector('[data-action="start"]');

@@ -46,6 +46,8 @@ export class Soundstage {
         };
         this.effects = channel();
         this.music = channel();
+        this.cellSound = ctx.createStereoPanner?.() ?? this.effects;
+        if (this.cellSound !== this.effects) this.cellSound.connect(this.effects);
         this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * .30), ctx.sampleRate);
         const data = this.noise.getChannelData(0);
         let noise = 0;
@@ -148,10 +150,29 @@ export class Soundstage {
     }
     for (const event of events) {
       if (event.type === 'enrage') this.enraged = true;
-      if (audible && this.settings.sound && volume(this.settings.sfxVolume)) this.effect(event);
+      if (audible && this.settings.sound && volume(this.settings.sfxVolume)) {
+        this.effect(event);
+        if (!game.training) this.prisonSound(event, game.wave);
+      }
     }
     if (musicActive) this.rhythm();
     else this.nextBeat = 0;
+  }
+
+  prisonSound(event, wave) {
+    const bus = this.cellSound;
+    if (event.type === 'wave') {
+      if (bus.pan) bus.pan.setValueAtTime(wave === 4 ? -.6 : .5, this.ctx.currentTime);
+      // Three blows on the bars, with a quiet return from the opposite rock wall.
+      for (const delay of [.71,.95,1.37]) {
+        this.tone(870,468,.14,.12,'triangle',bus,delay);
+        this.tone(426,352,.20,.038,'sine',this.effects,delay+.14);
+      }
+    } else if (event.type === 'victory' || (event.type === 'upgrade' && (wave === 2 || wave === 4))) {
+      this.grit(520,.25,.19,bus,.16);
+      this.tone(238,70,.42,.17,'triangle',bus,.24);
+      this.tone(138,84,.42,.065,'sine',this.effects,.58);
+    }
   }
 
   rhythm() {

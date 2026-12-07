@@ -5,6 +5,7 @@ import {ForgeGame, PLAYER_RADIUS} from "./sim.js";
 import {createUI} from "./ui.js";
 import {Soundstage} from "./audio.js";
 import {openSave, exportRuns, VERSION} from "./save.js";
+import {advanceRescue, beginRescue, RESCUE_SECONDS} from "./rescue-story.js";
 
 const arena=document.getElementById("arena");
 const reticle=makeReticle(arena.parentElement,arena);
@@ -47,7 +48,8 @@ function processEvents(events) {
   if(!finished && (game.state==="victory"||game.state==="defeat")) {
     finished=true;
     if(game.training) {forgetInputs();return;}
-    game.reason=game.state==="victory"?"기계왕 처치":game.shieldReclosed?"지원병이 방패를 다시 올렸습니다.":(lastHit||"몬스터")+"의 공격으로 체력 소진";
+    if(game.state==="victory") game.rescue=beginRescue(game.p);
+    game.reason=game.state==="victory"?"기계왕 처치 · 아버지 구출":game.shieldReclosed?"지원병이 방패를 다시 올렸습니다.":(lastHit||"몬스터")+"의 공격으로 체력 소진";
     game.score=getScore();
     storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:game.difficulty.label,
       result:game.state,reason:game.reason,elapsed:Math.round(game.elapsed*10)/10,level:game.p.level??game.upgrades.length+1,
@@ -253,8 +255,10 @@ function frame(now) {
     if(stepEvents.length) events=events.length?events.concat(stepEvents):stepEvents;
     if(game.state!==oldState)forgetInputs();
   }
-  if(activeView && game.state!=="title" && (oldState==="playing"||needsFrame||events.length)) {
-    activeView.render(game,oldState==="playing"?dt:0,storage.settings,events);
+  const rescuing=game.state==="victory" && game.rescue && game.rescue.elapsed<RESCUE_SECONDS && !document.hidden && !viewport();
+  if(rescuing) advanceRescue(game.rescue,game.layout,dt);
+  if(activeView && game.state!=="title" && (oldState==="playing"||rescuing||needsFrame||events.length)) {
+    activeView.render(game,oldState==="playing"||rescuing?dt:0,storage.settings,events);
     needsFrame=false;
   }
   if(game.state!=="title")audio.update(game,events);

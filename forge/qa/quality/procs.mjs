@@ -14,6 +14,8 @@ const proc=(game,kind)=>game.events.filter(event=>event.type==="proc"&&event.kin
 
 const pierce=start();
 pierce.ranks={pierce:1};
+pierce.p.x=0;
+pierce.p.z=4;
 const first=pierce.spawn("hound",0,2);
 const second=pierce.spawn("hound",0,1);
 pierce.p.angle=Math.PI;
@@ -94,20 +96,27 @@ assert.equal(slam.game.damageEnemy(slam.boss,20,"cannon",5,0),31);
 cases.boss={chargeWidth:inside.plan.width,insideDamage:inside.game.p.maxHp-inside.game.p.hp,nearMissExposure:nearMiss.boss.exposure,flankDamage:26,frontDamage:11,wideMissExposure:wide.boss.exposure,coreDamageBothWeapons:31};
 
 const shop=start();
+function takePortal(game){
+  const pick=game.choices.findIndex(card=>card.id!=="bullet"&&card.id!=="crit");
+  assert.equal(game.choose(pick),true);
+  game.p.x=game.portal.x;
+  game.p.z=game.portal.z;
+  game.step(1/60);
+}
 shop.gold=60;
 shop.p.hp=50;
 shop.group=4;
 shop.waveClearT=0;
 shop.step(1/60,{fire:true});
-assert.equal(shop.state,"shop");
+assert.equal(shop.state,"upgrade");
 const before=shop.elapsed;
 shop.step(.25,{fire:true,skill:true,dx:1});
 assert.equal(shop.elapsed,before);
 assert.equal(shop.buy("repair"),true);
-assert.equal(shop.p.hp,86);
+assert.equal(shop.p.hp,90);
 assert.equal(shop.gold,36);
 assert.equal(shop.buy("tune"),false);
-assert.equal(shop.leaveShop(),true);
+takePortal(shop);
 assert.equal(shop.wave,2);
 shop.group=4;
 shop.enemies=[];
@@ -117,7 +126,7 @@ assert.equal(shop.buy("tune"),true);
 assert.equal(shop.weaponTuning,1);
 assert.equal(shop.gold,0);
 assert.equal(shop.buy("repair"),false);
-assert.equal(shop.leaveShop(),true);
+takePortal(shop);
 assert.equal(shop.wave,3);
 shop.shots=[];
 shop.p.weapon="mini";
@@ -126,7 +135,7 @@ assert.equal(shop.shots[0].damage,13*1.1);
 shop.start();
 assert.equal(shop.weaponTuning,0);
 assert.equal(shop.gold,0);
-cases.shop={firstRepairHealth:86,firstRepairCost:24,secondTuneCost:36,purchaseOncePerShop:true,tuneDamageMultiplier:1.1,reset:true};
+cases.shop={firstRepairHealth:90,firstRepairCost:24,secondTuneCost:36,purchaseOncePerShop:true,tuneDamageMultiplier:1.1,reset:true};
 
 const inputs=["sim.js","shop.js","growth.js"];
 const sha256=Object.fromEntries(await Promise.all(inputs.map(async file=>[file,createHash("sha256").update(await readFile(new URL("../../"+file,import.meta.url))).digest("hex")])));

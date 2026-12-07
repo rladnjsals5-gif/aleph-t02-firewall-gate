@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1118">
-  <meta name="description" content="무기공 리벳이 구리 전력선을 따라 멈춰 버린 제련소의 심장부로 내려가는 3D 액션 RPG">
+  <meta name="description" content="아버지를 구하러 용암 감옥으로 내려가는 무기공 리벳의 3D 액션 RPG">
   <link rel="icon" type="image/webp" href="./assets/rivet-face.webp">
-  <title>잔불의 성채 · 용광로 투기장</title>
+  <title>잔불의 성채 · 용암 감옥</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./aim.css">
 </head>
@@ -22,9 +22,9 @@
         </nav>
       </header>
       <div class="title-content">
-        <p class="title-rule">용광로 투기장</p>
+        <p class="title-rule">용암 감옥</p>
         <h1 id="game-title">잔불의<br><em>성채</em></h1>
-        <p class="title-summary">용광로가 멎은 밤, 수리하러 간 아버지에게서 무전이 왔다. “화물 승강장으로 와. 바닥의 구리선을 따라오면 돼.” 리벳은 두 무기를 챙겨 성채로 향한다.</p>
+        <p class="title-summary">“리벳, 아빠야. 왕좌 밑 감방에 있어.” 누군가 철창을 세 번 두드렸다. 그게 마지막 무전이었다. 리벳은 무기를 챙겨 지하로 가는 화물 승강기에 올랐다.</p>
         <label class="difficulty-picker">난이도
           <select id="difficulty" aria-label="난이도"><option value="normal">보통</option><option value="hard">어려움</option><option value="hell">지옥</option></select>
         </label>
@@ -41,7 +41,7 @@
       </footer>
     </section>
 
-    <section id="battle" class="battle" aria-label="용광로 투기장 전투" hidden>
+    <section id="battle" class="battle" aria-label="용암 감옥 전투" hidden>
       <header class="battle-top">
         <button class="icon-button home-button" data-action="menu" aria-label="처음 화면">〈</button>
         <div class="battle-title" aria-live="polite" aria-atomic="true"><small id="battle-depth">지상</small><b id="battle-zone">소각로 입구</b></div>
@@ -78,6 +78,7 @@
           <p class="boss-hint" id="boss-hint" hidden></p>
         </div>
       <aside id="story-panel" aria-label="튜토리얼 무전" hidden><small>성채 무전</small><div aria-live="polite" aria-atomic="true"><b id="story-speaker"></b><p id="lesson-story"></p></div><button type="button" id="story-next">계속하기 · Enter</button></aside>
+        <aside id="scene-caption" aria-live="polite" aria-atomic="true" hidden><b id="scene-speaker"></b><p id="scene-line"></p></aside>
         <p id="battle-message" class="battle-message" aria-live="polite" aria-atomic="true" hidden><strong id="lesson-action"></strong><small id="portal-destination" hidden></small></p>
         <div id="overlay" class="overlay" hidden>
           <section id="state-panel" class="state-panel" role="dialog" aria-labelledby="state-title" aria-describedby="state-copy">

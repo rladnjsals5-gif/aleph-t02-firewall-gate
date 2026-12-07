@@ -87,6 +87,7 @@ export class ForgeGame {
   reset() {
     this.state = "title";
     this.portal = null;
+    this.rescue = null;
     this.layout = arenaLayout(1);
     this.training = null;
     this.shieldReclosed = false;
@@ -382,7 +383,7 @@ export class ForgeGame {
       this.event("victory", positionOf(this.p));
     } else {
       const exit = this.layout.exit;
-      this.portal = {x:exit.x, z:exit.z, armed:distance(this.p,exit) > PORTAL_RADIUS};
+      this.portal = {x:exit.x, z:exit.z, armed:distance(this.p,exit) > PORTAL_RADIUS, openedAt:this.elapsed};
       this.p.vx = this.p.vz = this.p.dashT = 0;
       this.enemies = [];
       this.shots = [];

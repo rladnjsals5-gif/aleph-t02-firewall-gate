@@ -1,9 +1,9 @@
 {
   "method": "직접 상태를 준비한 후 실제 공격·피해·상점 판정 함수를 호출한 고정 시나리오 검사",
   "sha256": {
-    "sim.js": "522414f6ae2f0acd8dc4854e79084a0a88dc15cd2f4c0c5320448bb3ad0006e6",
-    "shop.js": "25d04ca80b49e68f527a059600110d11b535e7f94656659e00b2f719c41ee612",
-    "growth.js": "b4615d82e211e3beaa63c1c1e982314509bb6f3781024ca5da398392577f8862"
+    "sim.js": "2174b5476bd7e698bdbe91ac3863ab31f0158135d2af7dd30c6743133750ee62",
+    "shop.js": "85d02fd8b36eca9215b2c9bbe5de07fae6710e1c0ce966dbdf1af1b2daff32bd",
+    "growth.js": "ad3b4afcadd40d0584d7d80312fa6e30c417a9b86763c0a88cf7fd0fa28089c8"
   },
   "passed": true,
   "cases": {
@@ -32,8 +32,8 @@
     "shield": [
       {
         "kind": "shield",
-        "x": 0,
-        "z": 5,
+        "x": -3,
+        "z": 5.5,
         "fromX": 1,
         "fromZ": 1,
         "amount": 12,
@@ -43,8 +43,8 @@
     "recovery": [
       {
         "kind": "recovery",
-        "x": 0,
-        "z": 5,
+        "x": -3,
+        "z": 5.5,
         "fromX": 1,
         "fromZ": 2,
         "amount": 5,
@@ -61,7 +61,7 @@
       "coreDamageBothWeapons": 31
     },
     "shop": {
-      "firstRepairHealth": 86,
+      "firstRepairHealth": 90,
       "firstRepairCost": 24,
       "secondTuneCost": 36,
       "purchaseOncePerShop": true,

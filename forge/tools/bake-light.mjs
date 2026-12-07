@@ -1,22 +1,24 @@
 // Rebuild a lightweight sprite sheet from the game's own animated 3D models.
 // Use Node 22.12+ with sharp 0.35.5 installed locally or on NODE_PATH.
 // From the repository root: node forge/tools/bake-light.mjs hero
-// Accepted names: hero, hound, guard, boss. No browser or GPU is required.
+// Accepted names: hero, hound, guard, boss, king. Each command rebuilds one sheet.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import * as THREE from '../vendor/three.module.min.js';
 import { createHero } from '../hero.js';
-import { heroSpriteAnchor, heroSwapRows } from '../hero-sprites.js';
+import { heroReunionRows, heroSpriteAnchor, heroSwapRows } from '../hero-sprites.js';
 import { createMonster } from '../monsters.js';
+import { bakedBossPose, bossFrameCount, bossSheets } from '../boss-frames.js';
 
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
 const specs = {
-  hero: {cell:112, span:2.85, anchor:.68, rows:1+Math.max(...Object.values(heroSwapRows).flat())},
+  hero: {cell:112, span:2.85, anchor:.68, rows:1+Math.max(...Object.values(heroSwapRows).flat(),...heroReunionRows)},
   hound: {cell:96, span:3, anchor:.55, rows:8},
   guard: {cell:112, span:3.35, anchor:.68, rows:8},
-  boss: {cell:144, span:5.6, anchor:.69, rows:12},
+  boss: {...bossSheets.boss,rows:bossFrameCount},
+  king: {...bossSheets.king,rows:bossFrameCount},
 };
 const directions = 8;
 const position = new THREE.Vector3();
@@ -67,6 +69,10 @@ function projectMesh(mesh, dimension, spec) {
       ? vertexColor.fromBufferAttribute(attributes.color,i).convertLinearToSRGB()
       : null;
     const [r,g,b] = swatch.base;
+    if(mesh.material.userData.furnace && tint){
+      vertices[offset+3]=r*tint.r;vertices[offset+4]=g*tint.g;vertices[offset+5]=b*tint.b;
+      continue;
+    }
     const gain = .29*swatch.power;
     vertices[offset+3] = Math.min(255,r*(tint?.r??1)*(diffuse+.05*key)+53*warm+10*cool+specular+swatch.glow[0]*gain);
     vertices[offset+4] = Math.min(255,g*(tint?.g??1)*(diffuse+.02)+22*warm+25*cool+specular+swatch.glow[1]*gain);
@@ -130,9 +136,13 @@ function rasterize(model, dimension, spec) {
 
 function pose(kind,row) {
   const hero=kind==='hero';
-  const rig=hero ? createHero(THREE) : createMonster(THREE,kind);
+  const boss=kind==='boss'||kind==='king';
+  const rig=hero ? createHero(THREE) : createMonster(THREE,boss?'boss':kind,kind==='king');
   let state, frames;
-  if (hero) {
+  if (hero && row >= heroReunionRows[1]) {
+    state={weapon:'mini',nextWeapon:'mini',swapT:0,swapMax:.52,hp:120,reunionReach:heroReunionRows.indexOf(row)/2};
+    frames=12;
+  } else if (hero) {
     const swapFrom=Object.keys(heroSwapRows).find(key=>heroSwapRows[key].slice(1,-1).includes(row));
     const weapon=swapFrom || (row>=8?'cannon':'mini'), action=swapFrom?7:row%8;
     const swap=heroSwapRows[weapon], progress=swapFrom?swap.indexOf(row)/(swap.length-1):1;
@@ -143,11 +153,9 @@ function pose(kind,row) {
   } else {
     let phase=['idle','chase','chase','chase','chase','windup','attack','recover'][row];
     let type=kind==='hound'?'leap':'sweep';
-    if(kind==='boss') {
-      phase=row===0?'idle':row<=4?'chase':row<=7?'windup':row<=10?'attack':'recover';
-      type=['slam','charge','summon'][phase==='attack'?row-8:phase==='windup'?row-5:0] || 'slam';
-    }
-    state={id:1,kind,phase,hp:500,maxHp:500,moving:phase==='chase',
+    let exposure=null;
+    if(boss) ({phase,type,exposure}=bakedBossPose(row));
+    state={id:1,kind:boss?'boss':kind,throne:kind==='king',phase,exposure,hp:500,maxHp:500,moving:phase==='chase',
       t:phase==='windup'?.19:phase==='attack'?.12:.35,phaseTime:phase==='attack'?.3:1,plan:{type}};
     frames=9+(row>0&&row<5?(row-1)*4:0);
   }
@@ -156,7 +164,7 @@ function pose(kind,row) {
 }
 
 async function bake(kind) {
-  if (!Object.hasOwn(specs,kind)) throw new Error('Select one rig: hero, hound, guard, boss');
+  if (!Object.hasOwn(specs,kind)) throw new Error('Select one rig: hero, hound, guard, boss, king');
   const spec=specs[kind], {cell, rows}=spec, dimension=cell*2;
   const width=cell*directions, height=cell*rows;
   const atlas=Buffer.alloc(width*height*4);

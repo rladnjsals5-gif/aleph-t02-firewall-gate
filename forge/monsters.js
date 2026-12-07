@@ -1,3 +1,4 @@
+import {createBossRig,poseBoss} from './boss-rig.js';
 const libraries = new WeakMap();
 const TAU = Math.PI * 2;
 
@@ -138,85 +139,9 @@ function guardRig(group, {pivot, part}) {
   return {body, head, arms, legs};
 }
 
-function bossRig(THREE, group, {pivot, part}, throne = false) {
-  const body = pivot(group, 0, 1.52, 0);
-  const glow = new THREE.MeshStandardMaterial({
-    color: 0xffb745, emissive: 0xff580a, emissiveIntensity: 2.8, roughness: 0.52,
-  });
-  part(body, "plate", "slag", [0, 0.07, -0.02], [0.98, 1.04, 0.70]);
-  part(body, "plate", "redPlate", [0, 0.45, 0.19], [1.08, 0.73, 0.65]);
-  part(body, "plate", "darkMetal", [0, -0.49, 0.03], [0.66, 0.39, 0.61]);
-  const core = part(body, "sphere", glow, [0, 0.32, 0.68], [0.28, 0.32, 0.19]);
-  part(body, "torus", "brass", [0, 0.32, 0.79], [0.41, 0.39, 0.32]);
-  const ribs = [];
-  const vents = [];
-  for (const side of [-1, 1]) {
-    const rib = pivot(body, side * 0.32, 0.30, 0.66);
-    part(rib, "plate", "darkMetal", [0.105 * side, 0.03, 0.077], [0.25, 0.43, 0.22],
-      [0, -side * 0.35, side * 0.32]);
-    part(rib, "box", "rust", [0.10 * side, 0, 0.22], [0.12, 0.46, 0.10],
-      [0, 0, side * 0.43]);
-    ribs.push({rib, side});
-    const vent=pivot(body,side*.77,.12,-.18);
-    part(vent,"plate","darkMetal",[0,0,0],[.28,.38,.51]);
-    const louver=part(vent,"box","redPlate",[side*.10,0,-.06],[.12,.29,.49]);
-    const marks=pivot(vent,side*.17,0,0);
-    for(const z of [-.15,0,.15]){
-      part(marks,"box","guardGlow",[0,0,z],[.06,.14,.058],[side*.32,0,0]);
-    }
-    vents.push({louver,marks,side});
-    for (let j = 0; j < 2; j++) part(body, "cylinder", "darkMetal",
-      [side * (0.40 + j * 0.29), 0.77 + j * 0.15, -0.48],
-      [0.17, 0.72 - j * 0.12, 0.17], [-0.34, 0, -side * 0.18]);
-  }
-  const head = pivot(body, 0, 1.04, 0.14);
-  part(head, "plate", "slag", [0, 0.05, 0], [0.55, 0.47, 0.43]);
-  part(head, "box", "redPlate", [0, -0.15, 0.31], [0.63, 0.27, 0.31]);
-  for (const side of [-1, 1]) {
-    part(head, "box", glow, [side * 0.21, 0.02, 0.38], [0.24, 0.065, 0.061],
-      [0, 0, side * 0.26]);
-    part(head, "cone", "rust", [side * 0.43, 0.30, -0.04], [0.20, 0.93, 0.19],
-      [-0.52, 0, -side * 0.50]);
-  }
-  if(throne){
-    part(head,"box","brass",[0,.34,.10],[.90,.16,.54]);
-    for(const i of [-1,0,1]){
-      part(head,"cone","brass",[i*.26,.58,.12],[.20,i===0?.62:.42,.20]);
-    }
-    part(head,"sphere","guardGlow",[0,.41,.41],[.13,.17,.08]);
-  }
-  const arms = [];
-  const legs = [];
-  for (const side of [-1, 1]) {
-    const shoulder = pivot(body, side * 0.92, 0.65, 0);
-    const heavy = side > 0;
-    part(shoulder, "plate", heavy ? "redPlate" : "rust", [side * 0.15, -0.11, 0],
-      [heavy ? 0.63 : 0.49, 0.41, 0.52]);
-    part(shoulder, "cone", "darkMetal", [side * 0.40, 0.22, -0.02], [0.19, 0.66, 0.23],
-      [-0.31, 0, -side * 0.55]);
-    part(shoulder, "box", "slag", [side * 0.12, -0.41, 0.046], [0.51, 0.47, 0.50]);
-    const fore = pivot(shoulder, side * 0.14, -0.61, 0.02);
-    part(fore, "plate", heavy ? "redPlate" : "darkMetal", [0, -0.29, 0.06],
-      [heavy ? 0.52 : 0.39, 0.45, 0.38]);
-    part(fore, "box", "brass", [0, -0.44, 0.08], [heavy ? 0.74 : 0.54, 0.20, 0.58]);
-    for (const prong of [-1, 0, 1]) {
-      part(fore, "cone", "darkMetal", [prong * 0.19, -0.59, 0.17],
-        [0.088, 0.29, 0.112], [Math.PI + 0.33, 0, -prong * 0.12]);
-    }
-    arms.push({shoulder, fore, side});
-    const hip = pivot(body, side * 0.43, -0.42, -0.04);
-    part(hip, "plate", "slag", [0, -0.29, 0.04], [0.38, 0.44, 0.35]);
-    const ankle = pivot(hip, 0, -0.57, 0);
-    part(ankle, "plate", "redPlate", [0, -0.19, 0.11], [0.29, 0.35, 0.34]);
-    part(ankle, "box", "darkMetal", [0, -0.43, 0.24], [0.57, 0.19, 0.70]);
-    legs.push({hip, ankle, side});
-  }
-  return {body, head, arms, legs, core, glow, ribs, vents};
-}
-
-function desiredPose(enemy, time, stride, age, impact) {
-  const hound = enemy.kind === "hound";
-  const boss = enemy.kind === "boss";
+function desiredPose(enemy, kind, time, stride, age, impact) {
+  const hound = kind === "hound";
+  const boss = kind === "boss";
   const windup = enemy.phase === "windup";
   const attack = enemy.phase === "attack";
   const recovering = enemy.phase === "recover";
@@ -233,7 +158,7 @@ function desiredPose(enemy, time, stride, age, impact) {
   return {boss, anticipation, strike, recover, motion, breathing, hurt, stride,
     leap: hound && attack ? Math.sin(progress * Math.PI) : 0,
     slam: boss && type === "slam", charge: boss && type === "charge",
-    summon: boss && type === "summon"};
+    summon: boss && type === "summon", sweep: type === "sweep"};
 }
 
 function poseHound(rig, pose, time) {
@@ -256,32 +181,21 @@ function poseHound(rig, pose, time) {
   }
 }
 
-function poseBiped(rig, pose, time, hpFraction, exposure) {
+function poseGuard(rig, pose, time) {
   const {body, head, arms, legs} = rig;
-  const {boss, anticipation, strike, recover, motion, breathing, hurt, stride, slam, charge, summon} = pose;
-  const overhand = slam || summon;
-  const size = boss ? 1.55 : 1;
-  body.position.y = (boss ? 1.52 : 1.15) + breathing
-    + Math.abs(Math.sin(stride)) * 0.070 * motion * size
-    - (anticipation * (charge ? 0.15 : 0.063) + recover * 0.088) * size;
-  body.rotation.x = (charge ? 0.28 : overhand ? -0.14 : -0.22) * anticipation
-    + strike * (slam ? 0.34 : summon ? -0.11 : charge ? 0.47 : 0.26)
-    + recover * 0.15 - hurt * 0.21;
+  const {anticipation, strike, recover, motion, breathing, hurt, stride} = pose;
+  body.position.y = 1.15 + breathing + Math.abs(Math.sin(stride))*.070*motion - anticipation*.063 - recover*.088;
+  body.rotation.x = -.22*anticipation + strike*.26 + recover*.15 - hurt*.21;
   body.rotation.z = Math.sin(stride) * motion * 0.050 - hurt * 0.10;
   body.rotation.y = -anticipation * 0.29 + strike * 0.28;
   head.rotation.x = -body.rotation.x * 0.68 + recover * 0.14;
   head.rotation.y = -body.rotation.y * 0.60 + Math.sin(time * 3) * 0.040;
   for (const {shoulder, fore, side} of arms) {
     const swings = Math.sin(stride + (side > 0 ? Math.PI : 0)) * motion;
-    if (charge) {
-      shoulder.rotation.x = -0.24 - anticipation * 0.62 - strike * 0.97;
-      shoulder.rotation.z = side * (0.20 + anticipation * 0.20);
-      fore.rotation.x = -0.18 - anticipation * 0.20;
-    } else if (side > 0 || overhand) {
-      shoulder.rotation.x = 0.22 * swings - anticipation * (slam ? 2.21 : summon ? 0.94 : 1.26)
-        - strike * (slam ? 0.81 : summon ? 0.58 : 0.98) - recover * 0.34;
-      shoulder.rotation.z = side * (0.15 + anticipation * (summon ? 0.88 : boss ? 0.42 : 0.58));
-      fore.rotation.x = -0.22 - anticipation * 0.72 + strike * 0.19;
+    if (side > 0) {
+      shoulder.rotation.x = .22*swings - anticipation*1.26 - strike*.98 - recover*.34;
+      shoulder.rotation.z = side*(.15 + anticipation*.58);
+      fore.rotation.x = -.22 - anticipation*.72 + strike*.19;
     } else {
       shoulder.rotation.x = -0.32 + 0.19 * swings - anticipation * 0.40 - strike * 0.31;
       shoulder.rotation.z = side * (0.13 + anticipation * 0.09);
@@ -293,29 +207,6 @@ function poseBiped(rig, pose, time, hpFraction, exposure) {
     hip.rotation.x = 0.37 * step - anticipation * 0.09 + strike * (side > 0 ? 0.14 : -0.19);
     ankle.rotation.x = Math.max(0, -step) * 0.41 + recover * 0.30 + anticipation * 0.08;
   }
-  if (boss) {
-    const enraged = hpFraction <= 0.5;
-    const coreOpen=exposure==="core";
-    const flankOpen=exposure==="flank";
-    rig.core.scale.set(coreOpen?.39:.25,coreOpen?.43:.29,.19);
-    rig.glow.color.setHex(coreOpen?0xffdf92:enraged?0xff7751:0xffa342);
-    rig.glow.emissive.setHex(enraged?0xff301c:0xff680b);
-    rig.glow.emissiveIntensity=(coreOpen?3.2:.88)+anticipation*.57;
-    if(coreOpen){
-      body.rotation.x-=.18;
-      for(const arm of arms)arm.shoulder.rotation.z+=arm.side*.30;
-    }else if(flankOpen){
-      body.rotation.z+=.13;
-    }
-    for(const {rib,side} of rig.ribs){
-      rib.rotation.y=side*(coreOpen?1.0:.16);
-      rib.position.x=side*(coreOpen?.51:.32);
-    }
-    for(const {louver,marks,side} of rig.vents){
-      louver.rotation.z=side*(flankOpen?-.52:0);
-      marks.visible=flankOpen;
-    }
-  }
 }
 
 export function createMonster(THREE, kind, throne = false) {
@@ -324,7 +215,7 @@ export function createMonster(THREE, kind, throne = false) {
   group.add(model);
   const builder = makeBuilder(THREE);
   const rig = kind === "hound" ? houndRig(model, builder)
-    : kind === "boss" ? bossRig(THREE, model, builder, throne)
+    : kind === "boss" ? createBossRig(THREE,model,throne)
       : guardRig(model, builder);
   let lastPhase;
   let age = 0;
@@ -343,15 +234,12 @@ export function createMonster(THREE, kind, throne = false) {
     lastHealth = enemy.hp ?? lastHealth;
     impact = Math.max(0, impact - step * 4.5);
     stride = (stride + step * (kind === "hound" ? 16 : kind === "guard" ? 8 : 6)) % TAU;
-    const pose = desiredPose(enemy, time || 0, stride, age, impact);
+    const pose = desiredPose(enemy, kind, time || 0, stride, age, impact);
     if (kind === "hound") poseHound(rig, pose, time || 0);
-    else {
-      // Workshop animation samples do not include a live vulnerability field.
-      const exposure=enemy.exposure===undefined
-        ?(enemy.phase==="recover"&&enemy.plan?.type!=="charge"?"core":null)
-        :enemy.exposure;
-      poseBiped(rig,pose,time||0,(enemy.hp??1)/Math.max(1,enemy.maxHp||1),exposure);
-    }
+    else if (kind === "boss") {
+      const exposure=enemy.exposure===undefined && enemy.phase==="recover" && enemy.plan?.type==="slam" ? "core" : enemy.exposure;
+      poseBoss(rig,pose,time||0,(enemy.hp??1)/Math.max(1,enemy.maxHp||1),exposure);
+    } else poseGuard(rig,pose,time||0);
 
     const dead = enemy.phase === "dead" || enemy.hp === 0;
     fall += ((dead ? 1 : 0) - fall) * Math.min(1, step * 8);
@@ -362,6 +250,7 @@ export function createMonster(THREE, kind, throne = false) {
 
   function dispose() {
     rig.glow?.dispose();
+    rig.eyes?.dispose();
   }
 
   return {group, update, dispose};

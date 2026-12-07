@@ -611,6 +611,7 @@ export function createHero(THREE) {
   const upperLength = .318, foreLength = .291;
   const wrist = v(), axis = v(), pole = v(), elbow = v(), cuffStart = v();
   const gunToTorso = new THREE.Matrix4();
+  const torsoToGun = new THREE.Matrix4(), offeredHand = v();
   const shoulderCrest = v(-.245,.517,.018);
   const cannonAt = v(), rotatedSaddle = v();
   const rotatedGrip = v(), miniFront = v(), cannonFront = v();
@@ -712,8 +713,14 @@ export function createHero(THREE) {
     muzzle.position.copy(heavy ? cannonTip : miniTip).applyQuaternion(activeGun.quaternion).add(activeGun.position);
     pose.barrelSpin = (pose.barrelSpin + tick*(recoilTarget*28+pose.recoil*14+(p.spin||0)*20)) % (2*Math.PI);
     mini.rotor.rotation.z = pose.barrelSpin;
+    const reach = p.reunionReach || 0;
+    gun.rotation.x += reach*.17;
     gun.updateMatrix();
     gunToTorso.copy(torso.matrix).invert().multiply(gun.matrix);
+    if(reach){
+      torsoToGun.copy(gunToTorso).invert();
+      offeredHand.set(.37,.24,.47).applyMatrix4(torsoToGun);
+    }
     for (const arm of arms) {
       const { side, shoulder, pad, upper, lower, cuff, elbowCap, hand, fingers, thumb, wristSocket } = arm;
       const support = side > 0;
@@ -724,10 +731,11 @@ export function createHero(THREE) {
         hand.position.x += offhand*.099;
         hand.position.y += offhand*.091;
         hand.position.z -= offhand*.040;
+        if(reach) hand.position.lerp(offeredHand,reach);
       } else hand.position.copy(rearHook);
       hand.rotation.z = support ? .14+.20*offhand : -.09-.05*switching;
       fingers.forEach((finger, i) => {
-        finger.rotation.y = side*(support ? offhand : switching*.09)*(.75-i*.12);
+        finger.rotation.y = side*(support ? Math.max(offhand,reach) : switching*.09)*(.75-i*.12);
       });
       thumb.rotation.x = support ? -offhand*.59 : 0;
       hand.updateMatrix();

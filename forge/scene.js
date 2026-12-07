@@ -2,9 +2,13 @@
 import { descentStage } from "./descent.js";
 import { portalFace } from "./portal.js";
 import { createDescentRoom, createRoomLighting } from "./descent-rooms.js";
+import { prisonAt, prisonEscape, prisonFrames } from "./prison-cells.js";
+import { createPrisonCell } from "./prison-models.js";
 import { createHero } from "./hero.js";
 import { createMonster } from "./monsters.js";
+import {bossSheets} from './boss-frames.js';
 import { recordMuzzle, tracerSegment } from "./tracers.js";
+import { reunion, rescueCameraMix } from "./rescue-story.js";
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -126,8 +130,16 @@ function rigLayer(THREE, scene) {
   function getBank(part,style,material) {
     const geo=part.geometry,key=geo.id+"-"+style;
     if(!drawGroups.has(key)) {
-      const cap=["BoxGeometry","SphereGeometry","ConeGeometry","DodecahedronGeometry","CylinderGeometry"].includes(geo.type)?256:16;
-      drawGroups.set(key,pool(THREE,scene,geo,material,cap));
+      const cap=geo.userData.actorCapacity??(["BoxGeometry","SphereGeometry","ConeGeometry","DodecahedronGeometry","CylinderGeometry"].includes(geo.type)?256:16);
+      const batch=pool(THREE,scene,geo,material,cap);
+      drawGroups.set(key,batch);
+      if(material===part.material){
+        const release=()=>{
+          material.removeEventListener("dispose",release);
+          scene.remove(batch.mesh);batch.mesh.dispose();drawGroups.delete(key);
+        };
+        material.addEventListener("dispose",release);
+      }
     }
     return drawGroups.get(key);
   }
@@ -167,10 +179,15 @@ export function createScene(canvas, THREE) {
   const cam=new THREE.PerspectiveCamera(37,1.7,.15,125);
   const base=new THREE.Vector3(0,17.25,19.45),look=new THREE.Vector3(0,.55,-1.05);
   cam.position.copy(base);cam.lookAt(look);cam.updateMatrixWorld(true);
+  const battleRotation=cam.quaternion.clone();
+  const familyEye=new THREE.Vector3(4.1,4.9,2.6);
+  const familyLook=new THREE.Vector3(reunion.focus.x,reunion.focus.y,reunion.focus.z);
+  const shotLook=new THREE.Vector3();
   const lightRoom=createRoomLighting(THREE,scene);
   // Stage-specific scenery is built on arrival and cached across retries.
   const aniso=Math.min(6,renderer.capabilities.getMaxAnisotropy());
   const rooms=new Map();
+  const prisonModels=new Map();
   let activeStage, activeRoom;
   function enterRoom(stage){
     if(activeRoom)activeRoom.visible=false;
@@ -425,9 +442,10 @@ export function createScene(canvas, THREE) {
     if((state==="title"&&lastState!=="title") || (active&&(game.elapsed||0)+.001<sinceReset))clearTransient();
     const stage=descentStage(game.wave);
     const entered=stage!==activeStage;
-    if(!active&&!fresh&&!changed&&!entered)return;
+    const rescue=state==="victory" ? game.rescue : null;
+    if(!active&&!rescue&&!fresh&&!changed&&!entered)return;
     if(entered){clearTransient();enterRoom(stage);}
-    const t=clamp(Number(realDt)||0,0,.1), dt=active?t:0;
+    const t=clamp(Number(realDt)||0,0,.1), dt=active||rescue?t:0;
     const reduced=settings.reduceMotion===true||settings.reducedMotion===true||settings.motion===false;
     const flashes=settings.flash!==false && settings.flashes!==false;
     if(active&&t>0){
@@ -441,9 +459,16 @@ export function createScene(canvas, THREE) {
     const smoothing=fresh?1:1-Math.exp(-dt*4.5);
     trackX+=(aimTrackX-trackX)*smoothing;trackZ+=(aimTrackZ-trackZ)*smoothing;
     cam.position.copy(base);cam.position.x+=trackX;cam.position.z+=trackZ;
+    cam.quaternion.copy(battleRotation);
     if(!reduced && settings.shake!==false && shake>.001){
       cam.position.x+=Math.sin(clock*93)*shake*.50;
       cam.position.y+=Math.cos(clock*74)*shake*.32;
+    }
+    if(rescue){
+      const mix=rescueCameraMix(rescue.elapsed,reduced);
+      shotLook.copy(look);shotLook.x+=trackX;shotLook.z+=trackZ;
+      cam.position.lerp(familyEye,mix);
+      cam.lookAt(shotLook.lerp(familyLook,mix));
     }
     cam.updateMatrixWorld(true);
     exitGate.visible=Boolean(game.portal);
@@ -455,34 +480,47 @@ export function createScene(canvas, THREE) {
       rim.scale.set(glow,glow,1);
     }
     activeRoom.userData.animate?.(reduced?0:clock);
-    const p=game.p;
+    const p=rescue?.actor??game.p;
     hero.group.position.set(p.x,0,p.z);hero.group.rotation.y=p.angle||0;hero.group.scale.setScalar(1.30);
     hero.update(p,dt,clock);
     painter.reset();painter.add(hero.group);
+    if(!game.training)for(const cell of prisonAt(game.wave)){
+      if(!prisonModels.has(cell.key)){
+        const model=createPrisonCell(THREE,cell);
+        model.group.position.set(cell.x,0,cell.z);
+        prisonModels.set(cell.key,model);
+      }
+      const model=prisonModels.get(cell.key), escape=prisonEscape(game);
+      const releaseTime=reduced?Math.min(escape,prisonFrames.duration):escape;
+      const time=escape>=0 ? cell.phase+releaseTime : reduced ? .18*prisonFrames.period : game.elapsed+cell.phase;
+      model.update(time,escape);painter.add(model.group);
+    }
     for(const b of [blobs,ring,trails,motes,bars])b.reset();
     warnings.reset();
     add(blobs,0x101922,p.x+.12,.039,p.z+.17,1.65,1.13,1,-Math.PI/2);
     add(blobs,0x19202d,p.x+.31,.038,p.z+.37,1.27,1.73,1,-Math.PI/2);
-    const pc=p.weapon==="cannon"?0xffc078:0x79e9df;
-    halo(p.x,p.z,.53,pc);
-    const dirX=Math.sin(p.angle||0),dirZ=Math.cos(p.angle||0);
-    // A small forward-facing mark remains visible against both edge lights.
-    for(const sign of [-1,1]){
-      const a=(p.angle||0)+sign*.48;
-      add(trails,pc,p.x+dirX*.71+sign*dirZ*.078,.072,p.z+dirZ*.71-sign*dirX*.078,
-        .055,.055,.34,0,a,0);
+    if(!rescue){
+      const pc=p.weapon==="cannon"?0xffc078:0x79e9df;
+      halo(p.x,p.z,.53,pc);
+      const dirX=Math.sin(p.angle||0),dirZ=Math.cos(p.angle||0);
+      for(const sign of [-1,1]){
+        const a=(p.angle||0)+sign*.48;
+        add(trails,pc,p.x+dirX*.71+sign*dirZ*.078,.072,p.z+dirZ*.71-sign*dirX*.078,
+          .055,.055,.34,0,a,0);
+      }
     }
     const keep=new Set();
     for(const en of game.enemies||[]){
+      if(rescue && rescue.elapsed>.38)continue;
       keep.add(en.id);let item=mobs.get(en.id);
-      if(!item||item.kind!==en.kind){
+      if(!item||item.kind!==en.kind||item.throne!==Boolean(en.throne)){
         if(item)item.model.dispose?.();
-        item={kind:en.kind,model:createMonster(THREE,en.kind,en.throne)};
+        item={kind:en.kind,throne:Boolean(en.throne),model:createMonster(THREE,en.kind,en.throne)};
         mobs.set(en.id,item);
       }
       const m=item.model;
       m.group.position.set(en.x,.016,en.z);m.group.rotation.y=en.angle||0;
-      m.group.scale.setScalar(en.kind==="hound"?1.12:en.kind==="guard"?1.06:en.throne?1.20:1);
+      m.group.scale.setScalar(en.kind==="hound"?1.12:en.kind==="guard"?1.06:bossSheets[en.throne?'king':'boss'].scale);
       m.update(en,dt,clock);painter.add(m.group);
       const r=en.kind==="boss"?1.58:en.kind==="guard"?.93:.68;
       add(blobs,0x111722,en.x,.040,en.z+.065,r*2.14,r*1.62,1,-Math.PI/2);
@@ -494,7 +532,7 @@ export function createScene(canvas, THREE) {
           const forward=side?-.66:.96;
           const x=en.x+Math.sin(angle)*forward,z=en.z+Math.cos(angle)*forward;
           const c=side?0xadf6ed:0xffe59b;
-          const y=side?2.35:2.19;
+          const y=en.throne?(side?2.45:2.66):(side?1.94:2.06);
           billboard(bars,c,x,y,z,.32,.064);
           billboard(bars,c,x,y,z,.064,.32);
         }
@@ -508,7 +546,7 @@ export function createScene(canvas, THREE) {
     }
     for(const [id,m] of mobs)if(!keep.has(id)){m.model.dispose?.();mobs.delete(id);}
     process(events,reduced,flashes,game.shots||[]);
-    for(const shot of game.shots||[]){
+    for(const shot of rescue ? [] : game.shots||[]){
       const heavy=shot.weapon==="cannon",a=shot.angle;
       const {head,tail}=tracerSegment(shot,tracerPaths.get(shot),heavy?.65:1.23,heavy?.91:.88);
       traceDirection.set(head.x-tail.x,head.y-tail.y,head.z-tail.z);

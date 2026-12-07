@@ -1,11 +1,15 @@
 // Painted orthographic arena for devices without WebGL. Sprite sheets are baked
 // from the same rigs as the real-time scene; all combat still uses ForgeGame.
 import { backplateFrame, descentStage } from "./descent.js";
+import { createFlowBackplates } from "./lava-light.js";
 import { arenaLayout } from "./arena-layout.js";
 import { portalFace } from "./portal.js";
+import { prisonAt, prisonEscape, prisonFrames, prisonSpriteFrame } from "./prison-cells.js";
 import { lightMuzzles } from "./assets/light-muzzles.js";
-import { heroSpriteAnchor, heroSwapRow } from "./hero-sprites.js";
+import { heroReunionRows, heroSpriteAnchor, heroSwapRow } from "./hero-sprites.js";
+import {bossSheets,bossSpriteRow} from './boss-frames.js';
 import { recordMuzzle, tracerSegment } from "./tracers.js";
+import { reunion, rescueCameraMix } from "./rescue-story.js";
 
 const TAU = Math.PI * 2;
 const DEPTH = .60;
@@ -15,7 +19,7 @@ const sheets = {
   hero: { file: 'hero', cell: 112, span: 2.85, anchor: .68 },
   hound: { file: 'hound', cell: 96, span: 3.0, anchor: .55 },
   guard: { file: 'guard', cell: 112, span: 3.35, anchor: .68 },
-  boss: { file: 'boss', cell: 144, span: 5.6, anchor: .69 },
+  ...bossSheets,
 };
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
 
@@ -44,15 +48,17 @@ function glow(c, x, y, r, inner, outer) {
 function phaseRow(e,time) {
   const walkFrame = Math.floor((time + (e.id || 0)*.13) * 8) % 4;
   if (!e.kind) {
+    if(e.reunionReach>0) return heroReunionRows[Math.round(e.reunionReach*2)];
     const base = e.weapon === 'cannon' ? 8 : 0;
     if (e.swapT > 0) return heroSwapRow(e.weapon,e.swapT,e.swapMax);
     if (e.dashT > 0) return base + 6;
     if (e.recoil > .13) return base + 5;
     return base + (e.moving ? 1+walkFrame : 0);
   }
-  if (e.phase === 'windup') return e.kind === 'boss' ? ({charge:6,summon:7,slam:5}[e.plan?.type] || 5) : 5;
-  if (e.phase === 'attack') return e.kind === 'boss' ? ({charge:9,summon:10,slam:8}[e.plan?.type] || 8) : 6;
-  if (e.phase === 'recover') return e.kind === 'boss' ? 11 : 7;
+  if (e.kind === 'boss') return bossSpriteRow(e,time);
+  if (e.phase === 'windup') return 5;
+  if (e.phase === 'attack') return 6;
+  if (e.phase === 'recover') return 7;
   return e.phase === 'chase' && e.moving ? 1 + walkFrame : 0;
 }
 
@@ -81,6 +87,21 @@ export function createLight(canvas) {
   let fx=[], clock=0, shake=0;
   let backgroundDirty=true, currentStage;
   const backplates=new Map();
+  const drawLavaFlow=createFlowBackplates();
+  const cellSheets=new Map();
+  function drawCell(cell,time,escape,reduced){
+    if(!cellSheets.has(cell.key)){
+      const image=new Image();
+      image.src=new URL("./assets/light-prison-"+cell.key+".webp",import.meta.url).href;
+      cellSheets.set(cell.key,image);
+    }
+    const image=cellSheets.get(cell.key);
+    if(!image.naturalWidth)return;
+    const f=prisonFrames, frame=prisonSpriteFrame(cell,time,escape,reduced), size=image.naturalWidth/f.columns;
+    const position=project(cell.x,cell.z),span=f.span*view.s;
+    ctx.drawImage(image,(frame%f.columns)*size,Math.floor(frame/f.columns)*size,size,size,
+      position.x-span/2,position.y-span*f.horizon,span,span);
+  }
   function backplate(stage){
     if(!backplates.has(stage.key)){
       const image=new Image();
@@ -178,12 +199,12 @@ export function createLight(canvas) {
     if(!dd)return;
     const rad=e.radius || .43;
     oval(ctx,xx,yy,s*(rad+.15)*1.2,s*(rad+.12)*.40,'rgba(5,9,17,'+(.48*dd)+')');
-    if(hero){
+    if(hero && e.reunionReach===undefined){
       oval(ctx,xx,yy+.01*s,.55*s,.55*s*DEPTH,null,'#83e0d7ac',Math.max(.9,s*.035));
     }
-    const sheet=sheets[kind], image=sprites[kind], cell=sheet.cell;
+    const sheetKey=e.throne?'king':kind, sheet=sheets[sheetKey], image=sprites[sheetKey], cell=sheet.cell;
     const row=phaseRow(e,time);
-    const col=spriteDirection(e.angle), size=sheet.span*s*(hero?HERO_SCALE:1);
+    const col=spriteDirection(e.angle), size=sheet.span*s*(hero?HERO_SCALE:sheet.scale??1);
     ctx.save();ctx.globalAlpha=dd;
     if(e.phase==='dead'){ctx.translate(0,yy*(1-dd));ctx.scale(1,dd);}
     if(image?.complete && image.naturalWidth>0){
@@ -201,13 +222,9 @@ export function createLight(canvas) {
     }
     ctx.restore();
     if(dd<1)return;
-    if(e.throne){
-      const at=project(e.x,e.z,3.58),w=s*.42;
-      poly(ctx,[[at.x-w,at.y],[at.x-w,at.y-w*.67],[at.x-w*.45,at.y-w*.31],[at.x,at.y-w],[at.x+w*.45,at.y-w*.31],[at.x+w,at.y-w*.67],[at.x+w,at.y]],"#edc468","#685320",1);
-    }
     if(kind==='boss' && e.exposure){
       const flank=e.exposure==='flank',direction=flank?-.58:.70;
-      const at=project(e.x+Math.sin(e.angle)*direction,e.z+Math.cos(e.angle)*direction,flank?2.25:2.14);
+      const at=project(e.x+Math.sin(e.angle)*direction,e.z+Math.cos(e.angle)*direction,e.throne?(flank?2.45:2.66):(flank?1.94:2.06));
       const size=Math.max(5,s*.17),color=flank?'#adf6ed':'#ffe59b';
       poly(ctx,[[at.x,at.y-size],[at.x+size,at.y],[at.x,at.y+size],[at.x-size,at.y]],'#1c2b34',color,2);
       stroke(ctx,[at.x-size*.48,at.y],[at.x+size*.48,at.y],color,1.5);
@@ -315,19 +332,28 @@ export function createLight(canvas) {
     previousTime=game.elapsed;
     const stage=descentStage(game.wave);
     if(stage!==currentStage){
-      currentStage=stage;backgroundDirty=true;
+      currentStage=stage;backgroundDirty=true;cellSheets.clear();
       if(game.wave>0 && game.wave<5)backplate(descentStage(game.wave+1));
     }
     if(backgroundDirty){paintBackground(stage);backgroundDirty=false;}
-    const active=game.state==='playing', delta=active?Math.min(.2,Math.max(0,dt)):0;
-    const time=game.elapsed||0;clock+=delta;
+    const active=game.state==='playing', rescue=game.state==='victory' ? game.rescue : null;
+    const delta=active||rescue?Math.min(.2,Math.max(0,dt)):0;
+    const time=(game.elapsed||0)+(rescue?.elapsed||0);clock+=delta;
     addFx(events||[],game,time);
     ctx.clearRect(0,0,view.w,view.h);ctx.save();
+    if(rescue){
+      const mix=rescueCameraMix(rescue.elapsed,settings.motion===false);
+      const spot=project(reunion.focus.x,reunion.focus.z,reunion.focus.y);
+      const zoom=1+(clamp(view.h/(6.1*view.s),1.75,3.5)-1)*mix;
+      ctx.translate(spot.x+(view.w*.5-spot.x)*mix,spot.y+(view.h*.50-spot.y)*mix);
+      ctx.scale(zoom,zoom);ctx.translate(-spot.x,-spot.y);
+    }
     if(active && settings.shake!==false && settings.motion!==false && shake>0){
       ctx.translate(Math.sin(clock*86)*shake*view.s*.22,Math.cos(clock*102)*shake*view.s*.15);
     }
     shake=Math.max(0,shake-delta);
     ctx.drawImage(back,0,0);
+    if(settings.motion!==false&&settings.reduceMotion!==true&&settings.reducedMotion!==true)drawLavaFlow(ctx,stage,view,clock);
     if(settings.motion!==false){
       ctx.fillStyle="#"+stage.dust.toString(16);
       for(let k=0;k<18;k++){
@@ -348,8 +374,10 @@ export function createLight(canvas) {
       oval(ctx,at.x,at.y,rx,ry,null,'#abfff1',Math.max(2,.10*s));
     }
     // Nearer bodies cover muzzle flashes and projectiles fired away from the camera.
-    const layers=[...game.enemies,game.p].map(actor=>({z:actor.z,actor}));
-    for(const shot of (game.shots||[])){
+    const cast=rescue && rescue.elapsed>.38 ? [] : game.enemies;
+    const layers=[...cast,rescue?.actor??game.p].map(actor=>({z:actor.z,actor}));
+    if(!game.training)for(const cell of prisonAt(game.wave))layers.push({z:cell.z+.47,cell});
+    for(const shot of (rescue ? [] : game.shots||[])){
       const cannon=shot.weapon==='cannon';
       const path=tracerSegment(shot,tracerPaths.get(shot),cannon?.46:.75,cannon?.91:.88);
       layers.push({z:(path.head.z+path.tail.z)*.5,shot,path});
@@ -357,7 +385,8 @@ export function createLight(canvas) {
     for(const item of fx)if(item.muzzle)layers.push({z:item.muzzle.z,flash:item});
     layers.sort((a,b)=>a.z-b.z);
     for(const layer of layers){
-      if(layer.actor)drawActor(layer.actor,time,settings);
+      if(layer.cell)drawCell(layer.cell,game.elapsed,prisonEscape(game),settings.motion===false);
+      else if(layer.actor)drawActor(layer.actor,time,settings);
       else if(layer.shot)drawShot(layer.shot,layer.path);
       else drawFx(layer.flash,settings);
     }
