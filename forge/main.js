@@ -2,9 +2,9 @@ import {growthName} from "./growth.js";
 import {aimAt, makeReticle} from "./aim.js";
 import {constrainToArena, waypointInArena} from "./arena-layout.js";
 import {ForgeGame, PLAYER_RADIUS} from "./sim.js";
-import {createUI} from "./ui.js";
+import {createUI} from "./ui.js?foundry-whispers";
 import {Soundstage} from "./audio.js";
-import {openSave, exportRuns, VERSION} from "./save.js";
+import {openSave, exportRuns, VERSION} from "./save.js?foundry-whispers";
 import {advanceRescue, beginRescue, RESCUE_SECONDS} from "./rescue-story.js";
 
 const arena=document.getElementById("arena");
