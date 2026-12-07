@@ -132,6 +132,9 @@ function updateAfterChoice(){
 function choose(index){
   if(game.choose(index)) updateAfterChoice();
 }
+function reroll(){
+  if(game.rerollGrowth()) updateAfterChoice();
+}
 function buy(id){
   if(game.buy(id)) updateAfterChoice();
 }
@@ -142,7 +145,7 @@ function refreshGraphics(){
   selectView().catch(()=>ui.toast("그래픽을 전환하지 못했습니다. 기존 전투 화면을 사용합니다."));
 }
 ui=createUI({
-  start,pause,resume,menu,choose,buy,leaveShop,
+  start,pause,resume,menu,choose,reroll,buy,leaveShop,
   training(){start(true);},
   trainingGrowth(){if(game.openTrainingGrowth()) updateAfterChoice();},
   swap(){if(game.state==="playing")swapRequest=true;},
@@ -170,6 +173,11 @@ window.addEventListener("keydown",e=>{
   if(game.training==="open" && e.code==="KeyG"){
     e.preventDefault();
     if(!e.repeat && game.openTrainingGrowth()) updateAfterChoice();
+    return;
+  }
+  if(game.state==="upgrade" && e.code==="KeyR"){
+    e.preventDefault();
+    if(!e.repeat) reroll();
     return;
   }
   if((game.state==="upgrade" || game.state==="shop") && /^(Digit|Numpad)[1-3]$/.test(e.code)){

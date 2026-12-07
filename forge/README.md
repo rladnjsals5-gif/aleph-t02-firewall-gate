@@ -2,13 +2,13 @@
 
 왕좌 밑 감방에서 아버지의 마지막 무전이 들어옵니다. 무기공 리벳은 용암 협곡 위에 지은 성채를 내려가며 갇힌 사람들을 풀어 줍니다. 바닥의 구리선을 따라 다섯 층을 공략하는 싱글 플레이 액션 RPG입니다.
 
-[게임 열기](https://firewall-gate-game.pages.dev/) · [용광로 짐승 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=beast) · [기계왕 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=king) · [리벳의 대포 자세](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=rivet&weapon=cannon)
+[게임 열기](https://firewall-gate-game.pages.dev/) · [증강 티어](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/#augment-tiers) · [용광로 짐승 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=beast) · [기계왕 보기](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=king) · [리벳의 대포 자세](https://t02-forge-rivet-art.firewall-gate-game.pages.dev/forge/workshop.html?view=rivet&weapon=cannon)
 
 ## 한 판 플레이
 
 1. **전투 시작**을 누릅니다. WASD 또는 방향키로 이동하고 마우스로 겨눈 채 좌클릭을 길게 눌러 연사합니다. 키보드로 플레이할 때는 J로 가까운 적을 자동 조준해 발사합니다. 마우스만 사용할 때는 우클릭으로 이동 지점을 고를 수 있습니다.
 2. **Q 또는 K**로 무기를 바꿉니다. 리벳은 오른쪽 허리에서 미니건을 연사하고, 대포는 오른쪽 어깨에 올려 적 무리를 밀어냅니다. **Space**로 회피하고 **E 또는 R**로 근거리 전격을 방출합니다. 적을 쓰러뜨리면 경험치를 얻어 최대 20레벨까지 오릅니다.
-3. 전투가 끝나면 증강 카드 세 장 중 하나를 고릅니다. 그전에 고철로 수리하거나 무기를 튜닝할 수 있습니다. 증강을 고르면 그 층의 감방 문이 열리고 승강기에 다음 층 이름이 뜹니다. **구리선을 따라 불이 켜진 승강기 포탈로 들어가면** 다음 층의 전투가 시작됩니다. 마지막에는 기계왕과 지원병을 모두 쓰러뜨려 아버지를 구합니다.
+3. 웨이브 보상에서 증강 카드 세 장 중 하나를 고릅니다. 마음에 드는 카드가 없으면 **무료 리롤**을 누르거나 **R**을 눌러 한 번 다시 뽑을 수 있습니다. 그전에 고철로 수리하거나 무기를 튜닝할 수 있습니다. 증강을 고르면 그 층의 감방 문이 열리고 승강기에 다음 층 이름이 뜹니다. **구리선을 따라 불이 켜진 승강기 포탈로 들어가면** 다음 층의 전투가 시작됩니다. 마지막에는 기계왕과 지원병을 모두 쓰러뜨려 아버지를 구합니다.
 
 ### 성채를 내려가는 길
 
@@ -23,6 +23,8 @@
 우클릭으로 반대편을 지정하면 리벳이 통로 모서리를 돌아갑니다. 기어 너머의 적을 맞히려면 옆길로 사격 각도를 잡아야 합니다. 철창 안의 사람들은 안전한 난간 쪽에 서 있습니다. [용암 감옥과 두 보스의 게임 화면](./qa/caldera-prison.webp)
 
 ### 증강 고르기
+
+시작 화면의 **증강 티어**에서 15종의 이름과 효과를 S급부터 확인할 수 있습니다. 리롤은 웨이브 보상마다 한 번 주어지며 고철을 소모하지 않습니다. 최대 단계에 도달한 카드는 제외하고, 새 후보가 세 장 이상이면 세 장 모두 교체합니다. [시작 화면과 리롤 전후](./qa/last-signal.webp)
 
 카드에 표시된 **S·A·B는 첫 선택의 추천 등급**입니다. 옆의 숫자는 이 카드를 고르면 도달할 단계와 최대 단계입니다. 전체 15종의 등급은 세 난이도에서 미니건 위주, 대포 위주, 두 무기 교대 플레이를 비교해 정했습니다.
 
@@ -51,9 +53,9 @@ P 또는 Esc로 정지·재개합니다. 다른 창으로 이동하면 전투와
 
 - 미니건은 오른쪽 허리 패드에 기대고, 대포는 오른쪽 어깨 받침에 올린 채 왼손으로 앞쪽을 받칩니다. 작업장에서 모형을 돌리거나 **손잡이 확대**와 사격을 선택하면 두 무기의 지지점과 반동을 가까이서 볼 수 있습니다. 경량 그래픽도 같은 모형에서 렌더링한 자세와 교체 동작을 사용합니다.
 - 용광로, 바닥 재질, 경고 표식, 발사와 피격 효과는 게임 안에서 그립니다. `assets/light-*.webp`는 같은 모델을 여러 자세와 각도로 렌더링한 경량판 그래픽입니다.
-- 타이틀 일러스트 `assets/keyart.webp`는 이 작품용으로 생성했으며 HUD 초상화는 같은 그림의 얼굴 부분을 사용합니다. 효과음과 음악은 `audio.js`에서 Web Audio로 합성합니다.
+- 타이틀 일러스트 `assets/keyart.webp`는 아버지의 마지막 무전이 끊긴 뒤 리벳이 화물 승강기 안에서 수신기를 쥐고 있는 장면입니다. 이 작품용으로 생성했고 HUD 초상화는 같은 그림에서 가져왔습니다. 효과음과 음악은 `audio.js`에서 Web Audio로 합성합니다.
 - 배포에 동봉한 렌더링 라이브러리는 Three.js 0.168.0입니다. 저작권 및 MIT 라이선스는 [Three.js 라이선스](./vendor/THREE-LICENSE.txt)에 있습니다.
 
-이 버전은 `t02-forge-throne` 브랜치의 전투·성장 개선판입니다. [기준 투기장](https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev/forge/) · [기존 SECURE MAZE](../) · [이전 격투가 시안](../ashen/)
+배포 브랜치는 `t02-forge-rivet-art`입니다. [기준 투기장](https://t02-ashen-keep-redesign.firewall-gate-game.pages.dev/forge/) · [기존 SECURE MAZE](../) · [이전 격투가 시안](../ashen/)
 
 튜토리얼에서는 본편 기록과 별도로 이동, 사격, 대포 전환, 회피, G로 증강 선택을 연습합니다. 본편 난이도는 시작 전 보통·어려움·지옥 중 선택합니다. 지옥의 기계왕은 지원병이 없을 때 공격 직후 열리는 측면으로 피해를 줄 수 있습니다. 난이도는 기록과 CSV에 표시됩니다.

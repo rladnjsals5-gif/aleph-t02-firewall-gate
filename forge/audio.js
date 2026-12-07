@@ -258,6 +258,10 @@ export class Soundstage {
       case 'shopBuy':
         this.tone(kind === 'repair' || event.id === 'repair' ? 410 : 560,740,.18,.13,'sine');
         break;
+      case 'reroll':
+        this.tone(330,440,.09,.09,'triangle');
+        this.tone(440,550,.12,.08,'triangle',this.effects,.08);
+        break;
       case 'group':
         this.tone(235, 140, .17, .14, 'triangle');
         break;

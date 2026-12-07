@@ -102,6 +102,9 @@ export function createUI(actions) {
   const statePanel = byId("state-panel");
   const stateTitle = byId("state-title");
   const choices = byId("choices");
+  const rerollButton = byId("reroll-button");
+  const rerollLabel = byId("reroll-label");
+  const rerollNotice = byId("reroll-notice");
   const shopPanel = byId("shop-panel");
   const shopChoices = byId("shop-choices");
   const shopWallet = byId("shop-wallet");
@@ -138,6 +141,29 @@ export function createUI(actions) {
   let firePointer = null;
   let toastTimer;
   let settingsState = settingDefaults;
+
+  const guide = byId("tier-groups");
+  for (const tier of ["S", "A", "B"]) {
+    const group = document.createElement("section");
+    group.className = "tier-group";
+    group.dataset.tier = tier;
+    const heading = document.createElement("h3");
+    const unit = document.createElement("small");
+    unit.textContent = "급";
+    heading.append(tier, unit);
+    const list = document.createElement("ul");
+    for (const card of growth.filter(card => card.tier === tier)) {
+      const item = document.createElement("li");
+      const name = document.createElement("b");
+      name.textContent = card.name;
+      const effect = document.createElement("p");
+      effect.textContent = card.description;
+      item.append(name, effect);
+      list.append(item);
+    }
+    group.append(heading, list);
+    guide.append(group);
+  }
 
   function updateMeter(kind, amount, max) {
     const entry = meters[kind];
@@ -188,6 +214,7 @@ export function createUI(actions) {
     visible(title, name === "title");
     visible(battle, name !== "title");
     visible(overlay, Boolean(captions[name]));
+    visible(rerollButton, name === "upgrade");
     battle.classList.toggle("is-rescuing", name === "rescuing");
     showTouch();
     if (name !== "playing") resetTouch();
@@ -198,7 +225,10 @@ export function createUI(actions) {
     if (name !== "upgrade") {
       choices.replaceChildren();
       currentChoiceKey = "";
+      delete rerollButton.dataset.state;
+      nodeText(rerollNotice, "");
     }
+    if (oldState === "title" && name !== "title") window.scrollTo(0, 0);
     if (name === "title") {
       if (oldState) title.querySelector("[data-action='start']").focus({ preventScroll: true });
       return;
@@ -482,6 +512,16 @@ export function createUI(actions) {
     if (name === "upgrade") {
       nodeText(fields["state-kicker"], `웨이브 ${wave}/${total} 완료`);
       setChoices(game.choices);
+      if (rerollButton.dataset.state !== game.rerollState) {
+        rerollButton.dataset.state = game.rerollState;
+        rerollButton.disabled = game.rerollState !== "ready";
+        const used = game.rerollState === "used";
+        nodeText(rerollLabel, used ? "리롤 사용 완료" : rerollButton.disabled ? "다른 후보 없음" : "무료 리롤 · 1회");
+        if (used) {
+          nodeText(rerollNotice, "증강 후보를 다시 뽑았습니다. 새 목록에서 한 장을 고르세요.");
+          choices.querySelector("button")?.focus({preventScroll: true});
+        }
+      }
       visible(shopPanel,!game.training);
       if (!game.training) setShop(game);
       else nodeText(fields["state-copy"],"왕좌까지 버티려면 장비를 손봐야 해요. S·A·B 추천 등급을 보고 증강 한 장을 고르세요.");
@@ -533,7 +573,7 @@ export function createUI(actions) {
 
   statePanel.addEventListener("keydown", event => {
     if (event.key !== "Tab" || !["upgrade", "shop"].includes(currentState)) return;
-    const buttons = [...statePanel.querySelectorAll("button:not(:disabled)")];
+    const buttons = [...statePanel.querySelectorAll("button:not(:disabled)")].filter(button => button.getClientRects().length);
     const first = buttons[0];
     const last = buttons.at(-1);
     if (!first) return;
@@ -562,6 +602,7 @@ export function createUI(actions) {
       case "pause": actions.pause?.(); break;
       case "menu": actions.menu?.(); break;
       case "choose": actions.choose?.(Number(button.dataset.index)); break;
+      case "reroll": actions.reroll?.(); break;
       case "shop-buy": actions.buy?.(button.dataset.product); break;
       case "shop-leave": actions.leaveShop?.(); break;
       case "touch-swap": actions.swap?.(); focusArena(); break;

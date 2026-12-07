@@ -117,6 +117,7 @@ export class ForgeGame {
     this.shieldCd = 0;
     this.miniFired = 0;
     this.choices = [];
+    this.rerollState = "unavailable";
     this.shots = [];
     this.enemies = [];
     this.events = [];
@@ -352,15 +353,38 @@ export class ForgeGame {
     return this.buildRng / 4294967296;
   }
 
+  drawGrowth(pool, count) {
+    const drawn = [];
+    while (pool.length && drawn.length < count) {
+      const [card] = pool.splice(Math.floor(this.buildRandom() * pool.length), 1);
+      drawn.push({...card, rank: this.rank(card.id) + 1});
+    }
+    return drawn;
+  }
+
   offerGrowth() {
     const pool = growth.filter(card => this.rank(card.id) < card.cap);
-    this.choices = [];
-    while (pool.length && this.choices.length < 3) {
-      const [card] = pool.splice(Math.floor(this.buildRandom() * pool.length), 1);
-      this.choices.push({...card, rank: this.rank(card.id) + 1});
-    }
+    this.rerollState = pool.length > 3 ? "ready" : "unavailable";
+    this.choices = this.drawGrowth(pool, 3);
     this.state = "upgrade";
     this.event("upgradeReady", { choices: this.choices });
+  }
+
+  rerollGrowth() {
+    if (this.state !== "upgrade" || this.rerollState !== "ready") return false;
+    const previous = new Set(this.choices.map(card => card.id));
+    const fresh = growth.filter(card => !previous.has(card.id) && this.rank(card.id) < card.cap);
+    const next = this.drawGrowth(fresh, 3);
+    if (!next.length) return false;
+    if (next.length < 3) {
+      const remaining = this.choices.filter(card => this.rank(card.id) < card.cap);
+      next.push(...this.drawGrowth(remaining, 3 - next.length));
+    }
+    this.rerollState = "used";
+    this.choices = next;
+    this.events = [];
+    this.event("reroll", {choices: this.choices});
+    return true;
   }
 
   choose(index) {
@@ -377,6 +401,7 @@ export class ForgeGame {
     if (card.id === "repair") this.healUpgrade(12,this.p);
     this.event("upgrade", { id: card.id });
     this.choices = [];
+    this.rerollState = "unavailable";
     this.state = "playing";
     if (this.training) {
       this.state = "victory";

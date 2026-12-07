@@ -12,6 +12,7 @@ assert.equal(game.p.xp,5);
 assert.equal(game.enemies[0],originalEnemy);
 assert.equal(game.choices.length,0);
 assert.equal(game.upgrades.length,0);
+assert.equal(game.rerollGrowth(),false);
 
 const groups = game.campaign[0].groups;
 for (let group = 0; group < groups; group++) {
@@ -29,12 +30,29 @@ game.step(.2,{fire:true,dx:1});
 assert.equal(game.elapsed,time);
 assert.equal(game.shotsFired,0);
 assert.equal(game.choose(-1),false);
+const initialIds = game.choices.map(card => card.id);
+const wallet = game.gold;
+assert.equal(game.rerollState,"ready");
+assert(game.rerollGrowth());
+const newOffer = game.choices;
+assert.equal(new Set(newOffer.map(card => card.id)).size,3);
+assert(newOffer.every(card => !initialIds.includes(card.id)));
+assert.equal(game.gold,wallet);
+assert.equal(game.elapsed,time);
+assert.equal(game.state,"upgrade");
+assert.equal(game.portal,null);
+assert.deepEqual(game.upgrades,[]);
+const rngAfterReroll = game.buildRng;
+assert.equal(game.rerollGrowth(),false);
+assert.equal(game.choices,newOffer);
+assert.equal(game.buildRng,rngAfterReroll);
 const picked = game.choices[0];
 assert(game.choose(0));
 assert.equal(game.state,"playing");
 assert.deepEqual(game.upgrades,[picked.id]);
 assert.equal(game.rank(picked.id),1);
 assert.equal(game.choose(1),false);
+assert.equal(game.rerollGrowth(),false);
 assert.equal(game.enemies.length,0);
 assert(game.portal);
 game.step(.2);
@@ -66,12 +84,44 @@ for (const last of growth) {
   capped.ranks[last.id]--;
   capped.offerGrowth();
   assert.deepEqual(capped.choices.map(card => [card.id,card.rank]),[[last.id,last.cap]]);
+  assert.equal(capped.rerollGrowth(),false);
   assert(capped.choose(0));
   assert.equal(capped.rank(last.id),last.cap);
   capped.offerGrowth();
   assert.equal(capped.choices.length,0);
   assert.equal(capped.choose(0),false);
 }
+
+// Near the rank cap, use every new candidate before repeating any previous card.
+for (let eligible = 3; eligible <= 6; eligible++) {
+  const run = new ForgeGame(11).start();
+  run.ranks = Object.fromEntries(growth.map((card,i) => [card.id,card.cap - Number(i < eligible)]));
+  run.offerGrowth();
+  const seen = new Set(run.choices.map(card => card.id));
+  assert.equal(run.rerollGrowth(),eligible > 3);
+  assert.equal(run.choices.length,3);
+  assert.equal(new Set(run.choices.map(card => card.id)).size,3);
+  assert.equal(run.choices.filter(card => !seen.has(card.id)).length,eligible - 3);
+  assert(run.choices.every(card => card.rank === card.cap && run.rank(card.id) < card.cap));
+}
+
+const practice = new ForgeGame(7).startTraining();
+practice.training = "open";
+practice.state = "shop";
+assert(practice.openTrainingGrowth());
+assert(practice.rerollGrowth());
+assert(practice.choose(1));
+assert.equal(practice.state,"victory");
+practice.start();
+practice.offerGrowth();
+assert.equal(practice.rerollState,"ready");
+practice.gold = 60;
+assert(practice.buy("tune"));
+const goldAfterPurchase = practice.gold;
+assert(practice.rerollGrowth());
+assert.equal(practice.gold,goldAfterPurchase);
+assert.equal(practice.weaponTuning,1);
+assert.equal(practice.buy("tune"),false);
 
 const build = new ForgeGame(2).start();
 build.ranks = {bullet:1,pierce:1,armor:1,cool:1,shell:1,step:1,spin:1,volt:1,dash:1};
@@ -169,4 +219,4 @@ for(const [name, ids] of Object.entries({
   assert(["victory","defeat"].includes(run.state));
   assert(run.upgrades.length>=3);
 }
-console.log(JSON.stringify({checks:"uninterrupted XP, wave reward and pause, portal, card and level caps, reset, penetration, radius, defense, skill",effects:Object.fromEntries(effects),builds:verdicts},null,2));
+console.log(JSON.stringify({checks:"uninterrupted XP, wave reward and pause, one free reroll, rank-capped pools, shop and tutorial, portal, reset, penetration, radius, defense, skill",effects:Object.fromEntries(effects),builds:verdicts},null,2));
