@@ -219,7 +219,7 @@ function desiredPose(enemy, kind, time, stride, age, impact) {
   const type = enemy.plan?.type;
   return {boss, anticipation, strike, recover, motion, breathing, hurt, stride,
     leap: (hound || kind === "imp") && attack ? Math.sin(progress * Math.PI) : 0,
-    slam: boss && type === "slam", charge: boss && type === "charge",
+    slam: boss && (type === "slam" || type === "ring"), charge: boss && type === "charge",
     summon: boss && type === "summon", sweep: type === "sweep"};
 }
 

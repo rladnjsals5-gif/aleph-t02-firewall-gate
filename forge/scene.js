@@ -5,7 +5,7 @@ import { createDescentRoom, createRoomLighting } from "./descent-rooms.js";
 import { prisonAt, prisonEscape, prisonFrames } from "./prison-cells.js";
 import { createPrisonCell } from "./prison-models.js";
 import { createHero } from "./hero.js";
-import { createMonster } from "./monsters.js";
+import { createMonster } from "./monsters.js?hell-counter";
 import {bossSheets} from './boss-frames.js';
 import { recordMuzzle, tracerSegment } from "./tracers.js";
 import { reunion, rescueCameraMix } from "./rescue-story.js";
@@ -113,8 +113,13 @@ function telegraphMesh(THREE, scene) {
     for(let i=0;i<n;i++){
       const a=-half+2*half*i/n,b=-half+2*half*(i+1)/n;
       const pa=ringPoint(a,radius),pb=ringPoint(b,radius);
-      tri(origin,pa,pb,fill);edge(pa,pb,danger?.15:.085,rim);
-      if(pct>.05)edge(ringPoint(a,radius*pct),ringPoint(b,radius*pct),.055,inner);
+      if(plan.innerRadius){
+        const ia=ringPoint(a,plan.innerRadius),ib=ringPoint(b,plan.innerRadius);
+        tri(ia,pa,pb,fill);tri(ia,pb,ib,fill);edge(ia,ib,.13,rim);
+      }else tri(origin,pa,pb,fill);
+      edge(pa,pb,danger?.15:.085,rim);
+      const front=(plan.innerRadius||0)+(radius-(plan.innerRadius||0))*pct;
+      if(pct>.05)edge(ringPoint(a,front),ringPoint(b,front),.055,inner);
       if(i%4===0)edge(ringPoint(a,radius-.16),pa,.055,rim);
     }
     if(type==="sweep"){edge(origin,ringPoint(-half,radius),.06,rim);edge(origin,ringPoint(half,radius),.06,rim);}

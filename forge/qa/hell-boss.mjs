@@ -11,7 +11,7 @@ function room(wave,difficulty="hell"){
 }
 function flank(boss){
   // Open the real sweep vulnerability on the king. A living claw must not seal it.
-  if(boss.throne){boss.plan={type:"sweep"};boss.angle=0;}
+  if(boss.throne){boss.plan={type:"sweep",followup:Boolean(boss.lastStand)};boss.angle=0;}
 }
 function open(game,boss){
   if(boss.throne){flank(boss);game.recover(boss);assert.equal(boss.exposure,"flank");}
@@ -46,7 +46,8 @@ for(const wave of [3,5]){
     const n=wave===3?3:4;
     for(let index=0;index<n;index++){
       const fight=room(wave),b=fight.enemies[0];b.rage=rage;b.attackCount=index;
-      fight.beginAttack(b);const tell=b.plan;
+      const suite=wave===3?["slam","charge","summon"]:["summon","sweep","charge","slam"];
+      fight.beginAttack(b,suite[index]);const tell=b.plan;
       assert.equal(b.phase,"windup");
       assert(tell.windup>=.65);
       const announced=fight.events.findLast(e=>e.type==="telegraph");
@@ -105,4 +106,62 @@ clawGame.updatePlayer(dt,{dx:1,dash:true});assert(Math.abs(clawGame.p.vx-13)<1e-
 clawGame.damagePlayer(claw,10);assert.equal(clawGame.p.snaredUntil,until);
 clawGame.elapsed=until+.01;clawGame.p.dashT=0;clawGame.updatePlayer(dt,{dx:1});
 assert(Math.abs(clawGame.p.vx-4.7)<1e-7);
-console.log("PASS · both thresholds on both bosses, 21 warnings, 90/180 seconds, pause, caps, dead boss, tiers, claw lunge/slow/dash");
+
+// Let the real clock run through the whole finisher. Each new tell locks its
+// own direction, permits repositioning, and lasts until its own impact.
+const finale=room(5),king=finale.enemies[0];
+finale.enemies=[king];
+Object.assign(king,{x:0,z:0,rage:2,enraged:true,hp:Math.floor(king.maxHp*.10)+1});
+open(finale,king);shot(finale,king,4);
+assert.equal(king.lastStand,true);
+assert.equal(king.exposure,null);
+function release(game,boss,type) {
+  const plan=boss.plan;
+  assert.equal(boss.phase,"windup");assert.equal(plan.type,type);
+  const frames=Math.ceil(plan.windup/dt-1e-8);
+  if(game.hell)assert(plan.windup>=HELL_BOSS_RULES.warning);
+  assert(!advance(game,frames-1).some(e=>e.type==="attack" && e.id===boss.id));
+  const event=advance(game,2).find(e=>e.type==="attack" && e.id===boss.id);
+  assert.equal(event.plan,plan);
+  assert.equal(boss.phase,"attack");
+  while(boss.phase==="attack")advance(game,1);
+}
+for(const type of ["ring","slam","sweep"]){
+  assert.equal(king.exposure,null);assert.equal(shot(finale,king,10),0);
+  Object.assign(finale.p,{x:2,z:-1});
+  release(finale,king,type);
+}
+assert.equal(king.exposure,"flank");assert.equal(king.t,.90);
+assert(shot(finale,king,3)>0);assert.equal(king.phase,"recover");
+finale.beginAttack(king,"sweep");release(finale,king,"sweep");
+assert(king.plan.followup);release(finale,king,"sweep");
+assert.equal(king.exposure,"flank");
+for(const wave of [3,5]){
+  const trial=room(wave),boss=trial.enemies[0];
+  Object.assign(boss,{x:0,z:0,rage:2,enraged:true});trial.enemies=[boss];
+  if(wave===3){
+    trial.beginAttack(boss,"slam");release(trial,boss,"slam");
+    assert.equal(boss.exposure,null);release(trial,boss,"ring");assert.equal(boss.exposure,"core");
+  }
+  for(const zone of ["center","band","outside"]){
+    trial.beginAttack(boss,"ring",true);
+    const {innerRadius,radius}=boss.plan;
+    const r={center:innerRadius-.10,band:innerRadius+.10,outside:radius+.10}[zone];
+    Object.assign(trial.p,{x:r,z:0,invulnerable:0});const hp=trial.p.hp;
+    trial.executeAttack(boss);assert.equal(trial.p.hp<hp,zone==="band");
+  }
+}
+const adaptive=room(5),ruler=adaptive.enemies[0];ruler.rage=1;
+assert.equal(adaptive.nextAttack(ruler,3),"sweep");assert.equal(adaptive.nextAttack(ruler,7),"charge");
+ruler.oweFlank=true;
+for(let i=0;i<2;i++)adaptive.beginAttack(ruler,adaptive.nextAttack(ruler,7));
+assert.equal(adaptive.nextAttack(ruler,7),"sweep");
+for(const difficulty of ["normal","hard"]){
+  const ordinary=room(5,difficulty),warden=ordinary.enemies[0];
+  warden.rage=2;warden.enraged=true;warden.hp=50;
+  assert.equal(ordinary.nextAttack(warden,7),"summon");
+  ordinary.beginAttack(warden,"sweep");release(ordinary,warden,"sweep");
+  assert.equal(warden.exposure,"flank");shot(ordinary,warden,5);
+  assert.equal(warden.lastStand,undefined);
+}
+console.log("PASS · awakenings, 21 warnings, 90s heal, claw, rings, last-stand combo, flank, ordinary difficulties");

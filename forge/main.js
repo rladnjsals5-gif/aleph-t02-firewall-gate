@@ -1,10 +1,10 @@
 import {growthName} from "./growth.js";
 import {aimAt, makeReticle} from "./aim.js";
 import {constrainToArena, waypointInArena} from "./arena-layout.js";
-import {ForgeGame, PLAYER_RADIUS} from "./sim.js";
-import {createUI} from "./ui.js?hell-apse";
+import {ForgeGame, PLAYER_RADIUS} from "./sim.js?hell-counter";
+import {createUI} from "./ui.js?hell-counter";
 import {Soundstage} from "./audio.js";
-import {openSave, exportRuns, VERSION} from "./save.js?hell-apse";
+import {openSave, exportRuns, VERSION} from "./save.js?hell-counter";
 import {advanceRescue, beginRescue, RESCUE_SECONDS} from "./rescue-story.js";
 
 const arena=document.getElementById("arena");
@@ -50,6 +50,11 @@ function processEvents(events) {
     if(game.training) {forgetInputs();return;}
     if(game.state==="victory") game.rescue=beginRescue(game.p);
     game.reason=game.state==="victory"?"기계왕 처치 · 아버지 구출":game.shieldReclosed?"지원병이 방패를 다시 올렸습니다.":(lastHit||"몬스터")+"의 공격으로 체력 소진";
+    const king=game.enemies.find(enemy=>enemy.throne && enemy.hp>0);
+    if (game.hell && game.state==="defeat" && king) {
+      const remaining=(100*king.hp/king.maxHp).toFixed(1);
+      game.reason=`${lastHit||"몬스터"}의 공격으로 쓰러졌습니다. 기계왕 남은 체력 ${remaining}%`;
+    }
     game.score=getScore();
     storage.complete({id:runId,date:new Date().toISOString(),version:VERSION,difficulty:game.difficulty.label,
       result:game.state,reason:game.reason,elapsed:Math.round(game.elapsed*10)/10,level:game.p.level??game.upgrades.length+1,
@@ -70,7 +75,7 @@ async function selectView(forceLight=false) {
   let useLight=forceLight||storage.settings.light||contextLost;
   if(!useLight && !webView){
     try {
-      const [THREE,mod]=await Promise.all([import("./vendor/three.module.min.js"),import("./scene.js?hell-apse")]);
+      const [THREE,mod]=await Promise.all([import("./vendor/three.module.min.js"),import("./scene.js?hell-counter")]);
       if(entry!==viewRequest) return;
       webView=mod.createScene(arena,THREE);
     } catch {
@@ -79,7 +84,7 @@ async function selectView(forceLight=false) {
     }
   }
   if(useLight&&!lightView){
-    const mod=await import("./light.js?hell-apse");
+    const mod=await import("./light.js?hell-counter");
     if(entry!==viewRequest) return;
     lightView=mod.createLight(createLightCanvas());
   }

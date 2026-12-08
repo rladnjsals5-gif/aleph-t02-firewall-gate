@@ -69,6 +69,7 @@ const bossPhases = {
 };
 const growthById = new Map(growth.map(item => [item.id, item]));
 const bossTells = {
+  ring: "용암 고리 · 안쪽으로 파고들어 핵을 노리세요",
   slam: "내려찍기 · 경고 원 밖으로",
   charge: "돌진 · 경고선 옆으로",
   sweep: "부채꼴 공격 · 옆으로 피한 뒤 반격",
@@ -497,7 +498,14 @@ export function createUI(actions) {
         else guidance = "휩쓸기가 끝나면 측면 개방 · 미리 옆으로 이동";
       }
       if(boss.phase==="awaken") guidance="1초 무적 · 다음 공격을 피할 자리로 이동";
-      else if(boss.phase==="windup" && bossTells[boss.plan?.type]) guidance=bossTells[boss.plan.type];
+      else if (boss.phase==="windup" && bossTells[boss.plan?.type]) {
+        const {type,followup}=boss.plan;
+        guidance=bossTells[type];
+        if (boss.throne && type==="ring") guidance="왕좌 붕괴 · 고리 안쪽 가장자리로!";
+        else if (boss.throne && followup && type==="slam") guidance="중앙 폭발 · 지금 원 밖으로!";
+        else if (boss.throne && followup && type==="sweep") guidance="마무리 휩쓸기 · 옆으로 돌아 측면 사격";
+        else if (game.hell && !boss.throne && boss.rage===2 && type==="slam") guidance="내려찍기 · 원 밖으로, 다음 고리는 안쪽으로";
+      }
       const regen=byId("boss-regen");
       visible(regen,Boolean(game.hell));
       byId("boss-hud").classList.toggle("awakening",boss.phase==="awaken");
@@ -507,7 +515,7 @@ export function createUI(actions) {
         regen.classList.toggle("imminent",!boss.healUsed && left<=10);
       }
       const phase = bossPhases[boss.phase] ?? "";
-      nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? [`분노 ${boss.rage}단계`, phase] : [phase]).filter(Boolean).join(" · "));
+      nodeText(fields["boss-phase"], (boss.enraged || boss.phase === 2 ? [boss.lastStand ? "최후의 반격" : `분노 ${boss.rage}단계`, phase] : [phase]).filter(Boolean).join(" · "));
       const bossHint = byId("boss-hint");
       visible(bossHint, Boolean(guidance));
       if (guidance) nodeText(bossHint, guidance);

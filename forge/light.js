@@ -184,6 +184,15 @@ export function createLight(canvas) {
           stroke(ctx,tip,transform(r*.33,f-.35),'#ffd2b4',Math.max(1.3,view.s*.055));
         }else stroke(ctx,tip,rear,'#ffd5ad',Math.max(.95,view.s*.032));
       }
+    }else if(plan.innerRadius){
+      const p=project(plan.x,plan.z),outer=view.s*plan.radius,inner=view.s*plan.innerRadius;
+      ctx.beginPath();
+      for(const r of [outer,inner]){
+        ctx.moveTo(p.x+r,p.y);ctx.ellipse(p.x,p.y,r,r*DEPTH,0,0,TAU);
+      }
+      ctx.fillStyle=fill;ctx.fill("evenodd");ctx.strokeStyle=saturated;ctx.lineWidth=Math.max(1.5,view.s*.088);ctx.stroke();
+      const front=inner+(outer-inner)*progress;
+      oval(ctx,p.x,p.y,front,front*DEPTH,null,'#ffd7a185',1.3);
     }else if(plan.type==='sweep'){
       const at=project(plan.x,plan.z);pts=[[at.x,at.y]];
       for(let i=0;i<=22;i++){
